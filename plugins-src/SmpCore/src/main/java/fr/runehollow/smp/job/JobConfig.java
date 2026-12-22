@@ -123,7 +123,7 @@ public final class JobConfig {
         }
     }
 
-    private static boolean known(Source source, String name) {
+    public static boolean known(Source source, String name) {
         return switch (source) {
             case ENCHANTEMENT -> name.equals("NIVEAU");
             case MONSTRES, ELEVAGE -> {

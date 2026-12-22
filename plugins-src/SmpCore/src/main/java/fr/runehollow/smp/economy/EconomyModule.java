@@ -14,6 +14,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** Monnaie, boutique et hôtel de vente. */
@@ -23,6 +25,7 @@ public final class EconomyModule implements Listener {
     private final HardcoreModule hardcore;
     private final Messages messages;
     private final Attempts attempts;
+    private final List<SaleHook> saleHooks = new ArrayList<>();
     private EconomyStore store;
     private Shop shop;
     private Market market;
@@ -32,6 +35,20 @@ public final class EconomyModule implements Listener {
         this.hardcore = hardcore;
         this.messages = hardcore.messages();
         this.attempts = new Attempts(plugin, messages);
+    }
+
+    /** Ventes réussies : "BOUTIQUE" (objets vendus) ou "HDV" (annonce publiée). */
+    @FunctionalInterface
+    public interface SaleHook {
+        void sold(Player player, String place, int count);
+    }
+
+    public void onSale(SaleHook hook) {
+        saleHooks.add(hook);
+    }
+
+    void sold(Player player, String place, int count) {
+        saleHooks.forEach(hook -> hook.sold(player, place, count));
     }
 
     public void start() throws Exception {

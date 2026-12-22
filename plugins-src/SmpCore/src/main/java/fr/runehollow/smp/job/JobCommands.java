@@ -15,9 +15,9 @@ public final class JobCommands implements TabExecutor {
     private final JobModule module;
     private final JobMenu menu;
 
-    public JobCommands(JobModule module) {
+    public JobCommands(JobModule module, JobMenu menu) {
         this.module = module;
-        this.menu = new JobMenu(module);
+        this.menu = menu;
     }
 
     @Override

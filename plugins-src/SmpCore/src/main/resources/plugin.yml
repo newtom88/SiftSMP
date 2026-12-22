@@ -91,6 +91,10 @@ commands:
     description: Tes métiers
     usage: /metier, /metier quetes, /metier top <metier>
     aliases: [metiers, job, jobs]
+  quetes:
+    description: Histoire, quêtes de métier et objectif de clan
+    usage: /quetes
+    aliases: [quete, quests]
 permissions:
   smp.admin:
     default: op

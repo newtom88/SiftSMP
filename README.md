@@ -72,6 +72,8 @@ le serveur continue de tourner.
 | `/metier top <metier>` | tous | Classement |
 | `/metier set <joueur> <metier> <niveau>` | admin | Change un niveau, sans récompenses |
 | `/metier objet <joueur> <objet>`, `/metier reload` | admin | Donne un objet maison, recharge `metiers/*.yml` |
+| `/quetes` | tous | Histoire, quêtes de métier, objectif de clan |
+| `/quetes passer <joueur>`, `/quetes reload` | admin | Termine les quêtes en cours (test), recharge `quetes.yml` |
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
 | `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
 | `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
@@ -145,6 +147,13 @@ Métiers :
 - [ ] Finir les 3 quêtes : +1 % d'assiduité
 - [ ] Aucun avertissement `metiers/...yml` au démarrage
 
+Quêtes :
+
+- [ ] Le chapitre I avance dans l'ordre et donne ses récompenses
+- [ ] `/quetes passer` jusqu'au chapitre II : une quête de livraison prend les objets
+- [ ] Objectif de clan : les actions des membres s'additionnent, argent dans la banque
+- [ ] Aucun avertissement `quetes.yml` au démarrage
+
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
 ## Modules
@@ -157,5 +166,5 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [x] Clans
 - [x] Claims
 - [x] Métiers et quêtes de métier
-- [ ] Quêtes générales
+- [x] Quêtes générales et objectif de clan
 - [ ] Villageois améliorés

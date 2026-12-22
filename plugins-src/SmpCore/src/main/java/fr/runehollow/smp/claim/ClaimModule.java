@@ -130,6 +130,10 @@ public final class ClaimModule {
         return hardcore.combat().inCombat(player.getUniqueId());
     }
 
+    public int count(UUID clan) {
+        return registry.of(clan).size();
+    }
+
     ClaimRegistry registry() {
         return registry;
     }

@@ -25,6 +25,12 @@ import java.util.UUID;
 /** Métiers à la Paladium : XP par action, paliers à récompenses et déblocages, quêtes du jour. */
 public final class JobModule implements Listener {
 
+    /** Prévenu de chaque action suivie, même sans rapport avec un métier. */
+    @FunctionalInterface
+    public interface ActionHook {
+        void done(Player player, JobConfig.Source source, String name, int count);
+    }
+
     private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
     private static final int QUESTS = 3;
     /** À augmenter quand un nouveau metiers/*.yml doit remplacer celui du serveur. */
@@ -35,6 +41,8 @@ public final class JobModule implements Listener {
     private final RaceModule races;
     private final Attempts attempts;
     private final Workshop workshop;
+    private final JobMenu menu = new JobMenu(this);
+    private final List<ActionHook> hooks = new ArrayList<>();
     private JobStore store;
     private JobBook book;
     private JobConfig config;
@@ -59,7 +67,7 @@ public final class JobModule implements Listener {
         }
         // Une écriture toutes les 10 secondes au lieu d'une par bloc cassé.
         plugin().getServer().getScheduler().runTaskTimer(plugin(), () -> attempts.run(null, book::flush), 200, 200);
-        JobCommands commands = new JobCommands(this);
+        JobCommands commands = new JobCommands(this, menu);
         var command = plugin().getCommand("metier");
         if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : metier");
         command.setExecutor(commands);
@@ -91,11 +99,20 @@ public final class JobModule implements Listener {
         }, plugin().getLogger()::warning);
     }
 
+    public void onAction(ActionHook hook) {
+        hooks.add(hook);
+    }
+
+    public void openQuests(Player player) {
+        menu.quests(player);
+    }
+
     // ─── XP ─────────────────────────────────────────────────────────────
 
     /** Compte une action : XP si elle est débloquée, et avancement des quêtes. */
     void earn(Player player, JobConfig.Source source, String name, int count) {
         if (count < 1) return;
+        hooks.forEach(hook -> hook.done(player, source, name, count));
         for (Job job : Job.values()) {
             JobConfig.Action action = config.action(job, source, name);
             if (action == null || book.level(player.getUniqueId(), job) < action.level()) continue;
@@ -229,7 +246,7 @@ public final class JobModule implements Listener {
         return book;
     }
 
-    JobConfig config() {
+    public JobConfig config() {
         return config;
     }
 

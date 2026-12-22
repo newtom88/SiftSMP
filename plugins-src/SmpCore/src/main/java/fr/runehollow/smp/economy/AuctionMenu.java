@@ -168,6 +168,7 @@ public final class AuctionMenu {
             player.getInventory().setItemInMainHand(null);
             // Sauvegarde immédiate : un crash ne doit pas rendre l'objet déjà en vente.
             player.saveData();
+            module.sold(player, "HDV", 1);
             player.sendMessage(module.messages().get("hdv-publie", "nombre", amount,
                     "objet", name, "montant", module.format(price)));
         });

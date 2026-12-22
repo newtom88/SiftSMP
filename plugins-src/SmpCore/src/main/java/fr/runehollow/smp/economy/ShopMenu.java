@@ -145,6 +145,7 @@ public final class ShopMenu {
                     throw new SQLException("Compte absent : " + player.getName());
                 }
                 remove(player, offer.material(), amount);
+                module.sold(player, "BOUTIQUE", amount);
                 player.sendMessage(module.messages().get("shop-vente", "nombre", amount,
                         "objet", name(offer.material()), "montant", module.format(price)));
             });

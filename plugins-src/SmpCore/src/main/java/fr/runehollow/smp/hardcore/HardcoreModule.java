@@ -30,6 +30,7 @@ public final class HardcoreModule {
     private final SoulTotem totem;
     private final CombatTracker combat;
     private final List<Consumer<UUID>> deathHooks = new ArrayList<>();
+    private final List<Consumer<Player>> reviveHooks = new ArrayList<>();
     private ToIntFunction<UUID> healthBonus = id -> 0;
     private SoulStore store;
     private SoulRegistry registry;
@@ -100,6 +101,11 @@ public final class HardcoreModule {
         return health;
     }
 
+    /** Appelé quand un joueur en ressuscite un autre avec un totem. */
+    public void onRevive(Consumer<Player> hook) {
+        reviveHooks.add(hook);
+    }
+
     void fireDeath(UUID id) {
         for (Consumer<UUID> hook : deathHooks) {
             try {
@@ -128,6 +134,7 @@ public final class HardcoreModule {
             return;
         }
         totem.take(payer, cost);
+        reviveHooks.forEach(hook -> hook.accept(payer));
         payer.getWorld().strikeLightningEffect(payer.getLocation());
     }
 

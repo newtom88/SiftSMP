@@ -1,0 +1,76 @@
+# Quêtes générales. Après une modification : /quetes reload
+# Ne change pas l'identifiant d'une quête (coupe_bois...) : l'avancement des joueurs y est lié.
+#
+# Un chapitre se suit dans l'ordre. "apres" : chapitre à finir avant, placé plus haut.
+# type : blocs, monstres, elevage, peche, fabrication, cuisson, enchantement,
+#        vente (BOUTIQUE ou HDV), resurrection, livraison,
+#        progres (progrès Minecraft), etat (CLAN, CLAIM, HOME, ARGENT, NIVEAU de métier)
+chapitres:
+  debuts:
+    nom: "I. Une seule vie"
+    icone: OAK_SAPLING
+    quetes:
+      coupe_bois: { nom: "Du bois, vite", texte: "Coupe 16 bûches ou tiges du Nether.", type: blocs, cibles: [OAK_LOG, BIRCH_LOG, SPRUCE_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, CRIMSON_STEM, WARPED_STEM], nombre: 16, argent: 100, objets: { BREAD: 8 } }
+      premier_home: { nom: "Un endroit à soi", texte: "Enregistre un home avec /sethome.", type: etat, cibles: [HOME], argent: 100, objets: { TORCH: 32 } }
+      bon_fer: { nom: "Le bon fer", texte: "Mine 16 minerais de fer.", type: blocs, cibles: [IRON_ORE, DEEPSLATE_IRON_ORE], nombre: 16, argent: 150, objets: { COAL: 32 } }
+      bouclier: { nom: "Rester en vie", texte: "Fabrique un bouclier. Tu n'as pas de seconde chance.", type: fabrication, cibles: [SHIELD], argent: 200, objets: { COOKED_BEEF: 16 } }
+      premieres_ventes: { nom: "Petit commerce", texte: "Vends 64 objets dans /shop.", type: vente, cibles: [BOUTIQUE], nombre: 64, argent: 250 }
+      premier_metier: { nom: "Apprendre un métier", texte: "Atteins le niveau 3 dans un métier (/metier).", type: etat, cibles: [NIVEAU], nombre: 3, argent: 300, objets: { GOLDEN_APPLE: 1 } }
+  clan:
+    nom: "II. Ensemble"
+    icone: WHITE_BANNER
+    apres: debuts
+    quetes:
+      rejoindre_clan: { nom: "Trouver les siens", texte: "Rejoins ou crée un clan (/clan).", type: etat, cibles: [CLAN], argent: 300 }
+      premier_claim: { nom: "Notre terre", texte: "Ton clan doit protéger un chunk (/claim).", type: etat, cibles: [CLAIM], argent: 300, objets: { OAK_FENCE: 64 } }
+      grenier: { nom: "Remplir le grenier", texte: "Donne 32 pains pour les réserves.", type: livraison, cibles: [BREAD], nombre: 32, argent: 400 }
+      troupeau: { nom: "Le troupeau", texte: "Fais naître 10 animaux.", type: elevage, cibles: [COW, SHEEP, PIG, CHICKEN, RABBIT, GOAT], nombre: 10, argent: 400, objets: { HAY_BLOCK: 16 } }
+      premiere_annonce: { nom: "Place du marché", texte: "Mets un objet en vente avec /hdv vendre.", type: vente, cibles: [HDV], argent: 300 }
+      vrai_metier: { nom: "Du métier", texte: "Atteins le niveau 8 dans un métier.", type: etat, cibles: [NIVEAU], nombre: 8, argent: 1000, objets: { DIAMOND: 3 } }
+  profondeurs:
+    nom: "III. Sous la surface"
+    icone: DEEPSLATE_DIAMOND_ORE
+    apres: debuts
+    quetes:
+      nuit_agitee: { nom: "La nuit remue", texte: "Tue 30 zombies ou squelettes.", type: monstres, cibles: [ZOMBIE, HUSK, DROWNED, SKELETON, STRAY, BOGGED], nombre: 30, argent: 400, objets: { ARROW: 64 } }
+      premier_diamant: { nom: "Ça brille", texte: "Trouve ton premier diamant.", type: progres, cibles: [story/mine_diamond], argent: 500 }
+      enclume: { nom: "Le forgeron du coin", texte: "Fabrique une enclume.", type: fabrication, cibles: [ANVIL], argent: 400 }
+      magie: { nom: "Lettres étranges", texte: "Dépense 10 niveaux en enchantant.", type: enchantement, nombre: 10, argent: 500, objets: { LAPIS_LAZULI: 32 } }
+      obsidienne: { nom: "Le cadre", texte: "Mine 10 blocs d'obsidienne.", type: blocs, cibles: [OBSIDIAN], nombre: 10, argent: 600, objets: { GOLDEN_APPLE: 2 } }
+  nether:
+    nom: "IV. L'autre côté"
+    icone: NETHERRACK
+    apres: profondeurs
+    quetes:
+      entrer_nether: { nom: "Il fait chaud", texte: "Entre dans le Nether.", type: progres, cibles: [story/enter_the_nether], argent: 500 }
+      forteresse: { nom: "Des briques sombres", texte: "Trouve une forteresse du Nether.", type: progres, cibles: [nether/find_fortress], argent: 700 }
+      chasse_blaze: { nom: "Jouer avec le feu", texte: "Tue 10 blazes, hors spawner.", type: monstres, cibles: [BLAZE], nombre: 10, argent: 800, objets: { GOLDEN_APPLE: 2 } }
+      bastion: { nom: "L'or des autres", texte: "Trouve un bastion.", type: progres, cibles: [nether/find_bastion], argent: 800, objets: { GOLD_INGOT: 32 } }
+      offrande_blaze: { nom: "Combustible", texte: "Donne 8 bâtons de blaze.", type: livraison, cibles: [BLAZE_ROD], nombre: 8, argent: 1000, objets: { ENDER_PEARL: 8 } }
+  end:
+    nom: "V. Le dernier dragon"
+    icone: DRAGON_HEAD
+    apres: nether
+    quetes:
+      oeil: { nom: "Suivre l'oeil", texte: "Trouve une forteresse souterraine.", type: progres, cibles: [story/follow_ender_eye], argent: 1000, objets: { GOLDEN_APPLE: 4 } }
+      entrer_end: { nom: "Sans retour", texte: "Entre dans l'End.", type: progres, cibles: [story/enter_the_end], argent: 1000 }
+      dragon: { nom: "Le tuer", texte: "Participe à la mort du dragon.", type: progres, cibles: [end/kill_dragon], argent: 5000, objets: { DIAMOND: 16 } }
+      cite: { nom: "Plus loin encore", texte: "Trouve une cité de l'End.", type: progres, cibles: [end/find_end_city], argent: 2000, objets: { FIREWORK_ROCKET: 64 } }
+  ames:
+    nom: "VI. Le royaume des morts"
+    icone: SOUL_LANTERN
+    apres: profondeurs
+    quetes:
+      # Le Totem d'âme est une clé d'épreuve maudite : c'est le seul objet de ce type fabricable.
+      totem_ame: { nom: "Défier la mort", texte: "Fabrique un Totem d'âme.", type: fabrication, cibles: [OMINOUS_TRIAL_KEY], argent: 1500 }
+      ramener: { nom: "Reviens", texte: "Ramène un joueur d'entre les morts.", type: resurrection, argent: 3000, objets: { TOTEM_OF_UNDYING: 1 } }
+
+# Objectif de clan, tiré au sort chaque lundi. "nombre" et "argent" sont multipliés
+# par le nombre de membres vivants. L'argent va dans la banque du clan.
+clan:
+  clan_minerais: { nom: "Miner fer, or et charbon", type: blocs, cibles: [COAL_ORE, DEEPSLATE_COAL_ORE, IRON_ORE, DEEPSLATE_IRON_ORE, GOLD_ORE, DEEPSLATE_GOLD_ORE], nombre: 300, argent: 1000 }
+  clan_bois: { nom: "Couper du bois", type: blocs, cibles: [OAK_LOG, BIRCH_LOG, SPRUCE_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG], nombre: 400, argent: 900 }
+  clan_recoltes: { nom: "Récolter des cultures", type: blocs, cibles: [WHEAT, CARROTS, POTATOES, BEETROOTS], nombre: 600, argent: 900 }
+  clan_monstres: { nom: "Tuer des monstres", type: monstres, cibles: [ZOMBIE, HUSK, DROWNED, SKELETON, STRAY, BOGGED, SPIDER, CREEPER, ENDERMAN], nombre: 150, argent: 1200 }
+  clan_peche: { nom: "Pêcher du poisson", type: peche, cibles: [COD, SALMON, PUFFERFISH, TROPICAL_FISH], nombre: 50, argent: 1000 }
+  clan_nether: { nom: "Tuer des créatures du Nether", type: monstres, cibles: [BLAZE, WITHER_SKELETON, GHAST, HOGLIN, MAGMA_CUBE, PIGLIN_BRUTE], nombre: 40, argent: 1500 }
