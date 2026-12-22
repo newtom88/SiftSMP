@@ -21,9 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+          cache: maven
       - name: Installer
         run: |
-          sudo apt-get install -y -qq tmux jq maven >/dev/null
+          command -v tmux jq mvn || sudo apt-get install -y -qq tmux jq maven >/dev/null
           mkdir -p server && echo "eula=true" > server/eula.txt
           sed -i 's/^MEMORY=.*/MEMORY="2G"/' versions.env
           ./siftsmp.sh update
