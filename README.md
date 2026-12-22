@@ -84,6 +84,7 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 - [ ] Retirer une annonce, puis récupérer l'objet
 - [ ] Mourir : argent, annonces et objets à récupérer effacés
 - [ ] Au démarrage, aucune ligne `shop.yml : vente de ... désactivée`
+- [ ] Vendre beaucoup d'un objet : son prix de vente baisse à l'heure pile suivante
 
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 

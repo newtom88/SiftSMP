@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 public final class ShopMenu {
@@ -48,9 +49,17 @@ public final class ShopMenu {
     }
 
     private String[] prices(Shop.Offer offer) {
-        return new String[]{
-                "Achat : " + (offer.buy() > 0 ? module.format(offer.buy()) : "indisponible"),
-                "Vente : " + (offer.sell() > 0 ? module.format(offer.sell()) : "indisponible")};
+        String buy = "Achat : " + (offer.buy() > 0 ? module.format(offer.buy()) : "indisponible");
+        if (offer.sell() == 0) return new String[]{buy, "Vente : indisponible"};
+        int rate = module.market().rate(offer);
+        int gap = Math.round(rate / 10f) - 100;
+        Rarity rarity = offer.rarity();
+        return new String[]{buy,
+                "Vente : " + module.formatUnit(offer.sell() * rate) + " (" + (gap > 0 ? "+" : "") + gap + " %)",
+                "Entre " + module.formatUnit(offer.sell() * rarity.min()) + " et "
+                        + module.formatUnit(offer.sell() * rarity.max()),
+                "Rareté : " + rarity.name(),
+                "Prochain cours dans " + Market.minutesLeft() + " min"};
     }
 
     private void offer(Player player, Shop.Category category, int page, Shop.Offer offer) {
@@ -64,19 +73,6 @@ public final class ShopMenu {
                 });
             }
         }
-        if (offer.sell() > 0) {
-            int slot = 14;
-            for (int amount : new int[]{1, 64}) {
-                menu.set(slot++, button(Material.RED_WOOL, "Vendre " + amount, amount * offer.sell(), amount), p -> {
-                    sell(p, offer, amount);
-                    refresh(menu, p, offer);
-                });
-            }
-            menu.set(slot, Menu.icon(Material.HOPPER, "Tout vendre"), p -> {
-                sell(p, offer, Integer.MAX_VALUE);
-                refresh(menu, p, offer);
-            });
-        }
         menu.set(22, Menu.icon(Material.BARRIER, "Retour"), p -> category(p, category, page));
         refresh(menu, player, offer);
         menu.open(player);
@@ -89,11 +85,22 @@ public final class ShopMenu {
     }
 
     private void refresh(Menu menu, Player player, Shop.Offer offer) {
+        int owned = count(player, offer.material());
+        if (offer.sell() > 0) {
+            int rate = module.market().rate(offer);
+            menu.set(14, button(Material.RED_WOOL, "Vendre 1", Rarity.total(offer.sell(), rate, 1), 1),
+                    p -> sell(menu, p, offer, 1, rate));
+            menu.set(15, button(Material.RED_WOOL, "Vendre 64", Rarity.total(offer.sell(), rate, 64), 64),
+                    p -> sell(menu, p, offer, 64, rate));
+            menu.set(16, Menu.icon(Material.HOPPER, "Tout vendre (" + owned + ")",
+                            module.format(Rarity.total(offer.sell(), rate, owned))),
+                    p -> sell(menu, p, offer, Integer.MAX_VALUE, rate));
+        }
         module.attempt(player, () -> {
-            String[] prices = prices(offer);
-            menu.set(13, Menu.icon(offer.material(), null, prices[0], prices[1],
-                    "Tu en as : " + count(player, offer.material()),
-                    "Ton argent : " + module.format(module.store().balance(player.getUniqueId()))));
+            List<String> lore = new ArrayList<>(List.of(prices(offer)));
+            lore.add("Tu en as : " + owned);
+            lore.add("Ton argent : " + module.format(module.store().balance(player.getUniqueId())));
+            menu.set(13, Menu.icon(offer.material(), null, lore.toArray(String[]::new)));
         });
     }
 
@@ -117,23 +124,32 @@ public final class ShopMenu {
         });
     }
 
-    private void sell(Player player, Shop.Offer offer, int wanted) {
+    /** "shownRate" est le cours affiché sur le bouton : on ne vend jamais à un autre prix. */
+    private void sell(Menu menu, Player player, Shop.Offer offer, int wanted, int shownRate) {
         if (module.blockedCreative(player)) return;
-        int amount = Math.min(wanted, count(player, offer.material()));
-        if (amount == 0) {
-            player.sendMessage(module.messages().get("shop-rien"));
+        if (module.market().rate(offer) != shownRate) {
+            player.sendMessage(module.messages().get("shop-cours-change"));
+            refresh(menu, player, offer);
             return;
         }
-        long price = amount * offer.sell();
-        module.attempt(player, () -> {
-            // On crédite d'abord : si la base échoue, le joueur garde ses objets.
-            if (!module.store().change(player.getUniqueId(), price, "shop vente " + amount + " " + offer.material())) {
-                throw new SQLException("Compte absent : " + player.getName());
-            }
-            remove(player, offer.material(), amount);
-            player.sendMessage(module.messages().get("shop-vente", "nombre", amount,
-                    "objet", name(offer.material()), "montant", module.format(price)));
-        });
+        int amount = Math.min(wanted, count(player, offer.material()));
+        long price = Rarity.total(offer.sell(), shownRate, amount);
+        if (amount == 0) {
+            player.sendMessage(module.messages().get("shop-rien"));
+        } else if (price == 0) {
+            player.sendMessage(module.messages().get("shop-trop-peu"));
+        } else {
+            module.attempt(player, () -> {
+                // On crédite d'abord : si la base échoue, le joueur garde ses objets.
+                if (!module.store().sellToShop(player.getUniqueId(), offer.material().name(), amount, price)) {
+                    throw new SQLException("Compte absent : " + player.getName());
+                }
+                remove(player, offer.material(), amount);
+                player.sendMessage(module.messages().get("shop-vente", "nombre", amount,
+                        "objet", name(offer.material()), "montant", module.format(price)));
+            });
+        }
+        refresh(menu, player, offer);
     }
 
     private static Component name(Material material) {

@@ -99,6 +99,19 @@ public class EconomyStoreTest {
         assertFalse(store.publish(tom, "Tom", item, 200, 1000, 1));
     }
 
+    @Test public void marketCountsSalesThenResets() throws Exception {
+        assertEquals(0, store.marketHour());
+        assertTrue(store.sellToShop(tom, "WHEAT", 64, 256));
+        assertTrue(store.sellToShop(lea, "WHEAT", 10, 40));
+        assertFalse(store.sellToShop(UUID.randomUUID(), "WHEAT", 999, 1));
+        assertEquals(756, store.balance(tom));
+        assertEquals(java.util.Map.of("WHEAT", 74L), store.soldThisHour());
+        store.saveMarket(java.util.Map.of("WHEAT", 850, "BONE", 1050), 42);
+        assertTrue(store.soldThisHour().isEmpty());
+        assertEquals(java.util.Map.of("WHEAT", 850, "BONE", 1050), store.rates());
+        assertEquals(42, store.marketHour());
+    }
+
     @Test public void deathErasesEverythingOfThatPlayerOnly() throws Exception {
         store.withdraw(sale(10), tom);
         sale(10);

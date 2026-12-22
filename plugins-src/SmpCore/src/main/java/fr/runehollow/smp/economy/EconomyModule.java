@@ -31,6 +31,7 @@ public final class EconomyModule implements Listener {
     private final Messages messages;
     private EconomyStore store;
     private Shop shop;
+    private Market market;
 
     public EconomyModule(JavaPlugin plugin, HardcoreModule hardcore) {
         this.plugin = plugin;
@@ -45,10 +46,14 @@ public final class EconomyModule implements Listener {
         for (Soul soul : hardcore.registry().allDead()) store.wipe(soul.id());
         store.expire(System.currentTimeMillis());
         shop = Shop.load(plugin);
+        market = new Market(plugin, store);
 
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin,
                 () -> attempt(null, () -> store.expire(System.currentTimeMillis())), 1200, 1200);
+
+        plugin.getServer().getScheduler().runTaskTimer(plugin,
+                () -> attempt(null, () -> market.tick(shop)), 20, 20);
 
         EconomyCommands commands = new EconomyCommands(this, new ShopMenu(this), new AuctionMenu(this));
         for (String name : new String[]{"money", "pay", "baltop", "shop", "hdv", "eco"}) {
@@ -106,8 +111,16 @@ public final class EconomyModule implements Listener {
     }
 
     public String format(long amount) {
+        return Money.format(amount, symbol());
+    }
+
+    public String formatUnit(long thousandths) {
+        return Money.formatUnit(thousandths, symbol());
+    }
+
+    private String symbol() {
         String symbol = plugin.getConfig().getString("economie.symbole");
-        return Money.format(amount, symbol == null ? "$" : symbol);
+        return symbol == null ? "$" : symbol;
     }
 
     public void reloadShop() {
@@ -124,6 +137,10 @@ public final class EconomyModule implements Listener {
 
     public EconomyStore store() {
         return store;
+    }
+
+    public Market market() {
+        return market;
     }
 
     public Shop shop() {

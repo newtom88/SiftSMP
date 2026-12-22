@@ -36,6 +36,23 @@ economie:
   # Donné une seule fois, à la toute première connexion
   argent-de-depart: 500
 
+# Le prix de vente de chaque objet du /shop bouge au début de chaque heure :
+# beaucoup vendu = il baisse, peu vendu = il monte. Le prix d'achat reste fixe.
+# Les heures sans aucun joueur connecté ne comptent pas.
+cours:
+  # Pourcentages maximum par heure
+  hausse-max: 5
+  baisse-max: 15
+  # min / max : limites en % du prix "vente" de shop.yml
+  # volume : ventes par heure (tous joueurs) pour lesquelles le prix ne bouge pas.
+  #          0 vendu = hausse max, le double du volume ou plus = baisse max.
+  # Après une modification : /smp reload puis /eco reload
+  raretes:
+    commun: { min: 40, max: 150, volume: 512 }
+    peu-commun: { min: 50, max: 175, volume: 192 }
+    rare: { min: 60, max: 200, volume: 48 }
+    epique: { min: 70, max: 250, volume: 16 }
+
 hotel-de-vente:
   # Pourcentage de chaque vente détruit (limite l'inflation)
   taxe: 5
@@ -71,6 +88,8 @@ messages:
   creatif: "<red>Impossible en mode créatif.</red>"
   shop-achat: "<green>Acheté : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
   shop-vente: "<green>Vendu : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
+  shop-cours-change: "<yellow>Les cours viennent de changer, vérifie le nouveau prix.</yellow>"
+  shop-trop-peu: "<red>Cet objet vaut trop peu à l'unité, vends-en plus à la fois.</red>"
   shop-rien: "<red>Tu n'as pas cet objet (neuf, sans nom ni enchantement).</red>"
   hdv-main-vide: "<red>Prends l'objet à vendre dans ta main, puis tape /hdv vendre [prix].</red>"
   hdv-limite: "<red>Tu as déjà <max> annonces ou objets à récupérer.</red>"

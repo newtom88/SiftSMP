@@ -1,7 +1,10 @@
 # Boutique du serveur. Prix à l'unité, en nombres entiers ; 0 = indisponible.
 # Après une modification : /eco reload
+# "vente" est le prix normal : il varie chaque heure (section "cours" de config.yml).
+# Rareté déduite du prix de vente : moins de 5 commun, moins de 20 peu-commun,
+# moins de 100 rare, sinon epique. Pour la forcer : { achat: 8, vente: 1, rarete: rare }
 # Au chargement, SmpCore désactive la vente de tout objet qu'on pourrait acheter ou
-# fabriquer moins cher que son prix de vente.
+# fabriquer moins cher que son prix de vente maximum.
 # Volontairement absents : émeraudes (échanges infinis), totem, netherite, étoile du Nether.
 categories:
   Blocs:

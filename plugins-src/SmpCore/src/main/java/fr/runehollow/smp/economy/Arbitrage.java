@@ -17,7 +17,7 @@ public final class Arbitrage {
     private Arbitrage() {
     }
 
-    public static Set<String> exploits(Map<String, Long> buy, Map<String, Long> sell, Collection<Craft> crafts) {
+    public static Set<String> exploits(Map<String, Long> buy, Map<String, Double> sell, Collection<Craft> crafts) {
         // Coût minimal de chaque objet, en enchaînant les recettes jusqu'à ce que plus rien ne baisse.
         Map<String, Double> cost = new HashMap<>();
         buy.forEach((item, price) -> cost.put(item, price.doubleValue()));

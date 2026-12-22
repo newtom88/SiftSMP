@@ -29,6 +29,13 @@ public final class Money {
         return String.format(Locale.ROOT, "%,d", amount).replace(',', ' ') + " " + symbol;
     }
 
+    /** Prix unitaire en millièmes : 5200 -> "5,20 $", 5000 -> "5 $" */
+    public static String formatUnit(long thousandths, String symbol) {
+        if (thousandths % 1000 == 0) return format(thousandths / 1000, symbol);
+        return String.format(Locale.ROOT, "%,d", thousandths / 1000).replace(',', ' ')
+                + String.format(Locale.ROOT, ",%02d ", thousandths % 1000 / 10) + symbol;
+    }
+
     /** Taxe arrondie au-dessus, sans jamais dépasser le prix. */
     public static long tax(long price, int percent) {
         long rate = Math.clamp(percent, 0, 100);

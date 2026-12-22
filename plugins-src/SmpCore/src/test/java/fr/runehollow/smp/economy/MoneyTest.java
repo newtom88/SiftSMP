@@ -37,8 +37,8 @@ public class MoneyTest {
         var crafts = List.of(
                 new Arbitrage.Craft(List.of(Set.of("PLANK"), Set.of("PLANK")), "STICK", 4),
                 new Arbitrage.Craft(List.of(Set.of("LOG", "RARE")), "PLANK", 4));
-        assertEquals(Set.of("STICK"), Arbitrage.exploits(Map.of("LOG", 8L), Map.of("STICK", 2L, "LOG", 3L), crafts));
-        assertEquals(Set.of(), Arbitrage.exploits(Map.of("LOG", 8L), Map.of("STICK", 1L), crafts));
-        assertEquals(Set.of("LOG"), Arbitrage.exploits(Map.of("LOG", 8L), Map.of("LOG", 9L), List.of()));
+        assertEquals(Set.of("STICK"), Arbitrage.exploits(Map.of("LOG", 8L), Map.of("STICK", 2.0, "LOG", 3.0), crafts));
+        assertEquals(Set.of(), Arbitrage.exploits(Map.of("LOG", 8L), Map.of("STICK", 1.0), crafts));
+        assertEquals(Set.of("LOG"), Arbitrage.exploits(Map.of("LOG", 8L), Map.of("LOG", 8.5), List.of()));
     }
 }

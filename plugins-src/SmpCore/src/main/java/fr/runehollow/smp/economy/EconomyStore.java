@@ -8,7 +8,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -55,6 +57,10 @@ public final class EconomyStore implements AutoCloseable {
                     CREATE TABLE IF NOT EXISTS journal (
                       id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uuid TEXT NOT NULL,
                       delta INTEGER NOT NULL, reason TEXT NOT NULL)""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS market (
+                      item TEXT PRIMARY KEY, rate INTEGER NOT NULL DEFAULT 1000, sold INTEGER NOT NULL DEFAULT 0)""");
+            st.execute("CREATE TABLE IF NOT EXISTS market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)");
         }
     }
 
@@ -110,6 +116,45 @@ public final class EconomyStore implements AutoCloseable {
             update("DELETE FROM listings WHERE seller = ?", id);
             update("DELETE FROM mailbox WHERE owner = ?", id);
             return null;
+        });
+    }
+
+    // ─── Cours de la boutique ───────────────────────────────────────────
+
+    /** Crédite le vendeur et compte les objets vendus, dans la même transaction. */
+    public synchronized boolean sellToShop(UUID id, String item, int amount, long total) throws SQLException {
+        return transaction(() -> {
+            if (!apply(id, total, "shop vente " + amount + " " + item)) return false;
+            update("INSERT OR IGNORE INTO market (item) VALUES (?)", item);
+            update("UPDATE market SET sold = sold + ? WHERE item = ?", amount, item);
+            return true;
+        });
+    }
+
+    public synchronized Map<String, Integer> rates() throws SQLException {
+        Map<String, Integer> rates = new HashMap<>();
+        pairs("SELECT item, rate FROM market").forEach((item, rate) -> rates.put(item, rate.intValue()));
+        return rates;
+    }
+
+    public synchronized Map<String, Long> soldThisHour() throws SQLException {
+        return pairs("SELECT item, sold FROM market WHERE sold > 0");
+    }
+
+    /** Dernière heure traitée, 0 si le marché n'a jamais tourné. */
+    public synchronized long marketHour() throws SQLException {
+        return number("SELECT hour FROM market_hour WHERE id = 1");
+    }
+
+    /** Enregistre les nouveaux cours et remet les compteurs de vente à zéro. */
+    public synchronized void saveMarket(Map<String, Integer> rates, long hour) throws SQLException {
+        transaction(() -> {
+            for (Map.Entry<String, Integer> entry : rates.entrySet()) {
+                update("INSERT OR IGNORE INTO market (item) VALUES (?)", entry.getKey());
+                update("UPDATE market SET rate = ? WHERE item = ?", entry.getValue(), entry.getKey());
+            }
+            update("UPDATE market SET sold = 0");
+            return update("INSERT OR REPLACE INTO market_hour (id, hour) VALUES (1, ?)", hour);
         });
     }
 
@@ -249,6 +294,14 @@ public final class EconomyStore implements AutoCloseable {
     private long number(String sql, Object... values) throws SQLException {
         try (PreparedStatement ps = prepare(sql, values); ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getLong(1) : 0;
+        }
+    }
+
+    private Map<String, Long> pairs(String sql) throws SQLException {
+        try (PreparedStatement ps = prepare(sql); ResultSet rs = ps.executeQuery()) {
+            Map<String, Long> found = new HashMap<>();
+            while (rs.next()) found.put(rs.getString(1), rs.getLong(2));
+            return found;
         }
     }
 

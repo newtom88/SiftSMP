@@ -24,7 +24,7 @@ import java.util.Set;
 /** Contenu de shop.yml, vérifié au chargement. Un prix à 0 signifie "indisponible". */
 public final class Shop {
 
-    public record Offer(Material material, long buy, long sell) {
+    public record Offer(Material material, long buy, long sell, Rarity rarity) {
     }
 
     public record Category(String name, Material icon, List<Offer> offers) {
@@ -57,10 +57,10 @@ public final class Shop {
                 long sell = price(items, key, "vente");
                 if (exploits.contains(material.name())) {
                     plugin.getLogger().warning("shop.yml : vente de " + key
-                            + " désactivée, on pourrait l'acheter ou la fabriquer moins cher que son prix de vente.");
+                            + " désactivée, on pourrait l'acheter ou la fabriquer moins cher que son prix de vente maximum.");
                     sell = 0;
                 }
-                offers.add(new Offer(material, buy, sell));
+                offers.add(new Offer(material, buy, sell, rarity(plugin, items, key, sell)));
             }
             Material icon = Material.matchMaterial(section.getString("icone", "CHEST"));
             shop.categories.add(new Category(name, icon == null ? Material.CHEST : icon, List.copyOf(offers)));
@@ -72,13 +72,22 @@ public final class Shop {
         return categories;
     }
 
+    private static Rarity rarity(JavaPlugin plugin, ConfigurationSection items, String key, long sell) {
+        String name = items.getString(key + ".rarete", Rarity.guess(sell));
+        if (!plugin.getConfig().isConfigurationSection("cours.raretes." + name)) {
+            plugin.getLogger().warning("shop.yml : rareté inconnue " + name + " pour " + key);
+            name = Rarity.guess(sell);
+        }
+        return Market.rarity(plugin, name);
+    }
+
     private static long price(ConfigurationSection items, String key, String field) {
         return Math.clamp(items.getLong(key + "." + field, 0), 0, Money.MAX / 64);
     }
 
     private static Set<String> exploits(JavaPlugin plugin, ConfigurationSection root) {
         Map<String, Long> buy = new HashMap<>();
-        Map<String, Long> sell = new HashMap<>();
+        Map<String, Double> sell = new HashMap<>();
         for (String name : root.getKeys(false)) {
             ConfigurationSection items = root.getConfigurationSection(name + ".objets");
             if (items == null) continue;
@@ -89,7 +98,8 @@ public final class Shop {
                 long s = price(items, key, "vente");
                 // Un objet présent dans deux catégories : on retient le cas le plus exploitable.
                 if (b > 0) buy.merge(material.name(), b, Math::min);
-                if (s > 0) sell.merge(material.name(), s, Math::max);
+                // Au cours maximum : la boutique doit rester sûre même au meilleur prix de vente.
+                if (s > 0) sell.merge(material.name(), s * rarity(plugin, items, key, s).max() / 1000.0, Math::max);
             }
         }
         return Arbitrage.exploits(buy, sell, crafts(plugin));
