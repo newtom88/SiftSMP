@@ -5,7 +5,8 @@
 # moins de 100 rare, sinon epique. Pour la forcer : { achat: 8, vente: 1, rarete: rare }
 # Au chargement, SmpCore désactive la vente de tout objet qu'on pourrait acheter ou
 # fabriquer moins cher que son prix de vente maximum.
-# Volontairement absents : émeraudes (échanges infinis), totem, netherite, étoile du Nether.
+# Perles et émeraudes ne se vendent jamais : les villageois en donnent sans limite.
+# Volontairement absents : émeraudes, totem, netherite, étoile du Nether.
 categories:
   Blocs:
     icone: GRASS_BLOCK
@@ -84,7 +85,7 @@ categories:
       LEATHER: { achat: 60, vente: 8 }
       FEATHER: { achat: 20, vente: 3 }
       INK_SAC: { achat: 40, vente: 5 }
-      ENDER_PEARL: { achat: 300, vente: 20 }
+      ENDER_PEARL: { achat: 300, vente: 0 }
       BLAZE_ROD: { achat: 400, vente: 40 }
       GHAST_TEAR: { achat: 800, vente: 80 }
       PHANTOM_MEMBRANE: { achat: 300, vente: 30 }

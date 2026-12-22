@@ -101,6 +101,7 @@ public final class ShopMenu {
             List<String> lore = new ArrayList<>(List.of(prices(offer)));
             lore.add("Tu en as : " + owned);
             lore.add("Ton argent : " + module.format(module.store().balance(player.getUniqueId())));
+            if (offer.sell() > 0 && cap() > 0) lore.add("Ventes possibles cette heure : " + module.format(left(player)));
             menu.set(13, Menu.icon(offer.material(), null, lore.toArray(String[]::new)));
         });
     }
@@ -133,7 +134,21 @@ public final class ShopMenu {
             refresh(menu, player, offer);
             return;
         }
-        int amount = Math.min(wanted, count(player, offer.material()));
+        int owned = Math.min(wanted, count(player, offer.material()));
+        long left;
+        try {
+            left = left(player);
+        } catch (SQLException e) {
+            module.attempt(player, () -> { throw e; });
+            return;
+        }
+        // Plafond de l'heure : on vend ce qui rentre encore, le reste est gardé.
+        int amount = Rarity.affordable(offer.sell(), shownRate, left, owned);
+        if (owned > 0 && amount < owned) {
+            player.sendMessage(module.messages().get("shop-plafond", "plafond", module.format(cap()),
+                    "minutes", Market.minutesLeft()));
+            if (amount == 0) return;
+        }
         long price = Rarity.total(offer.sell(), shownRate, amount);
         if (amount == 0) {
             player.sendMessage(module.messages().get("shop-rien"));
@@ -142,7 +157,8 @@ public final class ShopMenu {
         } else {
             module.attempt(player, () -> {
                 // On crédite d'abord : si la base échoue, le joueur garde ses objets.
-                if (!module.store().sellToShop(player.getUniqueId(), offer.material().name(), amount, price)) {
+                if (!module.store().sellToShop(player.getUniqueId(), offer.material().name(), amount, price,
+                        Market.currentHour())) {
                     throw new SQLException("Compte absent : " + player.getName());
                 }
                 Bag.remove(player, new ItemStack(offer.material()), amount);
@@ -152,6 +168,15 @@ public final class ShopMenu {
             });
         }
         refresh(menu, player, offer);
+    }
+
+    /** Gain maximum par joueur et par heure. 0 = aucun plafond. */
+    private long cap() {
+        return Math.max(0, module.plugin().getConfig().getLong("economie.plafond-ventes-heure"));
+    }
+
+    private long left(Player player) throws SQLException {
+        return cap() == 0 ? Money.MAX : Math.max(0, cap() - module.store().shopIncome(player.getUniqueId(), Market.currentHour()));
     }
 
     private static Component name(Material material) {

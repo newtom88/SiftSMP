@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SiftSMP : gestion du serveur Minecraft Java x Bedrock
-# Usage : ./siftsmp.sh {setup|deploy|update|start|stop|restart|console|status|logs|backup|cmd "<commande>"}
+# Usage : ./siftsmp.sh {setup|deploy|update|start|stop|restart|console|status|logs|backup|backup-auto {on|off}|cmd "<commande>"}
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -136,6 +136,21 @@ apply_config() {
   sed -i "s/^server-port=.*/server-port=$JAVA_PORT/" "$SERVER_DIR/server.properties"
   set_geyser_port || true
   set_geyser_nether_roof
+  set_attribute_swap
+}
+
+# Paper met à jour l'équipement à chaque action, ce qui bloque l'attribute swap de Minecraft.
+PAPER_CONFIG="$SERVER_DIR/config/paper-global.yml"
+set_attribute_swap() {
+  # Créé par Paper au premier démarrage : réglé au démarrage suivant.
+  [[ -f "$PAPER_CONFIG" ]] || return 0
+  local val=true
+  [[ "${ATTRIBUTE_SWAP:-true}" == true ]] && val=false
+  if grep -qE '^[[:space:]]*update-equipment-on-player-actions:' "$PAPER_CONFIG"; then
+    sed -i -E "s/^([[:space:]]*update-equipment-on-player-actions:[[:space:]]*).*/\1$val/" "$PAPER_CONFIG"
+  else
+    c_warn "Option de l'attribute swap introuvable dans config/paper-global.yml"
+  fi
 }
 
 # Toit du Nether pour Bedrock : Geyser fait passer le Nether pour l'End côté Bedrock (limite Y127 levée)
@@ -220,6 +235,7 @@ cmd_start() {
     c_info "Premier démarrage : attente de la config Geyser pour passer le port Bedrock à $BEDROCK_PORT…"
     for _ in $(seq 1 180); do
       if [[ -f "$GEYSER_CONFIG" ]] && grep -qs 'Done (' "$SERVER_DIR/logs/latest.log"; then
+        set_geyser_nether_roof
         set_geyser_port && send "geyser reload" && c_ok "Port Bedrock réglé sur $BEDROCK_PORT"
         return
       fi
@@ -252,14 +268,26 @@ cmd_console() {
 cmd_status() {
   if running; then c_ok "En ligne (session tmux « $SESSION »)"; else c_warn "Hors ligne"; fi
   [[ -f "$SERVER_DIR/paper.jar" ]] && echo "Paper : $MC_VERSION · RAM : $MEMORY"
+  # Valeurs lues dans les vrais fichiers du serveur, pas dans versions.env
+  if grep -qsE '^[[:space:]]*(nether-roof-workaround|above-bedrock-nether-building):[[:space:]]*true' "$GEYSER_CONFIG"; then
+    c_ok "Toit du Nether ouvert aux joueurs Bedrock"
+  else c_warn "Toit du Nether fermé aux joueurs Bedrock"; fi
+  if grep -qsE '^[[:space:]]*update-equipment-on-player-actions:[[:space:]]*false' "$PAPER_CONFIG"; then
+    c_ok "Attribute swap actif"
+  else c_warn "Attribute swap bloqué par Paper"; fi
+  if night_installed; then c_ok "Sauvegarde automatique à ${NIGHT_HOUR} h"
+  else c_warn "Pas de sauvegarde automatique : ./siftsmp.sh backup-auto on"; fi
 }
 
 cmd_logs() { tail -n 100 -f "$SERVER_DIR/logs/latest.log"; }
 
+# "$1" : préfixe du fichier, "$2" : nombre à garder. Les sauvegardes de nuit sont comptées
+# à part, sinon quelques deploy dans la journée effaceraient toutes les anciennes.
 cmd_backup() {
+  local prefix="${1:-siftsmp}" keep="${2:-$BACKUP_KEEP}"
   [[ -d "$SERVER_DIR" ]] || { c_warn "Rien à sauvegarder pour l'instant"; return; }
   mkdir -p "$BACKUP_DIR"
-  local out; out="$BACKUP_DIR/siftsmp-$(date +%Y%m%d-%H%M%S).tar.gz"
+  local out; out="$BACKUP_DIR/$prefix-$(date +%Y%m%d-%H%M%S).tar.gz"
   if running; then send "save-off"; send "save-all flush"; sleep 10; fi
   c_info "Sauvegarde vers $out…"
   tar -czf "$out" -C "$ROOT" \
@@ -268,9 +296,29 @@ cmd_backup() {
       --exclude='server/libraries' --exclude='server/versions' \
       server || c_warn "tar a signalé un avertissement (fichier modifié pendant la copie ?)"
   if running; then send "save-on"; fi
-  # Rotation : on garde les BACKUP_KEEP plus récentes
-  ls -1t "$BACKUP_DIR"/siftsmp-*.tar.gz 2>/dev/null | tail -n +$((BACKUP_KEEP + 1)) | xargs -r rm -f
+  # Rotation : on garde les plus récentes
+  ls -1t "$BACKUP_DIR/$prefix"-*.tar.gz 2>/dev/null | tail -n +$((keep + 1)) | xargs -r rm -f
   c_ok "Sauvegarde terminée ($(du -h "$out" | cut -f1))"
+}
+
+NIGHT_MARK="# siftsmp-nuit"
+night_installed() { crontab -l 2>/dev/null | grep -qF "$NIGHT_MARK"; }
+
+cmd_backup_auto() {
+  need crontab
+  # Les autres tâches cron de l'utilisateur sont gardées telles quelles
+  local others; others="$(crontab -l 2>/dev/null | grep -vF "$NIGHT_MARK" || true)"
+  case "${1:-}" in
+    on)
+      mkdir -p "$BACKUP_DIR"
+      { [[ -z "$others" ]] || printf '%s\n' "$others"
+        echo "0 $NIGHT_HOUR * * * '$ROOT/siftsmp.sh' _nuit >> '$BACKUP_DIR/nuit.log' 2>&1 $NIGHT_MARK"; } | crontab -
+      c_ok "Sauvegarde chaque nuit à $NIGHT_HOUR h (heure du VPS), $NIGHT_KEEP gardées" ;;
+    off)
+      { [[ -z "$others" ]] || printf '%s\n' "$others"; } | crontab -
+      c_ok "Sauvegarde automatique désactivée" ;;
+    *) die "Usage : ./siftsmp.sh backup-auto {on|off}" ;;
+  esac
 }
 
 cmd_setup() {
@@ -340,6 +388,8 @@ case "${1:-}" in
   status)  cmd_status ;;
   logs)    cmd_logs ;;
   backup)  cmd_backup ;;
+  backup-auto) cmd_backup_auto "${2:-}" ;;
+  _nuit)   cmd_backup nuit "$NIGHT_KEEP" ;;
   cmd)     running || die "Le serveur n'est pas lancé"; send "${2:?commande manquante}" ;;
-  *) echo "Usage : $0 {setup|deploy|update|start|stop|restart|console|status|logs|backup|cmd \"<commande>\"}"; exit 1 ;;
+  *) echo "Usage : $0 {setup|deploy|update|start|stop|restart|console|status|logs|backup|backup-auto {on|off}|cmd \"<commande>\"}"; exit 1 ;;
 esac

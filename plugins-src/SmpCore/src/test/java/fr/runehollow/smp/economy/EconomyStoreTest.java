@@ -101,9 +101,9 @@ public class EconomyStoreTest {
 
     @Test public void marketCountsSalesThenResets() throws Exception {
         assertEquals(0, store.marketHour());
-        assertTrue(store.sellToShop(tom, "WHEAT", 64, 256));
-        assertTrue(store.sellToShop(lea, "WHEAT", 10, 40));
-        assertFalse(store.sellToShop(UUID.randomUUID(), "WHEAT", 999, 1));
+        assertTrue(store.sellToShop(tom, "WHEAT", 64, 256, 7));
+        assertTrue(store.sellToShop(lea, "WHEAT", 10, 40, 7));
+        assertFalse(store.sellToShop(UUID.randomUUID(), "WHEAT", 999, 1, 7));
         assertEquals(756, store.balance(tom));
         assertEquals(java.util.Map.of("WHEAT", 74L), store.soldThisHour());
         store.saveMarket(java.util.Map.of("WHEAT", 850, "BONE", 1050), 42);
@@ -128,5 +128,17 @@ public class EconomyStoreTest {
         assertTrue(store.transfer(lea, clan, 400));
         assertEquals(400, store.balance(clan));
         assertEquals(1, store.top(10).size());
+    }
+
+    @Test
+    public void shopIncomeCountsOneHour() throws Exception {
+        assertEquals(0, store.shopIncome(tom, 7));
+        assertTrue(store.sellToShop(tom, "WHEAT", 64, 256, 7));
+        assertTrue(store.sellToShop(tom, "COAL", 1, 8, 7));
+        assertEquals(264, store.shopIncome(tom, 7));
+        assertEquals(0, store.shopIncome(lea, 7));
+        assertEquals(0, store.shopIncome(tom, 8));
+        assertTrue(store.sellToShop(tom, "COAL", 1, 8, 8));
+        assertEquals(8, store.shopIncome(tom, 8));
     }
 }

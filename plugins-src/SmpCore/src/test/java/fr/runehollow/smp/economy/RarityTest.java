@@ -46,4 +46,15 @@ public class RarityTest {
         assertEquals("0,40 $", Money.formatUnit(400, "$"));
         assertEquals("1 250 $", Money.formatUnit(1_250_000, "$"));
     }
+
+    @Test
+    public void capLimitsTheAmount() {
+        // 250 $ pièce, 5000 $ restants : 20 diamants, jamais 21.
+        assertEquals(20, Rarity.affordable(250, 1000, 5000, 64));
+        assertEquals(5, Rarity.affordable(250, 1000, 5000, 5));
+        assertEquals(0, Rarity.affordable(250, 1000, 249, 64));
+        assertEquals(0, Rarity.affordable(250, 1000, 0, 64));
+        assertTrue(Rarity.total(3, 1370, Rarity.affordable(3, 1370, 100, 9999)) <= 100);
+        assertEquals(2304, Rarity.affordable(1, 400, Money.MAX, 2304));
+    }
 }

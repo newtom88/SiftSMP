@@ -69,6 +69,11 @@ public final class Market {
         return next;
     }
 
+    /** L'heure en cours, celle des prix et du plafond de ventes. */
+    public static long currentHour() {
+        return System.currentTimeMillis() / HOUR;
+    }
+
     public static long minutesLeft() {
         return (HOUR - System.currentTimeMillis() % HOUR + 59_999) / 60_000;
     }

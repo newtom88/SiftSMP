@@ -36,6 +36,7 @@ le serveur continue de tourner.
 | `cmd "say Salut"` | Envoie une commande |
 | `status` / `logs` | État / journal en direct |
 | `backup` | Sauvegarde dans `backups/` (garde les 7 dernières) |
+| `backup-auto on` / `off` | Sauvegarde chaque nuit (7 gardées, en plus des autres) |
 | `update` | Met à jour Paper et les plugins, serveur arrêté |
 | `deploy` | Tout-en-un depuis GitHub |
 
@@ -155,6 +156,12 @@ Enchantements (`/metier set` niveau 17, `/eco give`, `/xp add <pseudo> 200 level
 - [ ] Filon et Aimant ensemble ; accroupi, un seul minerai ; arrêt à la frontière d'un claim
 - [ ] Passage en netherite et réparation à l'enclume : l'enchantement reste
 - [ ] Un effet par métier au moins, sur Java et Bedrock
+
+Toit du Nether et combat :
+
+- [ ] `./siftsmp.sh status` : toit du Nether ouvert et attribute swap actif
+- [ ] Bedrock : `/tp` au-dessus de Y 128 dans le Nether, poser et casser des blocs
+- [ ] Attribute swap entre deux armes de la barre d'objets
 
 Villageois (accroupi + clic droit pour le menu) :
 

@@ -37,6 +37,12 @@ public record Rarity(String name, int min, int max, int volume) {
         return clamp((int) Math.round(clamp(rate) * (1 + percent / 100)));
     }
 
+    /** Combien d'objets vendre sans dépasser "money". */
+    public static int affordable(long price, int rate, long money, int wanted) {
+        if (money <= 0 || price <= 0 || rate <= 0) return 0;
+        return (int) Math.min(wanted, money * 1000 / (price * rate));
+    }
+
     /** Total d'une vente, arrondi en dessous : vendre en plusieurs fois ne rapporte jamais plus. */
     public static long total(long basePrice, int rate, long amount) {
         return basePrice * rate * amount / NORMAL;

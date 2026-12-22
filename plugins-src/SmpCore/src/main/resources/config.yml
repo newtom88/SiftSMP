@@ -32,6 +32,8 @@ economie:
   symbole: "$"
   # Donné une seule fois, à la toute première connexion
   argent-de-depart: 500
+  # Argent maximum qu'un joueur peut gagner par heure en vendant au /shop. 0 = aucun plafond
+  plafond-ventes-heure: 5000
 
 # Le prix de vente de chaque objet du /shop bouge au début de chaque heure :
 # beaucoup vendu = il baisse, peu vendu = il monte. Le prix d'achat reste fixe.
@@ -170,6 +172,7 @@ messages:
   shop-vente: "<green>Vendu : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
   shop-cours-change: "<yellow>Les cours viennent de changer, vérifie le nouveau prix.</yellow>"
   shop-trop-peu: "<red>Cet objet vaut trop peu à l'unité, vends-en plus à la fois.</red>"
+  shop-plafond: "<yellow>Plafond de ventes atteint (<plafond> par heure). Reviens dans <minutes> min.</yellow>"
   shop-rien: "<red>Tu n'as pas cet objet (neuf, sans nom ni enchantement).</red>"
   hdv-main-vide: "<red>Prends l'objet à vendre dans ta main, puis tape /hdv vendre [prix].</red>"
   hdv-limite: "<red>Tu as déjà <max> annonces ou objets à récupérer.</red>"

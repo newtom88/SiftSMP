@@ -37,7 +37,8 @@ public final class EconomyStore extends SqliteStore {
                 "mailbox ( id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, item BLOB NOT NULL)",
                 "journal ( id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uuid TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL)",
                 "market ( item TEXT PRIMARY KEY, rate INTEGER NOT NULL DEFAULT 1000, sold INTEGER NOT NULL DEFAULT 0)",
-                "market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)");
+                "market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)",
+                "shop_income (uuid TEXT PRIMARY KEY, hour INTEGER NOT NULL, total INTEGER NOT NULL)");
     }
 
     // ─── Comptes ────────────────────────────────────────────────────────
@@ -98,13 +99,20 @@ public final class EconomyStore extends SqliteStore {
     // ─── Cours de la boutique ───────────────────────────────────────────
 
     /** Crédite le vendeur et compte les objets vendus, dans la même transaction. */
-    public synchronized boolean sellToShop(UUID id, String item, int amount, long total) throws SQLException {
+    public synchronized boolean sellToShop(UUID id, String item, int amount, long total, long hour) throws SQLException {
         return transaction(() -> {
             if (!apply(id, total, "shop vente " + amount + " " + item)) return false;
             update("INSERT OR IGNORE INTO market (item) VALUES (?)", item);
             update("UPDATE market SET sold = sold + ? WHERE item = ?", amount, item);
+            long before = shopIncome(id, hour);
+            update("INSERT OR REPLACE INTO shop_income (uuid, hour, total) VALUES (?, ?, ?)", id, hour, before + total);
             return true;
         });
+    }
+
+    /** Argent déjà gagné par ce joueur en vendant à la boutique pendant cette heure. */
+    public synchronized long shopIncome(UUID id, long hour) throws SQLException {
+        return number("SELECT total FROM shop_income WHERE uuid = ? AND hour = ?", id, hour);
     }
 
     public synchronized Map<String, Integer> rates() throws SQLException {

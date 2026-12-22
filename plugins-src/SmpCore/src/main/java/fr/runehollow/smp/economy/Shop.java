@@ -30,6 +30,9 @@ public final class Shop {
     public record Category(String name, Material icon, List<Offer> offers) {
     }
 
+    /** Les villageois en vendent sans limite : les racheter créerait de l'argent à l'infini. */
+    private static final Set<Material> VILLAGER_GOODS = Set.of(Material.ENDER_PEARL, Material.EMERALD, Material.EMERALD_BLOCK);
+
     private final List<Category> categories = new ArrayList<>();
 
     public static Shop load(JavaPlugin plugin) {
@@ -58,6 +61,10 @@ public final class Shop {
                 if (exploits.contains(material.name())) {
                     plugin.getLogger().warning("shop.yml : vente de " + key
                             + " désactivée, on pourrait l'acheter ou la fabriquer moins cher que son prix de vente maximum.");
+                    sell = 0;
+                }
+                if (sell > 0 && VILLAGER_GOODS.contains(material)) {
+                    plugin.getLogger().info("shop.yml : vente de " + key + " désactivée, les villageois en vendent sans limite.");
                     sell = 0;
                 }
                 offers.add(new Offer(material, buy, sell, rarity(plugin, items, key, sell)));
