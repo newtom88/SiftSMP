@@ -207,6 +207,11 @@ public final class EconomyStore extends SqliteStore {
         }
     }
 
+    /** Dépose un objet à récupérer dans /hdv. */
+    public synchronized void sendMail(UUID owner, byte[] item) throws SQLException {
+        update("INSERT INTO mailbox (owner, item) VALUES (?, ?)", owner, item);
+    }
+
     /** Retire l'objet de la boîte. Un deuxième appel retourne vide : pas de duplication. */
     public synchronized Optional<byte[]> takeMail(long id, UUID owner) throws SQLException {
         return transaction(() -> {

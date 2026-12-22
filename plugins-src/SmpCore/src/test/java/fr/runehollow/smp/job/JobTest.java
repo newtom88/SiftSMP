@@ -1,5 +1,6 @@
 package fr.runehollow.smp.job;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Rule;
 import org.junit.Test;
@@ -17,55 +18,62 @@ public class JobTest {
     @Rule public TemporaryFolder folder = new TemporaryFolder();
     private final UUID tom = UUID.randomUUID();
 
+    private static DailyQuests day(long day, int bonus, int... progress) {
+        List<DailyQuests.Entry> entries = new ArrayList<>();
+        for (int p : progress) entries.add(new DailyQuests.Entry(Job.MINEUR, "q" + entries.size(), p, 10));
+        return new DailyQuests(day, bonus, entries);
+    }
+
     @Test public void levelsMatchTotals() {
         assertEquals(1, Levels.level(0));
         for (int level = 2; level <= Levels.MAX; level++) {
             assertEquals(level, Levels.level(Levels.total(level)));
             assertEquals(level - 1, Levels.level(Levels.total(level) - 1));
             assertEquals(level == Levels.MAX ? 100 : 0, Levels.percent(Levels.total(level)));
+            assertTrue(Levels.percent(Levels.total(level) - 1) == 99);
         }
-        assertEquals(100, Levels.level(Long.MAX_VALUE));
+        assertEquals(20, Levels.level(Long.MAX_VALUE));
     }
 
-    @Test public void payAndPerksGrow() {
-        assertEquals(1010, Levels.pay(1000, 1));
-        assertEquals(2000, Levels.pay(1000, 100));
-        assertEquals(0, Levels.perk(0, 20), 0);
-        assertEquals(10, Levels.perk(50, 20), 0);
-        assertEquals(20, Levels.anvilCost(39, 100, 50));
-        assertEquals(1, Levels.anvilCost(1, 100, 50));
-        assertEquals(0, Levels.anvilCost(0, 100, 50));
-        assertTrue(Levels.anvilCost(30, 100, 500) >= 1);
+    @Test public void questsGiveOnePercentWhenAllDone() {
+        DailyQuests day = day(5, 7, 0, 10, 10);
+        assertEquals(7, day.advance(0, 9, 30).bonus());
+        DailyQuests done = day.advance(0, 500, 30);
+        assertEquals(8, done.bonus());
+        assertEquals(10, done.entries().getFirst().progress());
+        // Une quête finie ne rapporte pas deux fois.
+        assertSame(done, done.advance(0, 5, 30));
+        assertEquals(30, day(5, 30, 9, 10, 10).advance(0, 1, 30).bonus());
+        assertFalse(day(5, 0).complete());
     }
 
-    @Test public void progressSurvivesQuittingAndRestart() throws Exception {
-        try (JobStore store = new JobStore(folder.getRoot().toPath().resolve("jobs.db"))) {
+    @Test public void missingADayHalvesTheBonus() {
+        assertEquals(12, day(5, 12, 10, 10, 10).bonusOn(6));
+        assertEquals(6, day(5, 12, 10, 9, 10).bonusOn(6));
+        assertEquals(6, day(5, 12, 10, 10, 10).bonusOn(7));
+        assertEquals(3, day(5, 12, 0, 0, 0).bonusOn(7));
+        assertEquals(0, day(5, 12, 0, 0, 0).bonusOn(5000));
+        assertEquals(12, day(5, 12, 0, 0, 0).bonusOn(5));
+    }
+
+    @Test public void everythingSurvivesRestart() throws Exception {
+        try (JobStore store = new JobStore(folder.getRoot().toPath().resolve("p.db"))) {
             JobBook book = new JobBook(store);
-            book.setActive(tom, Job.MINEUR, true, 5);
-            book.setActive(tom, Job.FERMIER, true, 6);
             book.addXp(tom, Job.MINEUR, Levels.total(7));
-            assertEquals(7, book.activeLevel(tom, Job.MINEUR));
-            assertEquals(1, new JobBook(store).activeLevel(tom, Job.MINEUR));
+            book.setDay(tom, day(9, 4, 3, 10));
+            assertEquals(1, new JobBook(store).level(tom, Job.MINEUR));
             book.flush();
-            book.setActive(tom, Job.MINEUR, false, 9);
-
             JobBook again = new JobBook(store);
-            assertEquals(List.of(Job.FERMIER), again.active(tom));
-            assertEquals(0, again.activeLevel(tom, Job.MINEUR));
-            assertEquals(Levels.total(7), again.get(tom, Job.MINEUR).xp());
+            assertEquals(7, again.level(tom, Job.MINEUR));
+            assertEquals(1, again.level(tom, Job.FERMIER));
+            assertEquals(day(9, 4, 3, 10), again.day(tom));
+            again.setDay(tom, day(10, 5, 1));
+            again.flush();
+            assertEquals(day(10, 5, 1), new JobBook(store).day(tom));
+            again.addXp(tom, Job.MINEUR, Long.MAX_VALUE / 2);
+            assertEquals(Levels.total(20), again.xp(tom, Job.MINEUR));
             assertEquals(1, again.top(Job.MINEUR, 10).size());
-        }
-    }
-
-    @Test public void quittingKeepsUnsavedXp() throws Exception {
-        try (JobStore store = new JobStore(folder.getRoot().toPath().resolve("jobs2.db"))) {
-            JobBook book = new JobBook(store);
-            book.setActive(tom, Job.PECHEUR, true, 5);
-            book.addXp(tom, Job.PECHEUR, 1234);
-            book.setActive(tom, Job.PECHEUR, false, 9);
-            assertEquals(1234, new JobBook(store).get(tom, Job.PECHEUR).xp());
-            book.addXp(tom, Job.PECHEUR, Long.MAX_VALUE / 2);
-            assertEquals(Levels.total(100), book.get(tom, Job.PECHEUR).xp());
+            assertTrue(again.top(Job.CHASSEUR, 10).isEmpty());
         }
     }
 
@@ -84,19 +92,25 @@ public class JobTest {
         assertEquals(0, PlacedBlocks.without(new int[]{7}, 7).length);
     }
 
-    /** Tous les noms de metiers.yml existent dans la vraie API. */
-    @Test public void shippedFileIsValid() {
+    /** Les fichiers livrés n'ont aucun nom inconnu, et chaque niveau 1 a de quoi commencer. */
+    @Test public void shippedFilesAreValid() {
         List<String> warnings = new ArrayList<>();
-        Rewards rewards = Rewards.read(YamlConfiguration.loadConfiguration(new InputStreamReader(
-                getClass().getResourceAsStream("/metiers.yml"), StandardCharsets.UTF_8)), warnings::add);
+        JobConfig config = JobConfig.read(job -> YamlConfiguration.loadConfiguration(new InputStreamReader(
+                getClass().getResourceAsStream("/metiers/" + job.key() + ".yml"), StandardCharsets.UTF_8)), warnings::add);
         assertEquals(List.of(), warnings);
-        assertEquals(new Rewards.Reward(60, 15_000), rewards.get(Job.MINEUR, Rewards.Source.BLOCS, "DIAMOND_ORE"));
-        assertNull(rewards.get(Job.FERMIER, Rewards.Source.BLOCS, "DIAMOND_ORE"));
+        assertEquals(new JobConfig.Action(60, 6), config.action(Job.MINEUR, JobConfig.Source.BLOCS, "DIAMOND_ORE"));
         for (Job job : Job.values()) {
-            assertFalse(rewards.of(job).isEmpty());
-            assertNotNull(job.icon(), org.bukkit.Material.getMaterial(job.icon()));
-            int entries = rewards.of(job).values().stream().mapToInt(java.util.Map::size).sum();
-            assertTrue(job + " : " + entries, entries > 0);
+            assertNotNull(Material.getMaterial(job.icon()));
+            assertEquals(19, config.tiers(job).size());
+            assertTrue(job + "", config.quests(job).values().stream().filter(q -> q.level() == 1).count() >= 3);
+        }
+        for (CustomItem item : CustomItem.values()) {
+            assertNotNull(item + " sans niveau", config.lock(item.name()));
+            assertNotNull(Material.getMaterial(item.base()));
+            item.ingredients().values().forEach(name -> assertNotNull(name, Material.getMaterial(name)));
+            for (String row : item.shape()) for (char c : row.toCharArray()) {
+                assertTrue(item + " " + c, c == ' ' || item.ingredients().containsKey(c));
+            }
         }
     }
 }

@@ -1,0 +1,118 @@
+# Métier Fermier. Après une modification : /metier reload
+# actions : XP fixe par action, gagnée à partir du niveau indiqué.
+# niveaux : récompenses, et objets dont la fabrication se débloque.
+# quetes : 3 sont tirées chaque jour, tous métiers confondus.
+actions:
+  blocs:
+    WHEAT: { xp: 5, niveau: 1 }
+    CARROTS: { xp: 5, niveau: 1 }
+    POTATOES: { xp: 5, niveau: 1 }
+    BEETROOTS: { xp: 6, niveau: 2 }
+    PUMPKIN: { xp: 6, niveau: 3 }
+    MELON: { xp: 6, niveau: 3 }
+    SUGAR_CANE: { xp: 2, niveau: 4 }
+    SWEET_BERRY_BUSH: { xp: 3, niveau: 1 }
+    CAVE_VINES: { xp: 3, niveau: 4 }
+    CAVE_VINES_PLANT: { xp: 3, niveau: 4 }
+    COCOA: { xp: 6, niveau: 5 }
+    NETHER_WART: { xp: 7, niveau: 7 }
+    OAK_LOG: { xp: 6, niveau: 1 }
+    SPRUCE_LOG: { xp: 6, niveau: 1 }
+    BIRCH_LOG: { xp: 6, niveau: 1 }
+    JUNGLE_LOG: { xp: 6, niveau: 1 }
+    ACACIA_LOG: { xp: 6, niveau: 1 }
+    DARK_OAK_LOG: { xp: 6, niveau: 1 }
+    MANGROVE_LOG: { xp: 6, niveau: 1 }
+    CHERRY_LOG: { xp: 6, niveau: 1 }
+    PALE_OAK_LOG: { xp: 6, niveau: 1 }
+    CRIMSON_STEM: { xp: 8, niveau: 5 }
+    WARPED_STEM: { xp: 8, niveau: 5 }
+  elevage:
+    COW: { xp: 20, niveau: 1 }
+    SHEEP: { xp: 20, niveau: 1 }
+    PIG: { xp: 20, niveau: 1 }
+    CHICKEN: { xp: 10, niveau: 1 }
+    RABBIT: { xp: 15, niveau: 2 }
+    GOAT: { xp: 20, niveau: 3 }
+    BEE: { xp: 25, niveau: 4 }
+    HORSE: { xp: 40, niveau: 5 }
+    HOGLIN: { xp: 40, niveau: 8 }
+  peche:
+    COD: { xp: 15, niveau: 1 }
+    SALMON: { xp: 18, niveau: 1 }
+    PUFFERFISH: { xp: 25, niveau: 3 }
+    TROPICAL_FISH: { xp: 40, niveau: 5 }
+    ENCHANTED_BOOK: { xp: 80, niveau: 6 }
+    NAME_TAG: { xp: 80, niveau: 6 }
+    NAUTILUS_SHELL: { xp: 80, niveau: 6 }
+  fabrication:
+    BREAD: { xp: 1, niveau: 1 }
+    PUMPKIN_PIE: { xp: 4, niveau: 3 }
+    CAKE: { xp: 20, niveau: 4 }
+    GOLDEN_CARROT: { xp: 8, niveau: 8 }
+niveaux:
+  2:
+    argent: 200
+    objets: { BONE_MEAL: 64 }
+  3:
+    argent: 350
+    objets: { BREAD: 32 }
+  4:
+    argent: 500
+    debloque: [grande_houe]
+  5:
+    argent: 750
+    objets: { HAY_BLOCK: 16 }
+  6:
+    argent: 1000
+    objets: { BONE_BLOCK: 32 }
+  7:
+    argent: 1250
+    objets: { GOLDEN_CARROT: 16 }
+  8:
+    argent: 1500
+    debloque: [hache_abattage]
+  9:
+    argent: 1750
+    objets: { IRON_BLOCK: 4 }
+  10:
+    argent: 2500
+    objets: { HONEY_BOTTLE: 16 }
+  11:
+    argent: 2750
+    objets: { GOLDEN_APPLE: 4 }
+  12:
+    argent: 3000
+    debloque: [faux_royale]
+  13:
+    argent: 3500
+    objets: { EXPERIENCE_BOTTLE: 32 }
+  14:
+    argent: 4000
+    objets: { GOLDEN_CARROT: 64 }
+  15:
+    argent: 5000
+    objets: { GOLDEN_APPLE: 8 }
+  16:
+    argent: 5500
+  17:
+    argent: 6000
+    objets: { DIAMOND_BLOCK: 2 }
+  18:
+    argent: 7000
+  19:
+    argent: 8000
+    objets: { GOLDEN_APPLE: 16 }
+  20:
+    argent: 25000
+    objets: { ENCHANTED_GOLDEN_APPLE: 2 }
+quetes:
+  ble: { nom: "Récolter du blé", action: blocs, cibles: [WHEAT], nombre: 96, niveau: 1 }
+  racines: { nom: "Récolter carottes ou patates", action: blocs, cibles: [CARROTS, POTATOES], nombre: 96, niveau: 1 }
+  bois: { nom: "Couper du bois", action: blocs, cibles: [OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG], nombre: 64, niveau: 1 }
+  peche: { nom: "Pêcher du poisson", action: peche, cibles: [COD, SALMON], nombre: 10, niveau: 1 }
+  elevage: { nom: "Élever vaches, moutons ou cochons", action: elevage, cibles: [COW, SHEEP, PIG], nombre: 10, niveau: 1 }
+  courges: { nom: "Récolter citrouilles ou melons", action: blocs, cibles: [PUMPKIN, MELON], nombre: 48, niveau: 3 }
+  canne: { nom: "Couper de la canne à sucre", action: blocs, cibles: [SUGAR_CANE], nombre: 96, niveau: 4 }
+  cacao: { nom: "Récolter du cacao", action: blocs, cibles: [COCOA], nombre: 48, niveau: 5 }
+  verrues: { nom: "Récolter des verrues du Nether", action: blocs, cibles: [NETHER_WART], nombre: 64, niveau: 7 }

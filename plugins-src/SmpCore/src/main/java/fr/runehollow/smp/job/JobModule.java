@@ -8,44 +8,55 @@ import fr.runehollow.smp.util.Attempts;
 import fr.runehollow.smp.util.Messages;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
-/** Métiers : XP, niveaux, salaire et bonus. */
-public final class JobModule {
+/** Métiers à la Paladium : XP par action, paliers à récompenses et déblocages, quêtes du jour. */
+public final class JobModule implements Listener {
+
+    private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
+    private static final int QUESTS = 3;
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
     private final RaceModule races;
     private final Attempts attempts;
-    /** Salaire pas encore versé, en millièmes. */
-    private final Map<UUID, Long> wages = new HashMap<>();
+    private final Workshop workshop;
     private JobStore store;
     private JobBook book;
-    private Rewards rewards;
+    private JobConfig config;
 
     public JobModule(HardcoreModule hardcore, EconomyModule economy, RaceModule races) {
         this.hardcore = hardcore;
         this.economy = economy;
         this.races = races;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
+        this.workshop = new Workshop(hardcore.plugin());
     }
 
     public void start() throws Exception {
-        store = new JobStore(plugin().getDataFolder().toPath().resolve("metiers.db"));
+        store = new JobStore(plugin().getDataFolder().toPath().resolve("progression.db"));
         book = new JobBook(store);
         reload();
-        // L'argent disparaît à la mort, y compris le salaire en attente.
-        hardcore.onDeath(wages::remove);
+        workshop.registerRecipes();
 
-        plugin().getServer().getPluginManager().registerEvents(new JobListener(this, new PlacedBlocks(plugin())), plugin());
-        plugin().getServer().getScheduler().runTaskTimer(plugin(), this::flush, 200, 200);
+        PlacedBlocks placed = new PlacedBlocks(plugin());
+        for (Listener listener : new Listener[]{this, new JobListener(this, placed), new ToolListener(this, placed)}) {
+            plugin().getServer().getPluginManager().registerEvents(listener, plugin());
+        }
+        // Une écriture toutes les 10 secondes au lieu d'une par bloc cassé.
+        plugin().getServer().getScheduler().runTaskTimer(plugin(), () -> attempts.run(null, book::flush), 200, 200);
         JobCommands commands = new JobCommands(this);
         var command = plugin().getCommand("metier");
         if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : metier");
@@ -53,82 +64,169 @@ public final class JobModule {
         command.setTabCompleter(commands);
     }
 
-    /** À appeler avant l'arrêt de l'économie, pour verser les derniers salaires. */
     public void stop() {
         if (store == null) return;
-        flush();
+        if (book != null) attempts.run(null, book::flush);
         attempts.run(null, store::close);
     }
 
     void reload() {
-        File file = new File(plugin().getDataFolder(), "metiers.yml");
-        if (!file.exists()) plugin().saveResource("metiers.yml", false);
-        rewards = Rewards.read(YamlConfiguration.loadConfiguration(file), plugin().getLogger()::warning);
+        config = JobConfig.read(job -> {
+            String path = "metiers/" + job.key() + ".yml";
+            File file = new File(plugin().getDataFolder(), path);
+            if (!file.exists()) plugin().saveResource(path, false);
+            return YamlConfiguration.loadConfiguration(file);
+        }, plugin().getLogger()::warning);
     }
 
-    /** Toutes les 10 secondes : une seule écriture au lieu d'une par bloc cassé. */
-    private void flush() {
-        attempts.run(null, book::flush);
-        for (UUID id : new ArrayList<>(wages.keySet())) {
-            long whole = wages.get(id) / 1000;
-            if (whole == 0) continue;
-            attempts.run(null, () -> {
-                if (economy.store().change(id, whole, "metiers")) wages.merge(id, -whole * 1000, Long::sum);
-            });
+    // ─── XP ─────────────────────────────────────────────────────────────
+
+    /** Compte une action : XP si elle est débloquée, et avancement des quêtes. */
+    void earn(Player player, JobConfig.Source source, String name, int count) {
+        if (count < 1) return;
+        for (Job job : Job.values()) {
+            JobConfig.Action action = config.action(job, source, name);
+            if (action == null || book.level(player.getUniqueId(), job) < action.level()) continue;
+            addXp(player, job, (long) action.xp() * count);
+            advanceQuests(player, job, source, name, count);
         }
     }
 
-    /** Verse XP et salaire pour chaque métier actif concerné. Retourne ces métiers. */
-    List<Job> earn(Player player, Rewards.Source source, String name, int count) {
-        List<Job> paid = new ArrayList<>();
+    /** Bonus en % : assiduité aux quêtes, plus 10 pour un Humain. */
+    int bonus(Player player) {
+        return today(player).bonus() + (races.race(player) == Race.HUMAIN ? 10 : 0);
+    }
+
+    private void addXp(Player player, Job job, long points) {
         UUID id = player.getUniqueId();
-        for (Job job : book.active(id)) {
-            Rewards.Reward reward = rewards.get(job, source, name);
-            if (reward == null || count < 1) continue;
-            paid.add(job);
-            long before = book.get(id, job).xp();
-            int level = Levels.level(before);
-            // 10 dixièmes par point d'XP, 11 pour un Humain (+10 %).
-            long after = book.addXp(id, job, (long) reward.xp() * count * (races.race(player) == Race.HUMAIN ? 11 : 10));
-            long money = Levels.pay(reward.money() * count, level);
-            if (money > 0) wages.merge(id, money, Long::sum);
-            player.sendActionBar(messages().get("metier-gain", "metier", job.label(),
-                    "xp", (after - before) / 10, "niveau", Levels.level(after), "pourcent", Levels.percent(after),
-                    "montant", economy.formatUnit(money)));
-            if (Levels.level(after) > level) levelUp(player, job, level, Levels.level(after));
-        }
-        return paid;
+        long before = book.xp(id, job);
+        long after = book.addXp(id, job, points * (100 + bonus(player)));
+        if (after == before) return;
+        int from = Levels.level(before);
+        int to = Levels.level(after);
+        player.sendActionBar(messages().get("metier-gain", "metier", job.label(), "xp", (after - before) / 100,
+                "niveau", to, "pourcent", Levels.percent(after)));
+        for (int level = from + 1; level <= to; level++) reward(player, job, level);
     }
 
-    private void levelUp(Player player, Job job, int from, int to) {
-        long bonus = 0;
-        for (int level = from + 1; level <= to; level++) {
-            bonus += level * Math.max(0, plugin().getConfig().getLong("metiers.prime-par-niveau"));
-        }
-        long total = bonus;
-        attempts.run(player, () -> economy.store().change(player.getUniqueId(), total, "niveau " + job.key() + " " + to));
-        player.sendMessage(messages().get("metier-niveau", "metier", job.label(), "niveau", to, "montant", economy.format(total)));
-        // Les paliers de 10 sont annoncés à tous.
-        if (to / 10 > from / 10) {
+    private void reward(Player player, Job job, int level) {
+        JobConfig.Tier tier = config.tiers(job).get(level);
+        long money = tier == null ? 0 : tier.money();
+        player.sendMessage(messages().get("metier-niveau", "metier", job.label(), "niveau", level, "montant", economy.format(money)));
+        if (level % 5 == 0) {
             plugin().getServer().broadcast(messages().get("metier-palier", "joueur", player.getName(),
-                    "metier", job.label(), "niveau", to));
+                    "metier", job.label(), "niveau", level));
+        }
+        if (tier == null) return;
+        if (money > 0) {
+            attempts.run(player, () -> economy.store().change(player.getUniqueId(), money, "metier " + job.key() + " " + level));
+        }
+        tier.items().forEach((material, amount) -> {
+            for (int left = amount; left > 0; left -= material.getMaxStackSize()) {
+                economy.deliver(player, new ItemStack(material, Math.min(left, material.getMaxStackSize())));
+            }
+        });
+        for (String unlock : tier.unlocks()) {
+            CustomItem item = CustomItem.parse(unlock).orElse(null);
+            if (item != null) player.discoverRecipe(workshop.recipe(item));
+            player.sendMessage(messages().get("metier-debloque", "objet", item == null
+                    ? net.kyori.adventure.text.Component.translatable(org.bukkit.Material.valueOf(unlock).translationKey())
+                    : item.label()));
         }
     }
+
+    boolean unlocked(Player player, String name) {
+        JobConfig.Lock lock = config.lock(name);
+        return lock == null || book.level(player.getUniqueId(), lock.job()) >= lock.level();
+    }
+
+    // ─── Quêtes du jour ─────────────────────────────────────────────────
+
+    /** Quêtes d'aujourd'hui, tirées si besoin. Les jours changent à minuit, heure de Paris. */
+    DailyQuests today(Player player) {
+        UUID id = player.getUniqueId();
+        long day = LocalDate.now(ZONE).toEpochDay();
+        DailyQuests current = book.day(id);
+        if (current != null && current.day() == day) return current;
+        DailyQuests next = new DailyQuests(day, current == null ? 0 : current.bonusOn(day), draw(id));
+        book.setDay(id, next);
+        return next;
+    }
+
+    /** Une quête dans trois métiers différents tant que c'est possible, toutes à la portée du joueur. */
+    private List<DailyQuests.Entry> draw(UUID id) {
+        List<DailyQuests.Entry> first = new ArrayList<>();
+        List<DailyQuests.Entry> spare = new ArrayList<>();
+        List<Job> jobs = new ArrayList<>(List.of(Job.values()));
+        Collections.shuffle(jobs);
+        for (Job job : jobs) {
+            List<JobConfig.Quest> pool = new ArrayList<>(config.quests(job).values().stream()
+                    .filter(q -> q.level() <= book.level(id, job)).toList());
+            Collections.shuffle(pool);
+            for (int i = 0; i < pool.size(); i++) {
+                (i == 0 ? first : spare).add(new DailyQuests.Entry(job, pool.get(i).id(), 0, pool.get(i).goal()));
+            }
+        }
+        Collections.shuffle(spare);
+        first.addAll(spare);
+        return first.subList(0, Math.min(QUESTS, first.size()));
+    }
+
+    private void advanceQuests(Player player, Job job, JobConfig.Source source, String name, int count) {
+        DailyQuests day = today(player);
+        for (int slot = 0; slot < day.entries().size(); slot++) {
+            DailyQuests.Entry entry = day.entries().get(slot);
+            JobConfig.Quest quest = config.quests(entry.job()).get(entry.quest());
+            if (entry.done() || entry.job() != job || quest == null || quest.source() != source
+                    || !quest.targets().contains(name)) continue;
+            DailyQuests next = day.advance(slot, count, Math.max(0, plugin().getConfig().getInt("metiers.assiduite-max")));
+            book.setDay(player.getUniqueId(), next);
+            day = next;
+            if (next.entries().get(slot).done()) finish(player, job, quest, next);
+        }
+    }
+
+    private void finish(Player player, Job job, JobConfig.Quest quest, DailyQuests day) {
+        long money = questMoney(player, job);
+        attempts.run(player, () -> economy.store().change(player.getUniqueId(), money, "quete " + quest.id()));
+        player.sendMessage(messages().get("metier-quete-finie", "quete", quest.name(),
+                "xp", questXp(player, job), "montant", economy.format(money)));
+        if (day.complete()) player.sendMessage(messages().get("metier-quetes-toutes", "bonus", day.bonus()));
+        addXp(player, job, questXp(player, job));
+    }
+
+    long questXp(Player player, Job job) {
+        int percent = Math.clamp(plugin().getConfig().getInt("metiers.quete-xp"), 0, 100);
+        return Levels.need(book.level(player.getUniqueId(), job)) * percent / 100;
+    }
+
+    long questMoney(Player player, Job job) {
+        return Math.max(0, plugin().getConfig().getLong("metiers.quete-argent")) * book.level(player.getUniqueId(), job);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        DailyQuests day = today(event.getPlayer());
+        long left = day.entries().stream().filter(e -> !e.done()).count();
+        if (left > 0) event.getPlayer().sendMessage(messages().get("metier-quetes-reste", "nombre", left));
+    }
+
+    // ─── Accès ──────────────────────────────────────────────────────────
 
     public JobBook book() {
         return book;
     }
 
-    Rewards rewards() {
-        return rewards;
+    JobConfig config() {
+        return config;
+    }
+
+    Workshop workshop() {
+        return workshop;
     }
 
     EconomyModule economy() {
         return economy;
-    }
-
-    Attempts attempts() {
-        return attempts;
     }
 
     public JavaPlugin plugin() {

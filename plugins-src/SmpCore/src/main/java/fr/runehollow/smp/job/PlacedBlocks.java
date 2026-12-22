@@ -49,6 +49,11 @@ public final class PlacedBlocks {
         return list == null ? new int[0] : list;
     }
 
+    public boolean isPlaced(Block block) {
+        int[] list = read(block.getChunk());
+        return without(list, pack(block.getX(), block.getY(), block.getZ())) != list;
+    }
+
     public void mark(Block block) {
         Chunk chunk = block.getChunk();
         int[] list = read(chunk);

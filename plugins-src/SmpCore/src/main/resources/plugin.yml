@@ -89,7 +89,7 @@ commands:
     usage: /claims
   metier:
     description: Tes métiers
-    usage: /metier, /metier <rejoindre|quitter|top> <metier>
+    usage: /metier, /metier quetes, /metier top <metier>
     aliases: [metiers, job, jobs]
 permissions:
   smp.admin:

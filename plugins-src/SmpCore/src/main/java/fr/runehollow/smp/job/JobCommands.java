@@ -24,27 +24,18 @@ public final class JobCommands implements TabExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         boolean admin = sender.hasPermission("smp.admin");
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        if (action.equals("reload") && admin) {
-            module.reload();
-            sender.sendMessage("metiers.yml rechargé.");
-            return true;
-        }
-        if (action.equals("set") && admin) return set(sender, args);
         if (action.equals("top") && args.length == 2) return top(sender, args[1]);
-        if (!(sender instanceof Player player)) return false;
-        if (args.length == 0) {
-            menu.open(player);
+        if (admin && action.equals("reload")) {
+            module.reload();
+            sender.sendMessage("metiers/*.yml rechargés.");
             return true;
         }
-        Job job = args.length == 2 ? Job.parse(args[1]).orElse(null) : null;
-        if (job == null) return false;
-        switch (action) {
-            case "rejoindre" -> menu.join(player, job);
-            case "quitter" -> menu.leave(player, job);
-            default -> {
-                return false;
-            }
-        }
+        if (admin && action.equals("set")) return set(sender, args);
+        if (admin && action.equals("objet")) return item(sender, args);
+        if (!(sender instanceof Player player) || args.length > 1) return false;
+        if (action.isEmpty()) menu.open(player);
+        else if (action.equals("quetes")) menu.quests(player);
+        else return false;
         return true;
     }
 
@@ -61,19 +52,32 @@ public final class JobCommands implements TabExecutor {
         return true;
     }
 
+    private Player online(CommandSender sender, String name) {
+        Player player = module.plugin().getServer().getPlayerExact(name);
+        if (player == null) sender.sendMessage(module.messages().get("joueur-introuvable"));
+        return player;
+    }
+
+    /** Pour tester : change le niveau sans donner les récompenses. */
     private boolean set(CommandSender sender, String[] args) {
         if (args.length != 4 || !args[3].matches("[0-9]{1,3}")) return false;
-        Player target = module.plugin().getServer().getPlayerExact(args[1]);
         Job job = Job.parse(args[2]).orElse(null);
-        if (target == null) {
-            sender.sendMessage(module.messages().get("joueur-introuvable"));
-            return true;
-        }
         if (job == null) return false;
+        Player target = online(sender, args[1]);
+        if (target == null) return true;
         int level = Math.clamp(Integer.parseInt(args[3]), 1, Levels.MAX);
         module.book().setLevel(target.getUniqueId(), job, level);
         sender.sendMessage(module.messages().get("metier-defini", "joueur", target.getName(),
                 "metier", job.label(), "niveau", level));
+        return true;
+    }
+
+    private boolean item(CommandSender sender, String[] args) {
+        if (args.length != 3) return false;
+        CustomItem item = CustomItem.parse(args[2]).orElse(null);
+        if (item == null) return false;
+        Player target = online(sender, args[1]);
+        if (target != null) module.economy().deliver(target, module.workshop().create(item));
         return true;
     }
 
@@ -83,12 +87,13 @@ public final class JobCommands implements TabExecutor {
         Stream<String> jobs = Arrays.stream(Job.values()).map(Job::key);
         Stream<String> options = Stream.empty();
         if (args.length == 1) {
-            options = Stream.concat(Stream.of("rejoindre", "quitter", "top"), admin ? Stream.of("set", "reload") : Stream.empty());
-        } else if (admin && args[0].equalsIgnoreCase("set")) {
-            if (args.length == 2) options = module.plugin().getServer().getOnlinePlayers().stream().map(Player::getName);
-            else if (args.length == 3) options = jobs;
-        } else if (args.length == 2) {
-            options = jobs;
+            options = Stream.concat(Stream.of("quetes", "top"), admin ? Stream.of("set", "objet", "reload") : Stream.empty());
+        } else if (args[0].equalsIgnoreCase("top")) {
+            if (args.length == 2) options = jobs;
+        } else if (admin && args.length == 2) {
+            options = module.plugin().getServer().getOnlinePlayers().stream().map(Player::getName);
+        } else if (admin && args.length == 3) {
+            options = args[0].equalsIgnoreCase("objet") ? Arrays.stream(CustomItem.values()).map(CustomItem::key) : jobs;
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).toList();

@@ -11,8 +11,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Métiers de tous les joueurs. Les gains arrivent plusieurs fois par seconde : ils restent
- * en mémoire et sont écrits par lots avec flush(). Les choix sont écrits tout de suite.
+ * Niveaux et quêtes de tous les joueurs. L'XP arrive plusieurs fois par seconde : tout reste
+ * en mémoire et s'écrit par lots avec flush().
  */
 public final class JobBook {
 
@@ -20,67 +20,65 @@ public final class JobBook {
     }
 
     private final JobStore store;
-    private final Map<UUID, Map<Job, JobStore.Row>> rows = new HashMap<>();
+    private final Map<UUID, Map<Job, Long>> xp = new HashMap<>();
+    private final Map<UUID, DailyQuests> days;
     private final Set<Key> dirty = new HashSet<>();
+    private final Set<UUID> dirtyDays = new HashSet<>();
 
     public JobBook(JobStore store) throws SQLException {
         this.store = store;
-        for (JobStore.Row row : store.all()) put(row);
+        for (JobStore.Row row : store.levels()) set(row.player(), row.job(), row.xp());
+        this.days = store.days();
+        dirty.clear();
     }
 
-    private void put(JobStore.Row row) {
-        rows.computeIfAbsent(row.player(), id -> new EnumMap<>(Job.class)).put(row.job(), row);
-    }
-
-    public JobStore.Row get(UUID player, Job job) {
-        JobStore.Row row = rows.getOrDefault(player, Map.of()).get(job);
-        return row != null ? row : new JobStore.Row(player, job, 0, false, 0);
-    }
-
-    public List<Job> active(UUID player) {
-        return rows.getOrDefault(player, Map.of()).values().stream().filter(JobStore.Row::active)
-                .map(JobStore.Row::job).toList();
-    }
-
-    /** Niveau, ou 0 si le joueur n'exerce pas ce métier. */
-    public int activeLevel(UUID player, Job job) {
-        JobStore.Row row = get(player, job);
-        return row.active() ? Levels.level(row.xp()) : 0;
-    }
-
-    public void setActive(UUID player, Job job, boolean active, long now) throws SQLException {
-        JobStore.Row old = get(player, job);
-        JobStore.Row row = new JobStore.Row(player, job, old.xp(), active, active ? now : old.joinedAt());
-        store.save(List.of(row));
-        put(row);
-        dirty.remove(new Key(player, job));
-    }
-
-    /** Ajoute de l'XP en dixièmes, sans dépasser le niveau maximum. Retourne le nouveau total. */
-    public long addXp(UUID player, Job job, long tenths) {
-        JobStore.Row old = get(player, job);
-        long xp = Math.min(Levels.total(Levels.MAX), old.xp() + Math.max(0, tenths));
-        put(new JobStore.Row(player, job, xp, old.active(), old.joinedAt()));
+    private void set(UUID player, Job job, long value) {
+        xp.computeIfAbsent(player, id -> new EnumMap<>(Job.class)).put(job, value);
         dirty.add(new Key(player, job));
-        return xp;
+    }
+
+    public long xp(UUID player, Job job) {
+        return xp.getOrDefault(player, Map.of()).getOrDefault(job, 0L);
+    }
+
+    public int level(UUID player, Job job) {
+        return Levels.level(xp(player, job));
+    }
+
+    /** Ajoute de l'XP en centièmes, sans dépasser le niveau maximum. Retourne le nouveau total. */
+    public long addXp(UUID player, Job job, long hundredths) {
+        long value = Math.min(Levels.total(Levels.MAX), xp(player, job) + Math.max(0, hundredths));
+        set(player, job, value);
+        return value;
     }
 
     public void setLevel(UUID player, Job job, int level) {
-        JobStore.Row old = get(player, job);
-        put(new JobStore.Row(player, job, Levels.total(level), old.active(), old.joinedAt()));
-        dirty.add(new Key(player, job));
+        set(player, job, Levels.total(level));
+    }
+
+    /** null si le joueur n'a jamais eu de quêtes. */
+    public DailyQuests day(UUID player) {
+        return days.get(player);
+    }
+
+    public void setDay(UUID player, DailyQuests day) {
+        days.put(player, day);
+        dirtyDays.add(player);
     }
 
     public List<JobStore.Row> top(Job job, int limit) {
-        return rows.values().stream().map(jobs -> jobs.get(job)).filter(r -> r != null && r.xp() > 0)
-                .sorted((a, b) -> Long.compare(b.xp(), a.xp())).limit(limit).toList();
+        return xp.entrySet().stream().map(e -> new JobStore.Row(e.getKey(), job, e.getValue().getOrDefault(job, 0L)))
+                .filter(r -> r.xp() > 0).sorted((a, b) -> Long.compare(b.xp(), a.xp())).limit(limit).toList();
     }
 
     public void flush() throws SQLException {
-        if (dirty.isEmpty()) return;
-        List<JobStore.Row> changed = new ArrayList<>();
-        for (Key key : dirty) changed.add(get(key.player(), key.job()));
-        store.save(changed);
+        if (dirty.isEmpty() && dirtyDays.isEmpty()) return;
+        List<JobStore.Row> rows = new ArrayList<>();
+        for (Key key : dirty) rows.add(new JobStore.Row(key.player(), key.job(), xp(key.player(), key.job())));
+        Map<UUID, DailyQuests> changed = new HashMap<>();
+        for (UUID id : dirtyDays) changed.put(id, days.get(id));
+        store.save(rows, changed);
         dirty.clear();
+        dirtyDays.clear();
     }
 }

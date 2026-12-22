@@ -120,18 +120,13 @@ claims:
   # ses claims les plus récents soient libérés
   delai-depassement: 24
 
-# Les gains de chaque action sont dans metiers.yml
+# Actions, récompenses et quêtes sont dans le dossier metiers/, un fichier par métier
 metiers:
-  # Métiers exercés en même temps
-  maximum: 2
-  # Heures avant de pouvoir quitter un métier qu'on vient de prendre
-  duree-minimum: 24
-  # Prime de passage : ce montant multiplié par le niveau atteint
-  prime-par-niveau: 25
-  # Au niveau 100 : chance en % de doubler une récolte ou un butin
-  bonus-max: 20
-  # Au niveau 100 : réduction en % du coût de l'enclume (Forgeron)
-  reduction-enclume-max: 50
+  # Quêtes du jour : +1 % d'XP par jour réussi, jusqu'à ce maximum. Divisé par 2 par jour manqué.
+  assiduite-max: 30
+  # Récompense d'une quête : % de l'XP du niveau en cours, et argent multiplié par le niveau
+  quete-xp: 10
+  quete-argent: 100
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -269,15 +264,14 @@ messages:
   claim-libere-admin: "<green>Claim de <white><clan></white> libéré.</green>"
   claim-admin-actif: "<gold>Mode admin : tu ignores les protections. /claim admin pour l'arrêter.</gold>"
   claim-admin-inactif: "<gray>Mode admin désactivé.</gray>"
-  metier-gain: "<gold><metier></gold> <gray>niv. <niveau> (<pourcent> %)</gray> <green>+<xp> XP, +<montant></green>"
-  metier-niveau: "<gold>⬆ <white><metier></white> niveau <white><niveau></white> ! Prime : <montant>.</gold>"
+  metier-gain: "<gold><metier></gold> <gray>niv. <niveau> (<pourcent> %)</gray> <green>+<xp> XP</green>"
+  metier-niveau: "<gold>⬆ <white><metier></white> niveau <white><niveau></white> ! Récompense : <montant>.</gold>"
+  metier-debloque: "<aqua>Fabrication débloquée : <white><objet></white></aqua>"
   metier-palier: "<gold><white><joueur></white> est maintenant <white><metier></white> niveau <niveau> !</gold>"
-  metier-rejoint: "<green>Tu exerces maintenant le métier de <white><metier></white>.</green>"
-  metier-quitte: "<gray>Tu as quitté le métier de <white><metier></white>. Ton niveau est gardé.</gray>"
-  metier-deja: "<gray>Tu exerces déjà le métier de <white><metier></white>.</gray>"
-  metier-pas-actif: "<red>Tu n'exerces pas le métier de <white><metier></white>.</red>"
-  metier-limite: "<red>Tu as déjà <max> métiers. Quittes-en un d'abord.</red>"
-  metier-trop-tot: "<red>Tu viens de prendre ce métier : encore <white><temps></white> avant de pouvoir le quitter.</red>"
+  metier-verrou: "<red>Il faut être <metier> niveau <niveau></red>"
+  metier-quete-finie: "<green>Quête terminée : <white><quete></white>. +<xp> XP, +<montant></green>"
+  metier-quetes-toutes: "<gold>Toutes tes quêtes du jour sont faites ! Bonus d'assiduité : +<bonus> % d'XP.</gold>"
+  metier-quetes-reste: "<gray>Il te reste <white><nombre></white> quête(s) aujourd'hui : <white>/metier quetes</white></gray>"
   metier-top-titre: "<gold><bold>Meilleurs : <metier></bold></gold>"
   metier-top: "<gray><rang>. <white><joueur></white> - niveau <niveau></gray>"
   metier-defini: "<green><white><joueur></white> : <metier> niveau <niveau>.</green>"

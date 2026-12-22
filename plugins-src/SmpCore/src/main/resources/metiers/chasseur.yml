@@ -1,0 +1,111 @@
+# Métier Chasseur. Après une modification : /metier reload
+# actions : XP fixe par action, gagnée à partir du niveau indiqué.
+# niveaux : récompenses, et objets dont la fabrication se débloque.
+# quetes : 3 sont tirées chaque jour, tous métiers confondus.
+actions:
+  monstres:
+    ZOMBIE: { xp: 10, niveau: 1 }
+    SKELETON: { xp: 12, niveau: 1 }
+    SPIDER: { xp: 10, niveau: 1 }
+    CREEPER: { xp: 16, niveau: 1 }
+    HUSK: { xp: 12, niveau: 1 }
+    DROWNED: { xp: 12, niveau: 1 }
+    STRAY: { xp: 14, niveau: 1 }
+    BOGGED: { xp: 14, niveau: 1 }
+    SLIME: { xp: 4, niveau: 2 }
+    CAVE_SPIDER: { xp: 14, niveau: 3 }
+    SILVERFISH: { xp: 3, niveau: 1 }
+    ENDERMAN: { xp: 14, niveau: 3 }
+    WITCH: { xp: 30, niveau: 3 }
+    PHANTOM: { xp: 20, niveau: 3 }
+    PILLAGER: { xp: 16, niveau: 4 }
+    VINDICATOR: { xp: 25, niveau: 4 }
+    ZOMBIFIED_PIGLIN: { xp: 6, niveau: 4 }
+    MAGMA_CUBE: { xp: 5, niveau: 4 }
+    HOGLIN: { xp: 25, niveau: 5 }
+    BLAZE: { xp: 20, niveau: 5 }
+    GHAST: { xp: 30, niveau: 5 }
+    GUARDIAN: { xp: 12, niveau: 6 }
+    WITHER_SKELETON: { xp: 25, niveau: 6 }
+    BREEZE: { xp: 40, niveau: 6 }
+    EVOKER: { xp: 60, niveau: 7 }
+    RAVAGER: { xp: 80, niveau: 7 }
+    SHULKER: { xp: 30, niveau: 8 }
+    PIGLIN_BRUTE: { xp: 60, niveau: 8 }
+    ELDER_GUARDIAN: { xp: 300, niveau: 10 }
+    WARDEN: { xp: 500, niveau: 12 }
+    WITHER: { xp: 1000, niveau: 12 }
+    ENDER_DRAGON: { xp: 2000, niveau: 1 }
+  cuisson:
+    COOKED_BEEF: { xp: 2, niveau: 1 }
+    COOKED_PORKCHOP: { xp: 2, niveau: 1 }
+    COOKED_CHICKEN: { xp: 2, niveau: 1 }
+    COOKED_MUTTON: { xp: 2, niveau: 1 }
+    COOKED_RABBIT: { xp: 3, niveau: 1 }
+    COOKED_COD: { xp: 2, niveau: 1 }
+    COOKED_SALMON: { xp: 2, niveau: 1 }
+niveaux:
+  2:
+    argent: 200
+    objets: { ARROW: 64 }
+  3:
+    argent: 350
+    objets: { COOKED_BEEF: 32 }
+  4:
+    argent: 500
+    debloque: [lame_chasseur]
+  5:
+    argent: 750
+    objets: { SHIELD: 1 }
+  6:
+    argent: 1000
+    objets: { ARROW: 128 }
+  7:
+    argent: 1250
+    objets: { GUNPOWDER: 32 }
+  8:
+    argent: 1500
+    objets: { GOLDEN_APPLE: 2 }
+  9:
+    argent: 1750
+    objets: { ENDER_PEARL: 8 }
+  10:
+    argent: 2500
+    objets: { DIAMOND: 8 }
+  11:
+    argent: 2750
+    objets: { SPECTRAL_ARROW: 64 }
+  12:
+    argent: 3000
+    debloque: [lame_traqueur]
+  13:
+    argent: 3500
+    objets: { EXPERIENCE_BOTTLE: 32 }
+  14:
+    argent: 4000
+    objets: { GOLDEN_APPLE: 6 }
+  15:
+    argent: 5000
+    objets: { ENDER_PEARL: 16 }
+  16:
+    argent: 5500
+  17:
+    argent: 6000
+    objets: { WITHER_SKELETON_SKULL: 1 }
+  18:
+    argent: 7000
+  19:
+    argent: 8000
+    objets: { DIAMOND_BLOCK: 4 }
+  20:
+    argent: 25000
+    objets: { TOTEM_OF_UNDYING: 1, NETHER_STAR: 1 }
+quetes:
+  zombies: { nom: "Tuer des zombies", action: monstres, cibles: [ZOMBIE, HUSK, DROWNED], nombre: 25, niveau: 1 }
+  squelettes: { nom: "Tuer des squelettes", action: monstres, cibles: [SKELETON, STRAY, BOGGED], nombre: 20, niveau: 1 }
+  araignees: { nom: "Tuer des araignées", action: monstres, cibles: [SPIDER], nombre: 15, niveau: 1 }
+  creepers: { nom: "Tuer des creepers", action: monstres, cibles: [CREEPER], nombre: 12, niveau: 1 }
+  viande: { nom: "Cuire de la viande", action: cuisson, cibles: [COOKED_BEEF, COOKED_PORKCHOP, COOKED_CHICKEN, COOKED_MUTTON], nombre: 48, niveau: 1 }
+  endermen: { nom: "Tuer des endermen", action: monstres, cibles: [ENDERMAN], nombre: 8, niveau: 3 }
+  blazes: { nom: "Tuer des blazes", action: monstres, cibles: [BLAZE], nombre: 15, niveau: 5 }
+  wither_squelettes: { nom: "Tuer des wither squelettes", action: monstres, cibles: [WITHER_SKELETON], nombre: 10, niveau: 6 }

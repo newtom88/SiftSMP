@@ -97,6 +97,15 @@ public final class EconomyModule implements Listener {
         }
     }
 
+    /** Récompense : ce qui ne rentre pas attend dans /hdv, jamais par terre près de la lave. */
+    public void deliver(Player player, ItemStack item) {
+        for (ItemStack rest : player.getInventory().addItem(item).values()) {
+            if (attempt(player, () -> store.sendMail(player.getUniqueId(), rest.serializeAsBytes()))) {
+                player.sendMessage(messages.get("hdv-courrier", "nombre", 1));
+            }
+        }
+    }
+
     public String format(long amount) {
         return Money.format(amount, symbol());
     }

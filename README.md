@@ -68,9 +68,10 @@ le serveur continue de tourner.
 | `/claim`, `/unclaim` | officiers | Protéger ou libérer le chunk où l'on est |
 | `/claims` | membres | Liste des claims, contour du chunk |
 | `/claim admin` | admin | Ignorer les protections, ou libérer avec `/unclaim` |
-| `/metier` | tous | Métiers : niveaux, gains, rejoindre ou quitter |
+| `/metier`, `/metier quetes` | tous | Niveaux, récompenses et déblocages ; quêtes du jour |
 | `/metier top <metier>` | tous | Classement |
-| `/metier set <joueur> <metier> <niveau>`, `/metier reload` | admin | Tester, recharger `metiers.yml` |
+| `/metier set <joueur> <metier> <niveau>` | admin | Change un niveau, sans récompenses |
+| `/metier objet <joueur> <objet>`, `/metier reload` | admin | Donne un objet maison, recharge `metiers/*.yml` |
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
 | `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
 | `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
@@ -135,11 +136,13 @@ Claims, avec un joueur hors du clan (un admin n'est pas exempté sans `/claim ad
 
 Métiers :
 
-- [ ] Prendre 2 métiers, 3e refusé ; quitter refusé pendant 24 h
-- [ ] Minerai naturel payé, minerai posé puis recassé non payé (piston compris)
-- [ ] Culture payée seulement mûre ; monstre de spawner non payé
-- [ ] `/metier set` niveau 100 : récoltes parfois doublées, enclume à moitié prix
-- [ ] Aucun avertissement `metiers.yml : nom inconnu` au démarrage
+- [ ] Miner, récolter, tuer, préparer une potion : l'XP monte dans le bon métier
+- [ ] Bloc posé puis recassé, monstre de spawner, culture pas mûre : rien
+- [ ] Marteau verrouillé, puis fabriqué et utilisable au niveau 4 (`/metier set`)
+- [ ] Marteau, grande houe et hache s'arrêtent à la frontière d'un claim
+- [ ] Passer un niveau : argent et objets reçus, le surplus dans `/hdv`
+- [ ] Finir les 3 quêtes : +1 % d'assiduité
+- [ ] Aucun avertissement `metiers/...yml` au démarrage
 
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
@@ -152,7 +155,6 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [ ] Dimension Sift
 - [x] Clans
 - [x] Claims
-- [x] Métiers
-- [ ] Quêtes de métier
+- [x] Métiers et quêtes de métier
 - [ ] Quêtes générales
 - [ ] Villageois améliorés
