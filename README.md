@@ -36,6 +36,9 @@ le serveur continue de tourner.
 | `cmd "say Salut"` | Envoie une commande |
 | `status` / `logs` | État / journal en direct |
 | `backup` | Sauvegarde dans `backups/` (garde les 7 dernières) |
+| `reset tout [graine]` | Nouveau monde et progression à zéro, après une sauvegarde vérifiée |
+| `reset joueurs` | Garde le monde, efface joueurs et progression |
+| `whitelist on` / `off` | Bêta fermée : seuls les joueurs ajoutés entrent |
 | `backup-auto on` / `off` | Sauvegarde chaque nuit (7 gardées, en plus des autres) |
 | `update` | Met à jour Paper et les plugins, serveur arrêté |
 | `deploy` | Tout-en-un depuis GitHub |

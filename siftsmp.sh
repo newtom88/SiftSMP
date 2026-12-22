@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SiftSMP : gestion du serveur Minecraft Java x Bedrock
-# Usage : ./siftsmp.sh {setup|deploy|update|start|stop|restart|console|status|logs|backup|backup-auto {on|off}|cmd "<commande>"}
+# Usage : ./siftsmp.sh {setup|deploy|update|start|stop|restart|console|status|logs|backup|backup-auto {on|off}|reset {tout|joueurs}|whitelist {on|off}|cmd "<commande>"}
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -134,6 +134,12 @@ apply_config() {
   mkdir -p "$SERVER_DIR"
   cp -a "$ROOT/config/." "$SERVER_DIR/"
   sed -i "s/^server-port=.*/server-port=$JAVA_PORT/" "$SERVER_DIR/server.properties"
+  # Choix faits avec « reset » et « whitelist », gardés hors de git
+  local seed white=false
+  seed="$(cat "$SERVER_DIR/.graine" 2>/dev/null || true)"
+  [[ -f "$SERVER_DIR/.liste-blanche" ]] && white=true
+  sed -i "/^level-seed=/d; s/^white-list=.*/white-list=$white/" "$SERVER_DIR/server.properties"
+  echo "level-seed=$seed" >> "$SERVER_DIR/server.properties"
   set_geyser_port || true
   set_geyser_nether_roof
   set_attribute_swap
@@ -321,6 +327,79 @@ cmd_backup_auto() {
   esac
 }
 
+cmd_whitelist() {
+  case "${1:-}" in
+    on)  touch "$SERVER_DIR/.liste-blanche"; running && send "whitelist on"
+         c_ok "Liste blanche active : ajoute les joueurs avec whitelist add (Java) ou fwhitelist add (Bedrock)" ;;
+    off) rm -f "$SERVER_DIR/.liste-blanche"; running && send "whitelist off"
+         c_ok "Liste blanche désactivée : tout le monde peut entrer" ;;
+    *) die "Usage : ./siftsmp.sh whitelist {on|off}" ;;
+  esac
+}
+
+# Remet le serveur à neuf. Rien n'est effacé tant que la sauvegarde n'est pas vérifiée.
+#   tout [graine] : nouveau monde, joueurs et progression à zéro
+#   joueurs       : garde le monde construit, efface joueurs et progression
+cmd_reset() {
+  local mode="${1:-}" seed="${2:-}" data="$PLUGINS_DIR/SmpCore" ans defaults
+  [[ "$mode" == tout || "$mode" == joueurs ]] || die "Usage : ./siftsmp.sh reset tout [graine]   ou   ./siftsmp.sh reset joueurs"
+  [[ "$seed" =~ ^[A-Za-z0-9_-]*$ ]] || die "Graine invalide : lettres, chiffres, - et _ seulement"
+  [[ "$mode" == tout || -z "$seed" ]] || die "Une graine n'a de sens qu'avec « reset tout »"
+  [[ -f "$SERVER_DIR/world/level.dat" ]] || die "Aucun monde à remettre à zéro"
+
+  echo
+  if [[ "$mode" == tout ]]; then
+    c_warn "Vont être EFFACÉS : l'Overworld, le Nether et l'End, constructions comprises (spawn aussi),"
+  else
+    c_warn "Le monde est gardé, avec ses coffres et ses tombes. Vont être EFFACÉS :"
+  fi
+  echo "  inventaires, stats et progrès, morts, argent, ventes, clans, claims, métiers, quêtes,"
+  echo "  races, homes, primes, boutiques, guerres, blocage des dimensions."
+  echo "Sont gardés : réglages, admins (ops), liste blanche, bannis, connexion Bedrock et sauvegardes."
+  echo
+  read -rp "Tape RESET en majuscules pour confirmer : " ans
+  [[ "$ans" == RESET ]] || die "Annulé : rien n'a été touché"
+  read -rp "Reprendre aussi les réglages d'origine (config.yml, shop.yml, quetes.yml, metiers/) ? (oui/non) " defaults
+
+  local was_running=0
+  running && was_running=1
+  cmd_stop
+  mkdir -p "$BACKUP_DIR"
+  # Préfixe à part : la rotation ne supprime jamais cette sauvegarde
+  local out; out="$BACKUP_DIR/avant-reset-$(date +%Y%m%d-%H%M%S).tar.gz"
+  c_info "Sauvegarde complète vers $out…"
+  tar -czf "$out" -C "$ROOT" --exclude='server/*.jar' --exclude='server/plugins/*.jar' --exclude='server/logs' \
+      --exclude='server/cache' --exclude='server/libraries' --exclude='server/versions' server \
+    || die "Sauvegarde ratée (disque plein ?) : rien n'a été effacé"
+  # grep lit la liste jusqu'au bout : avec -q, tar serait coupé et « pipefail » y verrait une erreur
+  tar -tzf "$out" | grep -xF 'server/world/level.dat' >/dev/null \
+    || die "Sauvegarde illisible : rien n'a été effacé"
+  c_ok "Sauvegarde vérifiée ($(du -h "$out" | cut -f1))"
+
+  rm -f "$data"/*.db "$data"/*.db-journal "$data"/*.db-wal "$data"/*.db-shm
+  if [[ "$mode" == tout ]]; then
+    # Les datapacks sont dans le monde : on les remet dans le nouveau
+    local packs=""
+    if [[ -n "$(ls -A "$SERVER_DIR/world/datapacks" 2>/dev/null)" ]]; then
+      packs="$(mktemp -d)"; cp -a "$SERVER_DIR/world/datapacks" "$packs/"
+    fi
+    rm -rf "$SERVER_DIR/world" "$SERVER_DIR/world_nether" "$SERVER_DIR/world_the_end"
+    if [[ -n "$packs" ]]; then mkdir -p "$SERVER_DIR/world"; mv "$packs/datapacks" "$SERVER_DIR/world/"; rmdir "$packs"; fi
+    printf '%s' "$seed" > "$SERVER_DIR/.graine"
+  else
+    rm -rf "$SERVER_DIR/world/players" "$SERVER_DIR/world/playerdata" "$SERVER_DIR/world/stats" "$SERVER_DIR/world/advancements"
+    rm -f "$SERVER_DIR/world/data/minecraft/scoreboard.dat"
+  fi
+  if [[ "$defaults" =~ ^[oOyY] ]]; then
+    rm -rf "$data/config.yml" "$data/shop.yml" "$data/quetes.yml" "$data/metiers"
+    c_ok "Réglages d'origine : ils seront recréés au démarrage"
+  fi
+  c_ok "Remise à zéro terminée"
+  echo "Pour revenir en arrière : arrête le serveur, renomme le dossier server/, puis"
+  echo "  tar -xzf '$out' -C '$ROOT' && ./siftsmp.sh update"
+  if (( was_running )); then cmd_start; else c_info "Lance le serveur : ./siftsmp.sh start"; fi
+}
+
 cmd_setup() {
   c_info "Installation des dépendances (sudo)…"
   sudo apt-get update -qq
@@ -389,7 +468,9 @@ case "${1:-}" in
   logs)    cmd_logs ;;
   backup)  cmd_backup ;;
   backup-auto) cmd_backup_auto "${2:-}" ;;
+  reset)   cmd_reset "${2:-}" "${3:-}" ;;
+  whitelist) cmd_whitelist "${2:-}" ;;
   _nuit)   cmd_backup nuit "$NIGHT_KEEP" ;;
   cmd)     running || die "Le serveur n'est pas lancé"; send "${2:?commande manquante}" ;;
-  *) echo "Usage : $0 {setup|deploy|update|start|stop|restart|console|status|logs|backup|backup-auto {on|off}|cmd \"<commande>\"}"; exit 1 ;;
+  *) echo "Usage : $0 {setup|deploy|update|start|stop|restart|console|status|logs|backup|backup-auto {on|off}|reset {tout|joueurs}|whitelist {on|off}|cmd \"<commande>\"}"; exit 1 ;;
 esac

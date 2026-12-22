@@ -62,6 +62,33 @@ jobs:
           grep -q "est maintenant ouvert" essai-2.log
           grep -q "nether-roof-workaround: true" server/plugins/Geyser-Spigot/config.yml
           grep -q "update-equipment-on-player-actions: false" server/config/paper-global.yml
-      - name: Fichiers du serveur
-        if: always()
-        run: find server -not -path "*/libraries/*" -not -path "*/versions/*" -not -path "*/cache/*" -not -path "*/logs/*" -not -name "*.mca" -not -path "*/locales/*" | sort | head -200
+      - name: Remise à zéro
+        run: |
+          data=server/plugins/SmpCore
+          attends() { timeout 240 bash -c 'until grep -qs "Done (" server/logs/latest.log; do sleep 2; done'; sleep 5; }
+          echo '[]' > server/ops.json; echo "# marque" >> server/ops.json; echo "# marque" >> $data/shop.yml
+          mkdir -p server/world/datapacks/essai server/world/players/data; touch server/world/players/data/tom.dat
+          # Refus : rien ne bouge
+          ! echo non | ./siftsmp.sh reset tout
+          test -f server/world/players/data/tom.dat
+          # Joueurs seulement
+          printf 'RESET\nnon\n' | ./siftsmp.sh reset joueurs
+          test ! -e server/world/players && test -f server/world/level.dat && test ! -e $data/ames.db
+          grep -q marque $data/shop.yml
+          touch server/world/ancien; touch $data/economie.db
+          # Tout, avec une graine et les réglages d'origine
+          sleep 1; printf 'RESET\noui\n' | ./siftsmp.sh reset tout 12345
+          test ! -e server/world/ancien && test ! -e $data/economie.db && test ! -e $data/config.yml
+          test -d server/world/datapacks/essai && grep -q marque server/ops.json
+          test "$(ls backups/avant-reset-*.tar.gz | wc -l)" = 2
+          echo '[]' > server/ops.json
+          ./siftsmp.sh whitelist on
+          rm -f server/logs/latest.log; ./siftsmp.sh start; attends
+          ./siftsmp.sh cmd "seed"; ./siftsmp.sh cmd "whitelist list"; sleep 3
+          grep -q "white-list=true" server/server.properties
+          test -f $data/config.yml && test -f $data/ames.db
+          # Pendant que le serveur tourne : il s'arrête puis repart seul
+          rm -f server/logs/latest.log
+          printf 'RESET\nnon\n' | ./siftsmp.sh reset tout; attends
+          grep "SmpCore prêt" server/logs/latest.log
+          ./siftsmp.sh stop
