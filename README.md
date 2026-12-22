@@ -61,7 +61,8 @@ le serveur continue de tourner.
 | `/hdv`, `/hdv vendre <prix>` | tous | Hôtel de vente ; vend la pile tenue en main |
 | `/home [nom]`, `/sethome [nom]`, `/delhome <nom>` | tous | Homes, 5 max |
 | `/rtp` | tous | Téléportation aléatoire : Overworld, Nether, End, Sift (à venir) |
-| `/tpa <joueur>`, `/tpaccept`, `/tpdeny` | tous | Rejoindre un joueur |
+| `/tpa <joueur>`, `/tpahere <joueur>` | tous | Rejoindre un joueur, ou le faire venir |
+| `/tpaccept [joueur]`, `/tpdeny [joueur]` | tous | Répondre à une demande |
 | `/eco <give\|take\|set> <joueur> <montant>` | admin | Gère l'argent |
 | `/eco reload` | admin | Recharge `shop.yml` |
 
@@ -95,7 +96,7 @@ Téléportations :
 - [ ] `/rtp` verrouillé : Nether et End jamais visités, End tant que le dragon vit
 - [ ] `/rtp` dans chaque dimension, puis l'attente (5 min, 1 h ailleurs)
 - [ ] Bouger ou prendre un coup annule ; impossible en combat
-- [ ] `/tpa` accepté puis refusé, sur Java et Bedrock
+- [ ] `/tpa` et `/tpahere` acceptés puis refusés, sur Java et Bedrock
 
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 

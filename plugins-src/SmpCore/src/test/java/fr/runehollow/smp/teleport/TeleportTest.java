@@ -77,18 +77,23 @@ public class TeleportTest {
 
     @Test public void requestsExpireAndAreUsedOnce() {
         Requests requests = new Requests();
-        assertTrue(requests.send(tom, max, 0, 60));
-        assertFalse(requests.send(tom, max, 1, 61));
-        assertTrue(requests.send(lea, max, 1, 61));
+        assertTrue(requests.send(tom, max, false, 0, 60));
+        assertFalse(requests.send(tom, max, false, 1, 61));
+        assertTrue(requests.send(lea, max, false, 1, 61));
         assertEquals(lea, requests.take(max, null, 2).orElseThrow().from());
         assertEquals(tom, requests.take(max, tom, 2).orElseThrow().from());
         assertTrue(requests.take(max, null, 2).isEmpty());
 
-        requests.send(tom, max, 0, 60);
+        requests.send(tom, max, false, 0, 60);
         assertTrue(requests.take(max, tom, 60).isEmpty());
-        requests.send(tom, max, 0, 60);
-        requests.send(tom, lea, 0, 60);
+        requests.send(tom, max, false, 0, 60);
+        requests.send(tom, lea, false, 0, 60);
         assertTrue(requests.take(max, tom, 1).isEmpty());
+        // /tpahere après /tpa vers le même joueur : nouvelle demande, qui remplace l'autre.
+        assertTrue(requests.send(tom, lea, true, 0, 60));
+        assertTrue(requests.take(lea, tom, 1).orElseThrow().here());
+        assertTrue(requests.take(lea, tom, 1).isEmpty());
+        requests.send(tom, lea, false, 0, 60);
         requests.forget(tom);
         assertTrue(requests.take(lea, tom, 1).isEmpty());
     }

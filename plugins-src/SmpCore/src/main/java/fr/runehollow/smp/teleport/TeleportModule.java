@@ -26,7 +26,7 @@ public final class TeleportModule {
         plugin().getServer().getPluginManager().registerEvents(rtp, plugin());
         plugin().getServer().getPluginManager().registerEvents(warmup, plugin());
         plugin().getServer().getPluginManager().registerEvents(commands, plugin());
-        for (String name : new String[]{"home", "sethome", "delhome", "rtp", "tpa", "tpaccept", "tpdeny"}) {
+        for (String name : new String[]{"home", "sethome", "delhome", "rtp", "tpa", "tpahere", "tpaccept", "tpdeny"}) {
             var command = plugin().getCommand(name);
             if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : " + name);
             command.setExecutor(commands);

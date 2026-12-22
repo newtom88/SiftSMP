@@ -6,20 +6,21 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Demandes /tpa en attente. Un joueur n'a qu'une demande envoyée à la fois. */
+/** Demandes /tpa et /tpahere en attente. Un joueur n'a qu'une demande envoyée à la fois. */
 public final class Requests {
 
-    public record Request(UUID from, UUID to, long expiresAt) {
+    /** here = false : "from" veut aller vers "to". here = true : "from" veut faire venir "to". */
+    public record Request(UUID from, UUID to, boolean here, long expiresAt) {
     }
 
     private final List<Request> pending = new ArrayList<>();
 
     /** Remplace la demande précédente. Retourne false si la même attend déjà. */
-    public boolean send(UUID from, UUID to, long now, long expiresAt) {
+    public boolean send(UUID from, UUID to, boolean here, long now, long expiresAt) {
         purge(now);
-        if (pending.stream().anyMatch(r -> r.from().equals(from) && r.to().equals(to))) return false;
+        if (pending.stream().anyMatch(r -> r.from().equals(from) && r.to().equals(to) && r.here() == here)) return false;
         pending.removeIf(r -> r.from().equals(from));
-        pending.add(new Request(from, to, expiresAt));
+        pending.add(new Request(from, to, here, expiresAt));
         return true;
     }
 

@@ -55,6 +55,9 @@ commands:
   tpa:
     description: Demander à rejoindre un joueur
     usage: /tpa <joueur>
+  tpahere:
+    description: Demander à un joueur de venir à toi
+    usage: /tpahere <joueur>
   tpaccept:
     description: Accepter une demande de téléportation
     usage: /tpaccept [joueur]

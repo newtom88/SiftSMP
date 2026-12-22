@@ -45,7 +45,11 @@ public final class TeleportCommands implements TabExecutor, Listener {
             case "rtp" -> rtp.open(player);
             case "tpa" -> {
                 if (name.isEmpty()) return false;
-                ask(player, name);
+                ask(player, name, false);
+            }
+            case "tpahere" -> {
+                if (name.isEmpty()) return false;
+                ask(player, name, true);
             }
             case "tpaccept" -> answer(player, name, true);
             case "tpdeny" -> answer(player, name, false);
@@ -132,7 +136,7 @@ public final class TeleportCommands implements TabExecutor, Listener {
 
     // ─── Demandes entre joueurs ─────────────────────────────────────────
 
-    private void ask(Player player, String name) {
+    private void ask(Player player, String name, boolean here) {
         Player target = module.plugin().getServer().getPlayerExact(name);
         if (target == null || target.equals(player)) {
             player.sendMessage(module.messages().get("joueur-introuvable"));
@@ -141,7 +145,7 @@ public final class TeleportCommands implements TabExecutor, Listener {
         if (module.warmup().blocked(player)) return;
         int seconds = Math.max(5, module.plugin().getConfig().getInt("teleportation.tpa-expiration"));
         long now = System.currentTimeMillis();
-        if (!requests.send(player.getUniqueId(), target.getUniqueId(), now, now + seconds * 1000L)) {
+        if (!requests.send(player.getUniqueId(), target.getUniqueId(), here, now, now + seconds * 1000L)) {
             player.sendMessage(module.messages().get("tpa-deja"));
             return;
         }
@@ -151,7 +155,7 @@ public final class TeleportCommands implements TabExecutor, Listener {
                 .clickEvent(ClickEvent.runCommand("/tpaccept " + player.getName()));
         Component deny = module.messages().get("tpa-bouton-refuser")
                 .clickEvent(ClickEvent.runCommand("/tpdeny " + player.getName()));
-        target.sendMessage(module.messages().get("tpa-recue", "joueur", player.getName(),
+        target.sendMessage(module.messages().get(here ? "tpahere-recue" : "tpa-recue", "joueur", player.getName(),
                 "accepter", accept, "refuser", deny));
     }
 
@@ -172,13 +176,17 @@ public final class TeleportCommands implements TabExecutor, Listener {
         }
         player.sendMessage(module.messages().get("tpa-accord-fait", "joueur", from.getName()));
         from.sendMessage(module.messages().get("tpa-acceptee", "joueur", player.getName()));
-        module.warmup().start(from, () -> {
-            // La cible a pu partir, mourir ou entrer en combat pendant l'attente.
-            if (!player.isOnline() || player.isDead() || module.warmup().inCombat(player)) {
-                from.sendMessage(module.messages().get("tp-echec"));
+        // /tpa : le demandeur voyage. /tpahere : c'est celui qui accepte.
+        boolean here = request.get().here();
+        Player traveler = here ? player : from;
+        Player host = here ? from : player;
+        module.warmup().start(traveler, () -> {
+            // L'hôte a pu partir, mourir ou entrer en combat pendant l'attente.
+            if (!host.isOnline() || host.isDead() || module.warmup().inCombat(host)) {
+                traveler.sendMessage(module.messages().get("tp-echec"));
                 return null;
             }
-            return player.getLocation();
+            return host.getLocation();
         }, () -> { });
     }
 
@@ -194,7 +202,7 @@ public final class TeleportCommands implements TabExecutor, Listener {
         switch (command.getName()) {
             case "home", "sethome", "delhome" -> module.attempts().run(null, () ->
                     module.store().homes(player.getUniqueId()).forEach(h -> options.add(h.name())));
-            case "tpa", "tpaccept", "tpdeny" -> module.plugin().getServer().getOnlinePlayers().stream()
+            case "tpa", "tpahere", "tpaccept", "tpdeny" -> module.plugin().getServer().getOnlinePlayers().stream()
                     .filter(p -> !p.equals(player)).forEach(p -> options.add(p.getName()));
             default -> { }
         }

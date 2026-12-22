@@ -66,7 +66,7 @@ teleportation:
   # Toujours interdite en combat.
   attente: 5
   homes-max: 5
-  # Secondes avant qu'une demande /tpa expire
+  # Secondes avant qu'une demande /tpa ou /tpahere expire
   tpa-expiration: 60
 
 rtp:
@@ -138,6 +138,7 @@ messages:
   rtp-arrive: "<green><white><dimension></white> : tu es en <x> <y> <z>.</green>"
   tpa-envoyee: "<gray>Demande envoyée à <white><joueur></white> (<secondes> s pour répondre).</gray>"
   tpa-recue: "<gold><white><joueur></white> veut se téléporter à toi. <accepter> <refuser></gold>"
+  tpahere-recue: "<gold><white><joueur></white> te demande de te téléporter <white>à lui</white>. <accepter> <refuser></gold>"
   tpa-bouton-accepter: "<green>[/tpaccept]</green>"
   tpa-bouton-refuser: "<red>[/tpdeny]</red>"
   tpa-deja: "<red>Ta demande est déjà en attente.</red>"
