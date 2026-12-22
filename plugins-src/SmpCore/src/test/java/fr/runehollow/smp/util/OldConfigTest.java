@@ -28,6 +28,12 @@ public class OldConfigTest {
         assertEquals(3000, old.getInt("rtp.dimensions.nether.rayon"));
         assertEquals(5, old.getInt("rtp.dimensions.overworld.attente"));
         assertEquals(5, old.getInt("teleportation.homes-max"));
+        // Section rtp de la version précédente, sans les nouvelles conditions.
+        YamlConfiguration previous = config("rtp:\n  dimensions:\n    end: { monde: end, rayon: 3000 }\n");
+        assertTrue(previous.getBoolean("rtp.dimensions.end.dragon"));
+        assertTrue(previous.getBoolean("rtp.dimensions.end.visite"));
+        assertFalse(old.getBoolean("rtp.dimensions.overworld.visite"));
+        assertFalse(old.getBoolean("rtp.dimensions.nether.dragon"));
         assertTrue(old.isConfigurationSection("cours.raretes.epique"));
         assertEquals(250, old.getInt("cours.raretes.epique.max"));
         assertEquals(5, old.getInt("hotel-de-vente.taxe"));

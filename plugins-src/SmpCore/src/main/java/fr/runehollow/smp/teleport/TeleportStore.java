@@ -17,7 +17,8 @@ public final class TeleportStore extends SqliteStore {
         super(file,
                 "homes (uuid TEXT NOT NULL, name TEXT NOT NULL, world TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL,"
                         + " z REAL NOT NULL, yaw REAL NOT NULL, pitch REAL NOT NULL, PRIMARY KEY (uuid, name))",
-                "cooldowns (uuid TEXT NOT NULL, kind TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (uuid, kind))");
+                "cooldowns (uuid TEXT NOT NULL, kind TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (uuid, kind))",
+                "visits (uuid TEXT NOT NULL, world TEXT NOT NULL, PRIMARY KEY (uuid, world))");
     }
 
     public synchronized List<Place> homes(UUID player) throws SQLException {
@@ -46,6 +47,14 @@ public final class TeleportStore extends SqliteStore {
 
     public synchronized boolean deleteHome(UUID player, String name) throws SQLException {
         return update("DELETE FROM homes WHERE uuid = ? AND name = ?", player, name) == 1;
+    }
+
+    public synchronized void visit(UUID player, String world) throws SQLException {
+        update("INSERT OR IGNORE INTO visits (uuid, world) VALUES (?, ?)", player, world);
+    }
+
+    public synchronized boolean visited(UUID player, String world) throws SQLException {
+        return number("SELECT COUNT(*) FROM visits WHERE uuid = ? AND world = ?", player, world) > 0;
     }
 
     /** Millisecondes restantes, 0 si c'est disponible. */

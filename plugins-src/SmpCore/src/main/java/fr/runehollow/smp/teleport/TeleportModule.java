@@ -21,7 +21,9 @@ public final class TeleportModule {
 
     public void start() throws Exception {
         store = new TeleportStore(plugin().getDataFolder().toPath().resolve("teleportation.db"));
-        TeleportCommands commands = new TeleportCommands(this, new RandomTeleport(this));
+        RandomTeleport rtp = new RandomTeleport(this);
+        TeleportCommands commands = new TeleportCommands(this, rtp);
+        plugin().getServer().getPluginManager().registerEvents(rtp, plugin());
         plugin().getServer().getPluginManager().registerEvents(warmup, plugin());
         plugin().getServer().getPluginManager().registerEvents(commands, plugin());
         for (String name : new String[]{"home", "sethome", "delhome", "rtp", "tpa", "tpaccept", "tpdeny"}) {

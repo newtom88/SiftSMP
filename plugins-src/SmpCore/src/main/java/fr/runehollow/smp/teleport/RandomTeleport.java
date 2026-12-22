@@ -4,9 +4,17 @@ import fr.runehollow.smp.util.Keys;
 import fr.runehollow.smp.util.Menu;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.boss.DragonBattle;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -15,13 +23,14 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /** /rtp : une dimension au choix, un lieu sûr au hasard. */
-public final class RandomTeleport {
+public final class RandomTeleport implements Listener {
 
     private static final int TRIES = 30;
     /** Entre deux recherches : elles génèrent du terrain, on évite qu'un joueur les enchaîne. */
     private static final long SEARCH_PAUSE = 20_000;
 
-    private record Dimension(String id, String name, Material icon, World world, int min, int max, long cooldown) {
+    private record Dimension(String id, String name, Material icon, World world, int min, int max, long cooldown,
+                             boolean needsVisit, boolean needsDragon) {
     }
 
     private final TeleportModule module;
@@ -39,6 +48,8 @@ public final class RandomTeleport {
                 Dimension dimension = read(id);
                 if (dimension.world() == null) {
                     menu.set(slot, Menu.icon(dimension.icon(), dimension.name(), "Bientôt disponible..."));
+                } else if (lock(player, dimension) != null) {
+                    menu.set(slot, Menu.icon(Material.BARRIER, dimension.name(), "Verrouillé", lock(player, dimension)));
                 } else {
                     long left = module.store().remaining(player.getUniqueId(), "rtp-" + id, System.currentTimeMillis());
                     menu.set(slot, Menu.icon(dimension.icon(), dimension.name(),
@@ -65,7 +76,8 @@ public final class RandomTeleport {
         return new Dimension(id, name == null ? id : name, icon == null ? Material.ENDER_PEARL : icon,
                 world(String.valueOf(config.getString(path + "monde"))),
                 Math.clamp(config.getInt(path + "rayon-min"), 0, max - 1), max,
-                Math.max(0, config.getLong(path + "attente")) * 60_000);
+                Math.max(0, config.getLong(path + "attente")) * 60_000,
+                config.getBoolean(path + "visite"), config.getBoolean(path + "dragon"));
     }
 
     /** overworld, nether, end, ou le nom exact d'un monde. null s'il n'existe pas (encore). */
@@ -81,10 +93,54 @@ public final class RandomTeleport {
                 .filter(w -> w.getEnvironment() == type).findFirst().orElse(null);
     }
 
+    /** Ce qui empêche encore d'y aller, ou null. */
+    private String lock(Player player, Dimension dimension) throws SQLException {
+        World world = dimension.world();
+        if (dimension.needsDragon()) {
+            DragonBattle battle = world.getEnderDragonBattle();
+            if (battle == null || !battle.hasBeenPreviouslyKilled()) return "Le dragon doit d'abord être vaincu.";
+        }
+        if (dimension.needsVisit() && !visited(player, world)) return "Tu dois d'abord y être déjà allé.";
+        return null;
+    }
+
+    private boolean visited(Player player, World world) throws SQLException {
+        if (module.store().visited(player.getUniqueId(), world.getName())) return true;
+        // Visites d'avant cette mise à jour : le progrès vanilla en garde la trace.
+        String key = switch (world.getEnvironment()) {
+            case NETHER -> "story/enter_the_nether";
+            case THE_END -> "story/enter_the_end";
+            default -> null;
+        };
+        Advancement advancement = key == null ? null
+                : module.plugin().getServer().getAdvancement(NamespacedKey.minecraft(key));
+        return advancement != null && player.getAdvancementProgress(advancement).isDone();
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        remember(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        remember(event.getPlayer());
+    }
+
+    private void remember(Player player) {
+        module.attempts().run(null, () -> module.store().visit(player.getUniqueId(), player.getWorld().getName()));
+    }
+
     private void launch(Player player, String id) {
         if (module.warmup().blocked(player)) return;
         module.attempts().run(player, () -> {
             Dimension dimension = read(id);
+            if (dimension.world() == null) return;
+            String lock = lock(player, dimension);
+            if (lock != null) {
+                player.sendMessage(module.messages().get("rtp-verrou", "raison", lock));
+                return;
+            }
             long now = System.currentTimeMillis();
             long left = Math.max(module.store().remaining(player.getUniqueId(), "rtp-" + id, now),
                     searches.getOrDefault(player.getUniqueId(), 0L) - now);
@@ -92,7 +148,6 @@ public final class RandomTeleport {
                 player.sendMessage(module.messages().get("rtp-attente", "temps", Travel.duration(left)));
                 return;
             }
-            if (dimension.world() == null) return;
             searches.values().removeIf(end -> end < now);
             searches.put(player.getUniqueId(), now + SEARCH_PAUSE);
             player.sendMessage(module.messages().get("rtp-recherche"));

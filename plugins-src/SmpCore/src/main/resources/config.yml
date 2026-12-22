@@ -73,12 +73,13 @@ rtp:
   # monde : overworld, nether, end, ou le nom exact d'un monde. Tant que ce monde
   # n'existe pas, le menu affiche "Bientôt disponible".
   # rayon en blocs, attente en minutes.
+  # visite : il faut y être déjà allé. dragon : il doit avoir été vaincu une fois.
   dimensions:
-    overworld: { nom: "Overworld", icone: GRASS_BLOCK, monde: overworld, rayon-min: 0, rayon: 5000, attente: 5 }
-    nether: { nom: "Nether", icone: NETHERRACK, monde: nether, rayon-min: 0, rayon: 3000, attente: 60 }
+    overworld: { nom: "Overworld", icone: GRASS_BLOCK, monde: overworld, rayon-min: 0, rayon: 5000, attente: 5, visite: false }
+    nether: { nom: "Nether", icone: NETHERRACK, monde: nether, rayon-min: 0, rayon: 3000, attente: 60, visite: true }
     # rayon-min 1000 : évite l'île du dragon et le vide qui l'entoure
-    end: { nom: "End", icone: END_STONE, monde: end, rayon-min: 1000, rayon: 3000, attente: 60 }
-    sift: { nom: "Sift", icone: SCULK, monde: sift, rayon-min: 0, rayon: 3000, attente: 60 }
+    end: { nom: "End", icone: END_STONE, monde: end, rayon-min: 1000, rayon: 3000, attente: 60, visite: true, dragon: true }
+    sift: { nom: "Sift", icone: SCULK, monde: sift, rayon-min: 0, rayon: 3000, attente: 60, visite: true }
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -133,6 +134,7 @@ messages:
   rtp-recherche: "<gray>Recherche d'un endroit sûr...</gray>"
   rtp-introuvable: "<red>Aucun endroit sûr trouvé, réessaie.</red>"
   rtp-attente: "<red>Encore <white><temps></white> à attendre.</red>"
+  rtp-verrou: "<red>Verrouillé : <raison></red>"
   rtp-arrive: "<green><white><dimension></white> : tu es en <x> <y> <z>.</green>"
   tpa-envoyee: "<gray>Demande envoyée à <white><joueur></white> (<secondes> s pour répondre).</gray>"
   tpa-recue: "<gold><white><joueur></white> veut se téléporter à toi. <accepter> <refuser></gold>"

@@ -92,6 +92,7 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 Téléportations :
 
 - [ ] `/sethome`, `/home`, `/delhome`, et refus du 6e home
+- [ ] `/rtp` verrouillé : Nether et End jamais visités, End tant que le dragon vit
 - [ ] `/rtp` dans chaque dimension, puis l'attente (5 min, 1 h ailleurs)
 - [ ] Bouger ou prendre un coup annule ; impossible en combat
 - [ ] `/tpa` accepté puis refusé, sur Java et Bedrock

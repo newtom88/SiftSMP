@@ -52,6 +52,16 @@ public class TeleportTest {
         }
     }
 
+    @Test public void visitsArePerPlayerAndWorld() throws Exception {
+        try (TeleportStore store = new TeleportStore(folder.getRoot().toPath().resolve("v.db"))) {
+            store.visit(tom, "world_nether");
+            store.visit(tom, "world_nether");
+            assertTrue(store.visited(tom, "world_nether"));
+            assertFalse(store.visited(tom, "world_the_end"));
+            assertFalse(store.visited(lea, "world_nether"));
+        }
+    }
+
     @Test public void randomPointsStayInTheRing() {
         Random random = new Random(1);
         int far = 0;
