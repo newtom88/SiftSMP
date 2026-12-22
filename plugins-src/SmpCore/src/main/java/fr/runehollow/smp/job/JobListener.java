@@ -144,7 +144,7 @@ public final class JobListener implements Listener {
         if (player == null || entity instanceof Player || idle(player)) return;
         switch (entity.getEntitySpawnReason()) {
             // Fermes à monstres : aucun gain.
-            case SPAWNER, TRIAL_SPAWNER, SPAWN_EGG, DISPENSE_EGG -> {
+            case SPAWNER, TRIAL_SPAWNER, SPAWNER_EGG, DISPENSE_EGG -> {
                 return;
             }
             default -> { }

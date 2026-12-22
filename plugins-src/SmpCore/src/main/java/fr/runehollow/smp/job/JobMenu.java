@@ -10,12 +10,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 public final class JobMenu {
 
+    private static final int PER_PAGE = 36;
     private final JobModule module;
 
     public JobMenu(JobModule module) {
@@ -31,7 +33,7 @@ public final class JobMenu {
         Menu menu = new Menu(27, "Métiers (" + active.size() + "/" + max() + ")");
         int slot = 10;
         for (Job job : Job.values()) {
-            menu.set(slot, icon(player.getUniqueId(), job, "Clique pour les détails"), p -> detail(p, job));
+            menu.set(slot, icon(player.getUniqueId(), job, "Clique pour les détails"), p -> detail(p, job, 0));
             slot += slot == 12 ? 2 : 1;
         }
         menu.open(player);
@@ -51,22 +53,25 @@ public final class JobMenu {
                 job.goal(), "Niveau " + level, progress, job.perk() + " : " + perk, "Salaire : +" + level + " %", last);
     }
 
-    private void detail(Player player, Job job) {
+    private void detail(Player player, Job job, int page) {
         UUID id = player.getUniqueId();
         boolean active = module.book().get(id, job).active();
         Menu menu = new Menu(54, job.label());
         menu.set(4, icon(id, job, active ? "Tu exerces ce métier" : "Tu n'exerces pas ce métier"));
-        int slot = 9;
-        for (var source : module.rewards().of(job).entrySet()) {
-            for (var entry : source.getValue().entrySet()) {
-                if (slot < 45) menu.set(slot++, reward(source.getKey(), entry.getKey(), entry.getValue()));
-            }
+        List<ItemStack> rewards = new ArrayList<>();
+        module.rewards().of(job).forEach((source, entries) ->
+                entries.forEach((name, reward) -> rewards.add(reward(source, name, reward))));
+        int first = page * PER_PAGE;
+        for (int i = first; i < Math.min(rewards.size(), first + PER_PAGE); i++) menu.set(9 + i - first, rewards.get(i));
+        if (page > 0) menu.set(45, Menu.icon(Material.ARROW, "Page précédente"), p -> detail(p, job, page - 1));
+        if (first + PER_PAGE < rewards.size()) {
+            menu.set(53, Menu.icon(Material.ARROW, "Page suivante"), p -> detail(p, job, page + 1));
         }
         menu.set(47, active ? Menu.icon(Material.RED_WOOL, "Quitter", "Ton niveau est gardé")
                 : Menu.icon(Material.LIME_WOOL, "Exercer ce métier"), p -> {
             if (active) leave(p, job);
             else join(p, job);
-            detail(p, job);
+            detail(p, job, page);
         });
         menu.set(51, Menu.icon(Material.BARRIER, "Retour"), this::open);
         menu.open(player);
