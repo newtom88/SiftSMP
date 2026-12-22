@@ -10,3 +10,39 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "25", cache: maven }
       - run: mvn -B -f plugins-src/SmpCore/pom.xml verify
+
+  # Vrai démarrage : Paper, Geyser, Floodgate, ViaVersion et SmpCore, sans joueur.
+  demarrage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Installer
+        run: |
+          sudo apt-get install -y -qq tmux jq maven >/dev/null
+          mkdir -p server && echo "eula=true" > server/eula.txt
+          sed -i 's/^MEMORY=.*/MEMORY="2G"/' versions.env
+          ./siftsmp.sh update
+      - name: Démarrer deux fois
+        run: |
+          for essai in 1 2; do
+            ./siftsmp.sh start
+            timeout 240 bash -c 'until grep -qs "Done (" server/logs/latest.log; do sleep 2; done'
+            sleep 15
+            ./siftsmp.sh status
+            cp server/logs/latest.log "essai-$essai.log"
+            ./siftsmp.sh stop
+          done
+      - name: Vérifier
+        if: always()
+        run: |
+          cat essai-2.log || cat server/logs/latest.log
+          grep -q "SmpCore prêt" essai-2.log
+          grep -qE "Registered [0-9]+ custom items" essai-2.log
+          ! grep -iE "custom mappings|custom item definition|Error reading|Could not load|resource pack.*(invalid|broken)" essai-2.log
+          grep -q "nether-roof-workaround: true" server/plugins/Geyser-Spigot/config.yml
+          grep -q "update-equipment-on-player-actions: false" server/config/paper-global.yml
