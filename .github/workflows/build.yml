@@ -62,3 +62,6 @@ jobs:
           grep -q "est maintenant ouvert" essai-2.log
           grep -q "nether-roof-workaround: true" server/plugins/Geyser-Spigot/config.yml
           grep -q "update-equipment-on-player-actions: false" server/config/paper-global.yml
+      - name: Fichiers du serveur
+        if: always()
+        run: find server -not -path "*/libraries/*" -not -path "*/versions/*" -not -path "*/cache/*" -not -path "*/logs/*" -not -name "*.mca" -not -path "*/locales/*" | sort | head -200
