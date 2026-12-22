@@ -9,6 +9,7 @@ import fr.runehollow.smp.quest.QuestModule;
 import fr.runehollow.smp.race.RaceModule;
 import fr.runehollow.smp.teleport.TeleportModule;
 import fr.runehollow.smp.util.Menu;
+import fr.runehollow.smp.villager.VillagerModule;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -51,6 +52,7 @@ public final class SmpCore extends JavaPlugin {
             jobs.start();
             quests = new QuestModule(hardcore, economy, teleport, clans, claims, jobs);
             quests.start();
+            new VillagerModule(hardcore, economy, clans).start();
             getLogger().info("SmpCore prêt : tous les modules sont actifs.");
         } catch (Exception e) {
             // Sans la liste des morts, ils pourraient tous revenir : on ferme la porte.

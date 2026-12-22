@@ -133,6 +133,12 @@ metiers:
     argent: [1000, 4000, 12000]
     niveaux-xp: [10, 20, 30]
 
+villageois:
+  # Minutes entre deux réassorts automatiques, sans bloc de métier. 0 = stock illimité
+  reassort: 10
+  # Retirer au sort les offres d'un villageois jamais utilisé
+  prix-nouvelles-offres: 50
+
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
   mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
@@ -290,3 +296,14 @@ messages:
   enchant-fait: "<light_purple>✦ Enchantement ajouté : <white><enchant></white></light_purple>"
   enchant-xp: "<red>Il te faut <white><niveaux></white> niveaux d'XP.</red>"
   enchant-tresor: "<aqua>Ton hameçon a remonté un trésor !</aqua>"
+  villageois-astuce: "<gray>Accroupi + clic droit : ramasser, verrouiller, échange rapide</gray>"
+  villageois-verrou: "<red>Ce villageois appartient au clan <clan></red>"
+  villageois-parti: "<red>Ce villageois n'est plus disponible.</red>"
+  villageois-ramasse: "<green>Villageois rangé dans ton inventaire.</green>"
+  villageois-pose: "<green>Villageois posé.</green>"
+  villageois-pose-clan: "<green>Villageois posé et verrouillé pour <white><clan></white>.</green>"
+  villageois-place: "<red>Pas assez de place ici.</red>"
+  villageois-ferme: "<green>Villageois verrouillé pour <white><clan></white>.</green>"
+  villageois-ouvert: "<yellow>Villageois déverrouillé : tout le monde peut l'utiliser.</yellow>"
+  villageois-echange: "<green><nombre> échange(s) : tu reçois <white><quantite> x <objet></white>.</green>"
+  villageois-impossible: "<red>Échange impossible : vérifie le stock, tes objets et ta place.</red>"

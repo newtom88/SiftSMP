@@ -156,6 +156,15 @@ Enchantements (`/metier set` niveau 17, `/eco give`, `/xp add <pseudo> 200 level
 - [ ] Passage en netherite et réparation à l'enclume : l'enchantement reste
 - [ ] Un effet par métier au moins, sur Java et Bedrock
 
+Villageois (accroupi + clic droit pour le menu) :
+
+- [ ] Ramasser puis poser : métier, niveau et offres identiques ; vente dans `/hdv`
+- [ ] Verrou : un étranger ne peut ni échanger, ni frapper, ni ramasser
+- [ ] Échange rapide x1, x5, maximum, y compris avec des blocs d'émeraude
+- [ ] Stock épuisé, puis rempli après 10 minutes
+- [ ] Nouvelles offres sur un villageois jamais utilisé
+- [ ] Suivre un joueur qui tient un bloc d'émeraude
+
 Quêtes :
 
 - [ ] Le chapitre I avance dans l'ordre et donne ses récompenses
@@ -176,4 +185,4 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [x] Claims
 - [x] Métiers, quêtes et enchantements de métier
 - [x] Quêtes générales et objectif de clan
-- [ ] Villageois améliorés
+- [x] Villageois améliorés

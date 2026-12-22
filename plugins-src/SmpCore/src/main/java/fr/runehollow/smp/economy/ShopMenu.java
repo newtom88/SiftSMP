@@ -1,5 +1,6 @@
 package fr.runehollow.smp.economy;
 
+import fr.runehollow.smp.util.Bag;
 import fr.runehollow.smp.util.Menu;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -106,7 +107,7 @@ public final class ShopMenu {
 
     private void buy(Player player, Shop.Offer offer, int amount) {
         ItemStack sample = new ItemStack(offer.material());
-        if (room(player, sample) < amount) {
+        if (Bag.room(player, sample) < amount) {
             player.sendMessage(module.messages().get("inventaire-plein"));
             return;
         }
@@ -144,7 +145,7 @@ public final class ShopMenu {
                 if (!module.store().sellToShop(player.getUniqueId(), offer.material().name(), amount, price)) {
                     throw new SQLException("Compte absent : " + player.getName());
                 }
-                remove(player, offer.material(), amount);
+                Bag.remove(player, new ItemStack(offer.material()), amount);
                 module.sold(player, "BOUTIQUE", amount);
                 player.sendMessage(module.messages().get("shop-vente", "nombre", amount,
                         "objet", name(offer.material()), "montant", module.format(price)));
@@ -159,34 +160,6 @@ public final class ShopMenu {
 
     /** Seuls les objets neufs comptent : ni nom, ni enchantement, ni usure. */
     private static int count(Player player, Material material) {
-        ItemStack sample = new ItemStack(material);
-        int total = 0;
-        for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item != null && item.isSimilar(sample)) total += item.getAmount();
-        }
-        return total;
-    }
-
-    private static int room(Player player, ItemStack sample) {
-        int free = 0;
-        for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item == null || item.isEmpty()) free += sample.getMaxStackSize();
-            else if (item.isSimilar(sample)) free += Math.max(0, item.getMaxStackSize() - item.getAmount());
-        }
-        return free;
-    }
-
-    private static void remove(Player player, Material material, int amount) {
-        ItemStack sample = new ItemStack(material);
-        ItemStack[] contents = player.getInventory().getStorageContents();
-        for (int slot = 0; slot < contents.length && amount > 0; slot++) {
-            ItemStack item = contents[slot];
-            if (item == null || !item.isSimilar(sample)) continue;
-            int taken = Math.min(amount, item.getAmount());
-            amount -= taken;
-            item.setAmount(item.getAmount() - taken);
-            contents[slot] = item.getAmount() == 0 ? null : item;
-        }
-        player.getInventory().setStorageContents(contents);
+        return Bag.count(player, new ItemStack(material));
     }
 }
