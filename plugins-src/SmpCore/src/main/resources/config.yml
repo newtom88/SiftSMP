@@ -109,6 +109,17 @@ clans:
   # false : on ne peut pas blesser les membres de son clan ni ses alliés
   tir-allie: false
 
+claims:
+  # Un claim = un chunk (16 x 16 blocs, toute la hauteur).
+  # Limite d'un clan : base + 1 tous les "membres-par-claim" membres
+  base: 1
+  membres-par-claim: 2
+  # Blocs autour du spawn de l'Overworld où l'on ne peut pas claim
+  distance-spawn: 100
+  # Heures laissées à un clan qui dépasse sa limite (départ de membres) avant que
+  # ses claims les plus récents soient libérés
+  delai-depassement: 24
+
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
   mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
@@ -226,3 +237,22 @@ messages:
   clan-deja-allies: "<red>Vous êtes déjà alliés avec <white><clan></white>.</red>"
   clan-pas-allies: "<red>Vous n'êtes pas alliés avec <white><clan></white>.</red>"
   clan-trop-allies: "<red>Un clan ne peut avoir que <max> alliés.</red>"
+  home-interdit: "<red>Impossible dans le territoire d'un autre clan.</red>"
+  claim-protege: "<red>Ce territoire est protégé.</red>"
+  claim-entree: "<gold>Territoire de <white><clan></white></gold>"
+  claim-sortie: "<gray>Zone libre</gray>"
+  claim-fait: "<green><white><joueur></white> a protégé un chunk en <x>, <z> (<nombre>/<max>).</green>"
+  claim-retire: "<yellow><white><joueur></white> a libéré un chunk (<nombre>/<max>).</yellow>"
+  claim-limite: "<red>Ton clan a atteint sa limite de <max> claim(s). Il en gagne 1 tous les 2 membres.</red>"
+  claim-deja-toi: "<gray>Ce chunk est déjà à ton clan.</gray>"
+  claim-deja-pris: "<red>Ce chunk appartient à <white><clan></white>.</red>"
+  claim-pas-toi: "<red>Ce chunk n'est pas à ton clan.</red>"
+  claim-spawn: "<red>Trop près du spawn.</red>"
+  claim-combat: "<red>Impossible en combat.</red>"
+  claim-liste-titre: "<gold>Claims du clan : <white><nombre>/<max></white></gold>"
+  claim-liste: "<gray>- <white><monde></white> : <x>, <z></gray>"
+  claim-depassement: "<yellow>⚠ Ton clan n'a plus droit qu'à <max> claim(s). Dans <heures> h, les plus récents seront libérés.</yellow>"
+  claim-liberes: "<red>Des claims ont été libérés : ton clan est limité à <max>.</red>"
+  claim-libere-admin: "<green>Claim de <white><clan></white> libéré.</green>"
+  claim-admin-actif: "<gold>Mode admin : tu ignores les protections. /claim admin pour l'arrêter.</gold>"
+  claim-admin-inactif: "<gray>Mode admin désactivé.</gray>"

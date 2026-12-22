@@ -1,6 +1,7 @@
 package fr.runehollow.smp.race;
 
 import fr.runehollow.smp.teleport.SafeSpot;
+import fr.runehollow.smp.teleport.SpotFinder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -129,7 +130,7 @@ public final class RacePowers implements Listener {
             // 7 et non 8 : le recentrage sur le bloc peut ajouter un peu de distance.
             if (distance < 9 || distance > 49) continue;
             Block feet = from.getBlock().getRelative(x, y, z);
-            if (!SafeSpot.landing(feet)) continue;
+            if (!SafeSpot.landing(feet) || SpotFinder.forbidden(player, feet.getLocation())) continue;
             Location to = feet.getLocation().add(0.5, 0, 0.5);
             to.setYaw(from.getYaw());
             to.setPitch(from.getPitch());

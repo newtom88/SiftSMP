@@ -1,5 +1,6 @@
 package fr.runehollow.smp;
 
+import fr.runehollow.smp.claim.ClaimModule;
 import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
@@ -23,6 +24,7 @@ public final class SmpCore extends JavaPlugin {
     private TeleportModule teleport;
     private RaceModule races;
     private ClanModule clans;
+    private ClaimModule claims;
 
     @Override
     public void onEnable() {
@@ -39,7 +41,9 @@ public final class SmpCore extends JavaPlugin {
             races.start();
             clans = new ClanModule(hardcore, economy);
             clans.start();
-            getLogger().info("SmpCore prêt : hardcore, économie, téléportations, races et clans actifs.");
+            claims = new ClaimModule(hardcore, clans);
+            claims.start();
+            getLogger().info("SmpCore prêt : hardcore, économie, téléportations, races, clans et claims actifs.");
         } catch (Exception e) {
             // Sans la liste des morts, ils pourraient tous revenir : on ferme la porte.
             getLogger().log(Level.SEVERE, "Démarrage impossible, connexions bloquées par sécurité.", e);
@@ -49,6 +53,7 @@ public final class SmpCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (claims != null) claims.stop();
         if (clans != null) clans.stop();
         if (races != null) races.stop();
         if (teleport != null) teleport.stop();

@@ -5,16 +5,36 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.boss.DragonBattle;
+import org.bukkit.entity.Player;
 
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 
 /** Cherche un lieu sûr au hasard, un chunk à la fois et en arrière-plan : le serveur ne se fige pas. */
 public final class SpotFinder {
 
+    private static Predicate<Chunk> avoided = chunk -> false;
+    private static BiPredicate<Player, Location> forbidden = (player, at) -> false;
+
     private SpotFinder() {
+    }
+
+    /** Chunks où personne ne doit arriver au hasard. */
+    public static void avoid(Predicate<Chunk> chunks) {
+        avoided = chunks;
+    }
+
+    /** Lieux où ce joueur n'a rien à faire (territoire d'un autre clan). */
+    public static void forbid(BiPredicate<Player, Location> places) {
+        forbidden = places;
+    }
+
+    public static boolean forbidden(Player player, Location at) {
+        return forbidden.test(player, at);
     }
 
     /** Premier monde de ce type, ou null. */
@@ -49,7 +69,7 @@ public final class SpotFinder {
                 done.accept(null);
                 return;
             }
-            Location spot = picker.apply(chunk);
+            Location spot = avoided.test(chunk) ? null : picker.apply(chunk);
             if (spot != null) done.accept(spot);
             else search(world, min, max, tries - 1, picker, done);
         });

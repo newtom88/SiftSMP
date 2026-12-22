@@ -117,6 +117,10 @@ public final class TeleportCommands implements TabExecutor, Listener {
             return;
         }
         if (module.warmup().blocked(player)) return;
+        if (SpotFinder.forbidden(player, player.getLocation())) {
+            player.sendMessage(module.messages().get("home-interdit"));
+            return;
+        }
         if (!SafeSpot.acceptable(player.getLocation())) {
             player.sendMessage(module.messages().get("home-dangereux"));
             return;

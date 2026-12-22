@@ -78,6 +78,15 @@ commands:
   cc:
     description: Parler à ton clan
     usage: /cc <message>
+  claim:
+    description: Protéger ce chunk pour ton clan (officier)
+    usage: /claim
+  unclaim:
+    description: Libérer ce chunk (officier)
+    usage: /unclaim
+  claims:
+    description: Claims de ton clan et contour du chunk où tu es
+    usage: /claims
 permissions:
   smp.admin:
     default: op

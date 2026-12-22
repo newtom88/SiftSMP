@@ -20,9 +20,11 @@ import org.bukkit.scoreboard.Team;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /** Clans : rôles, banque, alliances, tag au-dessus de la tête et dans le chat. */
 public final class ClanModule implements Listener {
@@ -34,6 +36,7 @@ public final class ClanModule implements Listener {
     private final Attempts attempts;
     /** Copie des tags lisible depuis le thread du chat. */
     private final Map<UUID, String> tags = new ConcurrentHashMap<>();
+    private final List<Consumer<UUID>> goneHooks = new ArrayList<>();
     private ClanStore store;
     private ClanRegistry registry;
 
@@ -65,6 +68,11 @@ public final class ClanModule implements Listener {
         if (store != null) attempts.run(null, store::close);
     }
 
+    /** Appelé quand un clan est dissous ou s'éteint. */
+    public void onGone(Consumer<UUID> hook) {
+        goneHooks.add(hook);
+    }
+
     boolean alive(UUID id) {
         return hardcore.registry().dead(id).isEmpty();
     }
@@ -75,6 +83,7 @@ public final class ClanModule implements Listener {
             if (fate.extinct()) {
                 economy.store().wipe(clan.id());
                 registry.dissolve(clan);
+                goneHooks.forEach(hook -> hook.accept(clan.id()));
                 refreshTags();
                 plugin().getServer().broadcast(messages().get("clan-eteint", "clan", clan.name()));
             } else if (fate.leader() != null) {
@@ -113,11 +122,12 @@ public final class ClanModule implements Listener {
             }
             tell(clan, messages().get("clan-dissous", "clan", clan.name()));
             registry.dissolve(clan);
+            goneHooks.forEach(hook -> hook.accept(clan.id()));
             refreshTags();
         });
     }
 
-    void tell(Clan clan, Component message) {
+    public void tell(Clan clan, Component message) {
         for (Clan.Member member : clan.members()) {
             Player online = plugin().getServer().getPlayer(member.id());
             if (online != null) online.sendMessage(message);

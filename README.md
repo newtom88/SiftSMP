@@ -65,6 +65,9 @@ le serveur continue de tourner.
 | `/tpaccept [joueur]`, `/tpdeny [joueur]` | tous | Répondre à une demande |
 | `/clan`, `/clan aide` | tous | Clans : création, membres, banque, alliances |
 | `/cc <message>` | tous | Chat du clan |
+| `/claim`, `/unclaim` | officiers | Protéger ou libérer le chunk où l'on est |
+| `/claims` | membres | Liste des claims, contour du chunk |
+| `/claim admin` | admin | Ignorer les protections, ou libérer avec `/unclaim` |
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
 | `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
 | `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
@@ -120,6 +123,13 @@ Clans, à deux joueurs au moins :
 - [ ] Mort du chef : un autre prend sa place ; ressuscité, il retrouve son clan
 - [ ] Mort du dernier vivant : clan éteint, banque perdue
 
+Claims, avec un joueur hors du clan (un admin n'est pas exempté sans `/claim admin`) :
+
+- [ ] 1 claim seul, 2 à deux membres, 3 à quatre
+- [ ] L'étranger ne peut ni casser, ni poser, ni ouvrir ; un allié ouvre les portes, pas les coffres
+- [ ] TNT, creeper, eau, lave et pistons s'arrêtent à la frontière
+- [ ] Clan éteint ou dissous : claims libérés
+
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
 ## Modules
@@ -130,7 +140,7 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [x] Races
 - [ ] Dimension Sift
 - [x] Clans
-- [ ] Claims (libérés quand le clan s'éteint)
+- [x] Claims
 - [ ] Métiers et quêtes de métier (Humain : +10 % d'XP)
 - [ ] Quêtes générales
 - [ ] Villageois améliorés
