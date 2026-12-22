@@ -87,6 +87,10 @@ commands:
   claims:
     description: Claims de ton clan et contour du chunk où tu es
     usage: /claims
+  metier:
+    description: Tes métiers
+    usage: /metier, /metier <rejoindre|quitter|top> <metier>
+    aliases: [metiers, job, jobs]
 permissions:
   smp.admin:
     default: op
