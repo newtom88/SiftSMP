@@ -144,18 +144,27 @@ public final class RaceModule implements Listener {
     private void depart(Player player, Race race) {
         switch (race) {
             case ZOMBIE -> travel(player, World.Environment.NORMAL, true);
-            case BLAZE -> travel(player, World.Environment.NETHER, false);
+            case BLAZE -> {
+                // Nether fermé : il commence dans l'Overworld, sans être pénalisé.
+                if (open(World.Environment.NETHER)) travel(player, World.Environment.NETHER, false);
+                else protect(player);
+            }
             case ENDER -> {
-                List<World.Environment> all = new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.NETHER));
+                List<World.Environment> all = new ArrayList<>(List.of(World.Environment.NORMAL));
+                if (open(World.Environment.NETHER)) all.add(World.Environment.NETHER);
                 // Sans portail de sortie, un joueur seul resterait coincé dans l'End pour toujours.
-                if (plugin().getConfig().getBoolean("races.ender-end-avant-dragon")
-                        || SpotFinder.dragonKilled(SpotFinder.world(World.Environment.THE_END))) {
+                if (open(World.Environment.THE_END) && (plugin().getConfig().getBoolean("races.ender-end-avant-dragon")
+                        || SpotFinder.dragonKilled(SpotFinder.world(World.Environment.THE_END)))) {
                     all.add(World.Environment.THE_END);
                 }
                 travel(player, all.get(ThreadLocalRandom.current().nextInt(all.size())), false);
             }
             default -> protect(player);
         }
+    }
+
+    private static boolean open(World.Environment type) {
+        return SpotFinder.locked(SpotFinder.world(type)) == 0;
     }
 
     private void travel(Player player, World.Environment type, boolean cave) {
@@ -194,6 +203,8 @@ public final class RaceModule implements Listener {
     }
 
     private boolean frozen(Player player) {
+        // Un fantôme n'a plus de race, mais il se promène.
+        if (hardcore.registry().dead(player.getUniqueId()).isPresent()) return false;
         return race(player) == null || arriving.contains(player.getUniqueId());
     }
 

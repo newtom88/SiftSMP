@@ -94,6 +94,16 @@ public final class ClaimModule {
         return new Claim.Spot(block.getWorld().getName(), block.getX() >> 4, block.getZ() >> 4);
     }
 
+    /** Ce lieu est-il dans un claim du clan de ce joueur ? Faux en zone libre. */
+    public boolean home(UUID player, Location at) {
+        UUID owner = registry.owner(spot(at));
+        return owner != null && clans.registry().of(player).filter(c -> c.id().equals(owner)).isPresent();
+    }
+
+    public boolean home(Player player, Location at) {
+        return home(player.getUniqueId(), at);
+    }
+
     /** MEMBER partout où le chunk est libre. */
     Access access(Player player, Location at) {
         if (registry.isEmpty()) return Access.MEMBER;

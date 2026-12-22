@@ -99,6 +99,42 @@ commands:
     description: Histoire, quêtes de métier et objectif de clan
     usage: /quetes
     aliases: [quete, quests]
+  fantome:
+    description: Mort, rejoindre un membre de ton clan
+    usage: /fantome
+  memorial:
+    description: Les morts du serveur
+    usage: /memorial
+  prime:
+    description: Mettre de l'argent sur la tête d'un joueur
+    usage: /prime, ou /prime <joueur> <montant>
+    aliases: [primes]
+  dimensions:
+    description: Ouverture du Nether et de l'End
+    usage: /dimensions, ou /dimensions <bloquer|ouvrir> <nether|end> [durée, ex. 1j12h]
+  lunedesang:
+    description: Déclencher ou arrêter une Lune de sang
+    usage: /lunedesang [fin]
+    permission: smp.admin
+  largage:
+    description: Lieu du largage en cours
+    usage: /largage
+  spawners:
+    description: Acheter un spawner d'animal
+    usage: /spawners
+  vendre:
+    description: Transformer le coffre visé en boutique pour l'objet en main
+    usage: /vendre <prix> [quantité], ou /vendre stop
+  boutiques:
+    description: Toutes les boutiques des joueurs
+    usage: /boutiques
+  guerre:
+    description: Guerres de clans
+    usage: /guerre, ou /guerre declarer <clan> <mise> <délai>
+    aliases: [guerres]
+  tableau:
+    description: Afficher ou cacher le tableau
+    usage: /tableau
 permissions:
   smp.admin:
     default: op

@@ -10,6 +10,11 @@ import fr.runehollow.smp.quest.QuestModule;
 import fr.runehollow.smp.race.RaceModule;
 import fr.runehollow.smp.teleport.TeleportModule;
 import fr.runehollow.smp.util.Menu;
+import fr.runehollow.smp.stall.StallModule;
+import fr.runehollow.smp.death.DeathModule;
+import fr.runehollow.smp.war.WarModule;
+import fr.runehollow.smp.world.WorldModule;
+import fr.runehollow.smp.board.BoardModule;
 import fr.runehollow.smp.villager.VillagerModule;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;
@@ -31,6 +36,10 @@ public final class SmpCore extends JavaPlugin {
     private ClaimModule claims;
     private JobModule jobs;
     private QuestModule quests;
+    private DeathModule deaths;
+    private WorldModule world;
+    private StallModule stalls;
+    private WarModule wars;
 
     @Override
     public void onEnable() {
@@ -55,6 +64,15 @@ public final class SmpCore extends JavaPlugin {
             quests.start();
             new LookModule(hardcore, jobs).start();
             new VillagerModule(hardcore, economy, clans).start();
+            deaths = new DeathModule(hardcore, economy, clans);
+            deaths.start();
+            world = new WorldModule(hardcore, economy);
+            world.start();
+            stalls = new StallModule(hardcore, economy, claims);
+            stalls.start();
+            wars = new WarModule(hardcore, economy, clans);
+            wars.start();
+            new BoardModule(hardcore, economy, races, clans, deaths, world, wars).start();
             getLogger().info("SmpCore prêt : tous les modules sont actifs.");
         } catch (Exception e) {
             // Sans la liste des morts, ils pourraient tous revenir : on ferme la porte.
@@ -65,6 +83,10 @@ public final class SmpCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (wars != null) wars.stop();
+        if (stalls != null) stalls.stop();
+        if (world != null) world.stop();
+        if (deaths != null) deaths.stop();
         if (quests != null) quests.stop();
         if (jobs != null) jobs.stop();
         if (claims != null) claims.stop();

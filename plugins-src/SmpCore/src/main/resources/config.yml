@@ -143,6 +143,78 @@ villageois:
   # Retirer au sort les offres d'un villageois jamais utilisé
   prix-nouvelles-offres: 1000
 
+# Le stuff d'un mort attend dans une tombe
+tombes:
+  actif: true
+  # Minutes pendant lesquelles seuls son clan et son tueur peuvent la vider
+  protection: 10
+  # Jours avant qu'une tombe vide disparaisse. 0 = jamais
+  jours: 7
+
+# Les morts restent sur le serveur sans pouvoir toucher à rien. false : connexion refusée
+fantomes:
+  actif: true
+
+primes:
+  minimum: 500
+
+tableau:
+  actif: true
+
+lune-de-sang:
+  # Chance chaque nuit, en %
+  chance: 10
+  # Bonus des monstres, en %
+  vie: 50
+  degats: 30
+  # Monstres en plus, en %
+  monstres: 50
+  # Butin et XP multipliés par
+  butin: 2
+
+largage:
+  actif: true
+  # Minutes entre deux largages, entre l'annonce et l'arrivée, puis avant qu'il disparaisse
+  intervalle: 120
+  annonce: 5
+  duree: 30
+  joueurs-min: 2
+  # Blocs autour du spawn
+  rayon: 2000
+  tirages: 9
+  # Objet, quantité, poids (plus il est grand, plus c'est fréquent)
+  butin:
+    - "DIAMOND 2-6 20"
+    - "GOLDEN_APPLE 2-4 20"
+    - "EXPERIENCE_BOTTLE 16-32 20"
+    - "IRON_BLOCK 2-6 18"
+    - "ENDER_PEARL 4-12 15"
+    - "OBSIDIAN 8-16 12"
+    - "NETHERITE_SCRAP 1-3 8"
+    - "SHULKER_SHELL 1-2 5"
+    - "ENCHANTED_GOLDEN_APPLE 1-1 3"
+    - "TOTEM_OF_UNDYING 1-1 3"
+    - "NETHER_STAR 1-1 1"
+
+spawners:
+  # Prix pour passer aux niveaux 2, 3, 4 et 5
+  ameliorations: [10000, 25000, 60000, 150000]
+  # Spawners d'animaux en vente dans /spawners
+  boutique:
+    CHICKEN: 30000
+    PIG: 40000
+    SHEEP: 40000
+    COW: 60000
+    RABBIT: 40000
+
+boutiques-joueurs:
+  # Boutiques par joueur
+  maximum: 5
+
+guerres:
+  # Durée d'une guerre, en minutes
+  duree: 30
+
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
   mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
@@ -312,3 +384,75 @@ messages:
   villageois-ferme: "<green>Villageois verrouillé pour <white><clan></white>.</green>"
   villageois-ouvert: "<yellow>Villageois déverrouillé : tout le monde peut l'utiliser.</yellow>"
   villageois-pause: "<yellow>Ce villageois fait une pause. Reviens dans <white><temps></white>.</yellow>"
+  tombe-clan: "<red>☠ <white><joueur></white> est mort en <x>, <y>, <z>. Sa tombe est réservée au clan pendant <temps>.</red>"
+  tombe-vide: "<gray>Ici repose <white><joueur></white>, mort le <date>.</gray>"
+  tombe-protegee: "<red>Cette tombe est réservée au clan du mort et à son tueur encore <temps>.</red>"
+  tombe-recuperee: "<green>Tu as récupéré les affaires de <white><joueur></white>.</green>"
+  tombe-reste: "<yellow>Ton inventaire est plein : il reste <nombre> objet(s) dans la tombe de <white><joueur></white>.</yellow>"
+  fantome-debut: "<light_purple>Tu es mort, mais ton âme reste ici. Tu traverses portes et fenêtres, et ta boussole (ou <white>/fantome</white>) te mène à ton clan. Un vivant peut encore te ramener.</light_purple>"
+  fantome-vivant: "<gray>Tu es bien vivant.</gray>"
+  fantome-commande: "<red>Un fantôme ne peut pas faire ça.</red>"
+  memorial-pose: "<green>Mémorial posé. /memorial retirer, à côté, pour l'enlever.</green>"
+  memorial-retire: "<gray>Mémorial retiré.</gray>"
+  prime-ami: "<red>Impossible sur toi, ton clan ou tes alliés.</red>"
+  prime-minimum: "<red>Une prime est d'au moins <montant>.</red>"
+  prime-ajoutee: "<gold>💰 <white><auteur></white> met <montant> sur la tête de <white><joueur></white> ! Total : <total></gold>"
+  prime-gagnee: "<gold>💰 <white><joueur></white> a tué <white><victime></white> et empoche sa prime de <montant> !</gold>"
+  dimension-fermee: "<red><white><dimension></white> : fermé encore <temps></red>"
+  dimension-libre: "<green><white><dimension></white> : ouvert</green>"
+  dimension-ouverte: "<gold><bold>✦ <dimension> est maintenant ouvert !</bold></gold>"
+  lune-titre: "<dark_red><bold>LUNE DE SANG</bold></dark_red>"
+  lune-sous-titre: "<red>Survis jusqu'à l'aube</red>"
+  lune-barre: "<red>Lune de sang</red>"
+  lune-debut: "<dark_red>☽ La Lune de sang se lève. Les monstres sont plus forts et plus nombreux, mais leur butin est multiplié.</dark_red>"
+  lune-fin: "<gold>☀ L'aube chasse la Lune de sang.</gold>"
+  lune-lit: "<red>Impossible de dormir sous la Lune de sang</red>"
+  lune-impossible: "<red>Il doit faire nuit, et aucune Lune de sang ne doit être en cours.</red>"
+  largage-annonce: "<aqua><bold>✈ Largage</bold> en <white><x>, <z></white> dans <white><temps></white> !</aqua>"
+  largage-arrive: "<aqua><bold>✈ Le largage est tombé</bold> en <white><x>, <y>, <z></white> !</aqua>"
+  largage-vide: "<gray>Le largage a été vidé.</gray>"
+  largage-expire: "<gray>Le largage a disparu, personne ne l'a vidé.</gray>"
+  largage-aucun: "<gray>Aucun largage en cours.</gray>"
+  largage-lieu: "<aqua>Largage : <white><lieu></white></aqua>"
+  largage-texte: "<aqua><bold>LARGAGE</bold></aqua>"
+  spawner-soie: "<red>Il faut une pioche avec Toucher de soie</red>"
+  spawner-ameliore: "<green>Spawner amélioré au niveau <white><niveau></white>.</green>"
+  spawner-achete: "<green>Spawner acheté pour <gold><montant></gold>.</green>"
+  boutique-coffre: "<red>Regarde un coffre ou un tonneau.</red>"
+  boutique-main: "<red>Prends dans ta main l'objet à vendre.</red>"
+  boutique-claim: "<red>Une boutique doit être dans un claim de ton clan.</red>"
+  boutique-limite: "<red>Tu as déjà <max> boutiques.</red>"
+  boutique-pas-toi: "<red>Ce n'est pas ta boutique.</red>"
+  boutique-ouverte: "<green>Boutique ouverte : <white><nombre> x <objet></white> pour <gold><montant></gold>. Remplis le coffre !</green>"
+  boutique-fermee: "<gray>Boutique fermée.</gray>"
+  boutique-partie: "<red>Cette boutique n'existe plus.</red>"
+  boutique-stock: "<red>Plus assez de stock.</red>"
+  guerre-aide: "<gray>Chefs : <white>/guerre declarer [clan] [mise] [délai]</white>, <white>/guerre accepter</white>, <white>/guerre refuser</white>. Exemple de délai : 2h</gray>"
+  guerre-aucune: "<gray>Aucune guerre prévue.</gray>"
+  guerre-allies: "<red>Vous êtes alliés. Rompez d'abord l'alliance.</red>"
+  guerre-deja: "<red>L'un des deux clans a déjà une guerre.</red>"
+  guerre-delai: "<red>Délai entre 5m et 7j. Exemples : 30m, 2h, 1j.</red>"
+  guerre-recue: "<red>⚔ Le clan <white><clan></white> vous déclare la guerre ! Mise : <montant>, début <temps> après accord. Le chef répond avec <green>/guerre accepter</green> ou <white>/guerre refuser</white> (10 min).</red>"
+  guerre-envoyee: "<gold>Guerre proposée à <white><clan></white>, mise de <montant>.</gold>"
+  guerre-sans-offre: "<red>Aucune déclaration en attente.</red>"
+  guerre-refusee: "<gray>Le clan <white><clan></white> refuse la guerre de <white><ennemi></white>.</gray>"
+  guerre-banque: "<red>La banque de <white><clan></white> n'a pas <montant>.</red>"
+  guerre-acceptee: "<red><bold>⚔ GUERRE</bold> entre <white><clan1></white> et <white><clan2></white> dans <temps>. <gold><montant></gold> en jeu !</red>"
+  guerre-debut: "<dark_red><bold>⚔ La guerre commence :</bold> <white><clan1></white> contre <white><clan2></white>, pendant <temps> !</dark_red>"
+  guerre-point: "<red>⚔ <white><joueur></white> frappe ! <clan1> <white><points1> - <points2></white> <clan2></red>"
+  guerre-nulle: "<gold>⚔ Égalité entre <white><clan1></white> et <white><clan2></white>. Les mises sont rendues.</gold>"
+  guerre-fin: "<gold><bold>⚔ <clan> gagne la guerre</bold> <white><points> - <contre></white> et remporte <montant> !</gold>"
+  guerre-en-cours: "<red>⚔ <clan1> <white><points1> - <points2></white> <clan2>, encore <temps></red>"
+  guerre-prevue: "<gold>⚔ <clan1> contre <clan2> dans <temps>, mise <montant></gold>"
+  tableau-titre: "<gradient:#8459c9:#5be3df><bold>SiftSMP</bold></gradient>"
+  tableau-argent: "<gray>Argent <gold><valeur></gold></gray>"
+  tableau-race: "<gray>Race <white><valeur></white></gray>"
+  tableau-clan: "<gray>Clan <white><valeur></white></gray>"
+  tableau-vivants: "<gray>En vie <green><valeur></green></gray>"
+  tableau-morts: "<gray>Tombés <red><valeur></red></gray>"
+  tableau-fantome: "<light_purple>Tu es un fantôme</light_purple>"
+  tableau-prime: "<gray>Prime sur toi <red><valeur></red></gray>"
+  tableau-lune: "<dark_red>☽ Lune de sang</dark_red>"
+  tableau-largage: "<aqua>Largage <valeur></aqua>"
+  tableau-guerre: "<red>⚔ <clan> <white><nous> - <eux></white> <temps></red>"
+  tableau-guerre-prevue: "<gold>⚔ <clan> dans <temps></gold>"

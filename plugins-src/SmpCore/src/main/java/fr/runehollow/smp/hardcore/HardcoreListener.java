@@ -60,12 +60,20 @@ public final class HardcoreListener implements Listener {
         if (!player.isOnline()) return;
         Soul soul = module.registry().dead(player.getUniqueId()).orElse(null);
         if (soul == null) return;
-        if (player.isDead()) player.spigot().respawn();
-        player.kick(module.deathScreen(soul));
+        boolean fell = player.isDead();
+        if (fell) player.spigot().respawn();
+        if (!module.ghostsAllowed()) {
+            player.kick(module.deathScreen(soul));
+            return;
+        }
+        Location death = player.getLastDeathLocation();
+        if (fell && death != null && death.getY() > death.getWorld().getMinHeight()) player.teleport(death.add(0.5, 0, 0.5));
+        module.haunt(player);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onLogin(AsyncPlayerPreLoginEvent event) {
+        if (module.ghostsAllowed()) return;
         module.registry().dead(event.getUniqueId()).ifPresent(soul ->
                 event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, module.deathScreen(soul)));
     }
@@ -77,13 +85,15 @@ public final class HardcoreListener implements Listener {
         plugin.getServer().getScheduler().runTask(plugin, () -> welcome(player));
     }
 
-    private void welcome(Player player) {
+    void welcome(Player player) {
         if (!player.isOnline()) return;
         Soul soul = module.registry().get(player.getUniqueId(), player.getName());
         if (soul.state() == Soul.State.DEAD) {
             eject(player);
             return;
         }
+        // Mort fantôme, ressuscité pendant son absence ou devant nous.
+        module.unhaunt(player);
         player.discoverRecipe(module.totem().key());
         // Mort en se déconnectant : il revient sur l'écran de mort.
         if (soul.state() == Soul.State.RETURNING && player.isDead()) player.spigot().respawn();

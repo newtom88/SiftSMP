@@ -32,6 +32,10 @@ public final class HardcoreModule {
     private final List<Consumer<UUID>> deathHooks = new ArrayList<>();
     private final List<Consumer<Player>> reviveHooks = new ArrayList<>();
     private ToIntFunction<UUID> healthBonus = id -> 0;
+    /** null : les morts ne peuvent pas se connecter. */
+    private Consumer<Player> haunt;
+    private Consumer<Player> unhaunt = player -> { };
+    private HardcoreListener listener;
     private SoulStore store;
     private SoulRegistry registry;
 
@@ -57,7 +61,8 @@ public final class HardcoreModule {
 
         SoulMenu menu = new SoulMenu(this);
         var events = plugin.getServer().getPluginManager();
-        events.registerEvents(new HardcoreListener(this, combat, menu), plugin);
+        listener = new HardcoreListener(this, combat, menu);
+        events.registerEvents(listener, plugin);
         events.registerEvents(combat, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, combat::tick, 20, 20);
 
@@ -82,6 +87,25 @@ public final class HardcoreModule {
     /** Permet aux autres modules (argent, claims...) de réagir à une mort définitive. */
     public void onDeath(Consumer<UUID> hook) {
         deathHooks.add(hook);
+    }
+
+    /** Transforme un mort connecté en fantôme, puis en vivant à sa résurrection. */
+    public void ghosts(Consumer<Player> enter, Consumer<Player> leave) {
+        haunt = enter;
+        unhaunt = leave;
+    }
+
+    /** Relu à chaque appel. Faux tant que le module des fantômes n'a pas démarré. */
+    boolean ghostsAllowed() {
+        return haunt != null && plugin.getConfig().getBoolean("fantomes.actif");
+    }
+
+    void haunt(Player player) {
+        haunt.accept(player);
+    }
+
+    void unhaunt(Player player) {
+        unhaunt.accept(player);
     }
 
     /** Demi-coeurs ajoutés ou retirés par un autre module (races). */
@@ -145,6 +169,9 @@ public final class HardcoreModule {
             return false;
         }
         plugin.getServer().broadcast(messages.get("resurrection-annonce", "auteur", by, "joueur", soul.name()));
+        // S'il était là en fantôme, il revient à la vie tout de suite.
+        Player ghost = plugin.getServer().getPlayer(soul.id());
+        if (ghost != null) plugin.getServer().getScheduler().runTask(plugin, () -> listener.welcome(ghost));
         return true;
     }
 

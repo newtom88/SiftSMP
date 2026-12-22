@@ -90,6 +90,8 @@ public final class RandomTeleport implements Listener {
     /** Ce qui empêche encore d'y aller, ou null. */
     private String lock(Player player, Dimension dimension) throws SQLException {
         World world = dimension.world();
+        long closed = SpotFinder.locked(world);
+        if (closed > 0) return "Fermé encore " + Travel.duration(closed) + ".";
         if (dimension.needsDragon() && !SpotFinder.dragonKilled(world)) return "Le dragon doit d'abord être vaincu.";
         if (module.overworldLocked(player) && world.equals(SpotFinder.world(World.Environment.NORMAL))) {
             return "Rejoins d'abord l'Overworld par tes propres moyens.";

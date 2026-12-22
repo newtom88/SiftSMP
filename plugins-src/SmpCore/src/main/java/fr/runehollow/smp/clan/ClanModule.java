@@ -37,6 +37,7 @@ public final class ClanModule implements Listener {
     /** Copie des tags lisible depuis le thread du chat. */
     private final Map<UUID, String> tags = new ConcurrentHashMap<>();
     private final List<Consumer<UUID>> goneHooks = new ArrayList<>();
+    private Runnable tagsChanged = () -> { };
     private ClanStore store;
     private ClanRegistry registry;
 
@@ -138,18 +139,25 @@ public final class ClanModule implements Listener {
 
     /** Une équipe de scoreboard par clan : le tag s'affiche au-dessus de la tête et dans le Tab. */
     void refreshTags() {
-        Scoreboard board = plugin().getServer().getScoreboardManager().getMainScoreboard();
+        tags.clear();
+        for (Clan clan : registry.all()) clan.members().forEach(m -> tags.put(m.id(), clan.tag()));
+        paint(plugin().getServer().getScoreboardManager().getMainScoreboard());
+        tagsChanged.run();
+    }
+
+    /** Appelé après chaque changement de membres : chaque joueur a son propre tableau à repeindre. */
+    public void onTags(Runnable hook) {
+        tagsChanged = hook;
+    }
+
+    public void paint(Scoreboard board) {
         for (Team team : new ArrayList<>(board.getTeams())) {
             if (team.getName().startsWith(TEAM)) team.unregister();
         }
-        tags.clear();
         for (Clan clan : registry.all()) {
             Team team = board.registerNewTeam(TEAM + clan.id());
             team.prefix(Component.text("[" + clan.tag() + "] ", NamedTextColor.GOLD));
-            for (Clan.Member member : clan.members()) {
-                team.addEntry(member.name());
-                tags.put(member.id(), clan.tag());
-            }
+            for (Clan.Member member : clan.members()) team.addEntry(member.name());
         }
     }
 

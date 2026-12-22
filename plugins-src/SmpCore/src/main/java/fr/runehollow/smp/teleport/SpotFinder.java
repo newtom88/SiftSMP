@@ -12,6 +12,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToLongFunction;
 import java.util.logging.Level;
 
 /** Cherche un lieu sûr au hasard, un chunk à la fois et en arrière-plan : le serveur ne se fige pas. */
@@ -19,6 +20,8 @@ public final class SpotFinder {
 
     private static Predicate<Chunk> avoided = chunk -> false;
     private static BiPredicate<Player, Location> forbidden = (player, at) -> false;
+
+    private static ToLongFunction<World> locked = world -> 0;
 
     private SpotFinder() {
     }
@@ -35,6 +38,19 @@ public final class SpotFinder {
 
     public static boolean forbidden(Player player, Location at) {
         return forbidden.test(player, at);
+    }
+
+    public static boolean avoided(Chunk chunk) {
+        return avoided.test(chunk);
+    }
+
+    /** Temps restant avant l'ouverture d'une dimension fermée, 0 si elle est ouverte. */
+    public static void lock(ToLongFunction<World> left) {
+        locked = left;
+    }
+
+    public static long locked(World world) {
+        return world == null ? 0 : locked.applyAsLong(world);
     }
 
     /** Premier monde de ce type, ou null. */
