@@ -35,6 +35,16 @@ jobs:
             timeout 240 bash -c 'until grep -qs "Done (" server/logs/latest.log; do sleep 2; done'
             sleep 15
             ./siftsmp.sh status
+            if [ "$essai" = 1 ]; then
+              sed -i 's/^  annonce: .*/  annonce: 1/' server/plugins/SmpCore/config.yml
+            else
+              for commande in "time set midnight" "lunedesang" "largage lancer" "dimensions bloquer nether 1h" "dimensions ouvrir nether" "dimensions"; do
+                ./siftsmp.sh cmd "$commande"; sleep 2
+              done
+              sleep 80
+              ./siftsmp.sh cmd "largage"; sleep 2
+              ./siftsmp.sh cmd "lunedesang fin"; sleep 2
+            fi
             cp server/logs/latest.log "essai-$essai.log"
             ./siftsmp.sh stop
           done
@@ -45,5 +55,8 @@ jobs:
           grep -q "SmpCore prêt" essai-2.log
           grep -qE "Registered [0-9]+ custom items" essai-2.log
           ! grep -iE "custom mappings|custom item definition|Error reading|Could not load|resource pack.*(invalid|broken)" essai-2.log
+          ! grep -iE "Exception|generated an exception|Could not pass event" essai-2.log
+          grep -q "Le largage est tombé" essai-2.log
+          grep -q "est maintenant ouvert" essai-2.log
           grep -q "nether-roof-workaround: true" server/plugins/Geyser-Spigot/config.yml
           grep -q "update-equipment-on-player-actions: false" server/config/paper-global.yml

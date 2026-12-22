@@ -79,6 +79,19 @@ le serveur continue de tourner.
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
 | `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
 | `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
+| `/fantome` | morts | Rejoindre un vivant de son clan, le spawn ou sa tombe |
+| `/memorial` | tous | Les dernières morts et la plus longue vie |
+| `/memorial poser`, `/memorial retirer` | admin | Texte flottant à l'endroit où l'on est |
+| `/prime`, `/prime <joueur> <montant>` | tous | Primes en cours, en ajouter une |
+| `/dimensions` | tous | Nether et End : ouverts ou fermés |
+| `/dimensions bloquer <nether\|end> <durée>`, `/dimensions ouvrir <nether\|end>` | admin | Durée : `12h`, `3j`, `1j12h` |
+| `/lunedesang`, `/lunedesang fin` | admin | La déclencher (de nuit) ou l'arrêter |
+| `/largage`, `/largage lancer` | tous, admin | Lieu du largage, en lancer un |
+| `/spawners` | tous | Acheter un spawner d'animal ; clic sur un spawner posé pour l'améliorer |
+| `/vendre <prix> [quantité]`, `/vendre stop` | tous | Boutique dans le coffre visé, pour l'objet en main |
+| `/boutiques` | tous | Liste des boutiques de joueurs |
+| `/guerre`, `/guerre declarer <clan> <mise> <délai>` | tous, chefs | Guerres de clans |
+| `/tableau` | tous | Afficher ou cacher le tableau |
 | `/eco <give\|take\|set> <joueur> <montant>` | admin | Gère l'argent |
 | `/eco reload` | admin | Recharge `shop.yml` |
 
@@ -157,6 +170,26 @@ Enchantements (`/metier set` niveau 17, `/eco give`, `/xp add <pseudo> 200 level
 - [ ] Passage en netherite et réparation à l'enclume : l'enchantement reste
 - [ ] Un effet par métier au moins, sur Java et Bedrock
 
+Mort et fantômes, à deux joueurs :
+
+- [ ] Mourir : tombe avec la tête, le stuff dedans, message au clan avec les coordonnées
+- [ ] Un étranger ne peut pas l'ouvrir pendant 10 min ; le clan et le tueur, si
+- [ ] Mourir dans la lave, dans l'eau et sous terre : la tombe reste accessible
+- [ ] Fantôme : porte, vitre, trappe ; rien à casser, ouvrir, ramasser ni frapper ; les monstres l'ignorent
+- [ ] Son clan le voit, les autres non ; `/fantome` rejoint un membre
+- [ ] Ressusciter un fantôme connecté, puis un joueur déconnecté : survie normale, choix de race
+- [ ] Prime versée au tueur ; mémorial posé puis mis à jour
+
+Monde :
+
+- [ ] Nether bloqué : portail, `/rtp`, départ du Blaze ; puis ouverture annoncée
+- [ ] Lune de sang : barre rouge, monstres plus forts, butin doublé, lit refusé
+- [ ] Largage : annonce, coffre, disparition une fois vidé
+- [ ] Spawner : toucher de soie, repose, amélioration ; spawner à vache sur de l'herbe
+- [ ] Boutique de joueur : achat par un étranger, stock vide, vendeur hors ligne
+- [ ] Guerre : mises prélevées, points, gain dans la banque
+- [ ] Tableau sur Java et Bedrock, `/tableau`
+
 Textures (`textures/apercu.png`) :
 
 - [ ] Java : demande à la connexion, puis `/metier objet` et `/smp totem` avec les nouvelles textures
@@ -204,3 +237,6 @@ enregistrer dans git tous les fichiers produits. Le dépôt doit rester public :
 - [x] Métiers, quêtes et enchantements de métier
 - [x] Quêtes générales et objectif de clan
 - [x] Villageois améliorés
+- [x] Tombes, fantômes, mémorial, primes
+- [x] Dimensions fermées, Lune de sang, largage, spawners
+- [x] Boutiques de joueurs, guerres de clans, tableau
