@@ -89,16 +89,14 @@ public final class HardcoreModule {
         healthBonus = bonus;
     }
 
-    /** Vie maximum selon les résurrections et la race. Retourne la valeur en demi-coeurs. */
-    public int applyHealth(Player player) {
-        Soul soul = registry.get(player.getUniqueId(), player.getName());
-        int health = rules().maxHealth(soul.revivals(), healthBonus.applyAsInt(player.getUniqueId()));
+    /** Vie maximum selon la race. Mourir ne retire aucun coeur. */
+    public void applyHealth(Player player) {
+        int health = rules().maxHealth(healthBonus.applyAsInt(player.getUniqueId()));
         AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
         if (attribute != null && attribute.getBaseValue() != health) attribute.setBaseValue(health);
         if (attribute != null && !player.isDead() && player.getHealth() > attribute.getValue()) {
             player.setHealth(attribute.getValue());
         }
-        return health;
     }
 
     /** Appelé quand un joueur en ressuscite un autre avec un totem. */
@@ -138,7 +136,7 @@ public final class HardcoreModule {
         payer.getWorld().strikeLightningEffect(payer.getLocation());
     }
 
-    /** counted=false pour un /rez admin : ni coeur perdu, ni coût augmenté. */
+    /** counted=false pour un /rez admin : le coût suivant n'augmente pas. */
     public boolean revive(Soul soul, String by, boolean counted) {
         try {
             if (!registry.revive(soul.id(), by, counted)) return false;
@@ -162,8 +160,6 @@ public final class HardcoreModule {
     public HardcoreRules rules() {
         var config = plugin.getConfig();
         return new HardcoreRules(config.getInt("hardcore.vie-de-base", 20),
-                config.getInt("hardcore.perte-par-resurrection", 4),
-                config.getInt("hardcore.vie-minimum", 8),
                 config.getInt("hardcore.cout-maximum", 5));
     }
 

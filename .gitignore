@@ -4,3 +4,4 @@ backups/
 *.log
 *.tmp
 plugins-src/*/target/
+__pycache__/

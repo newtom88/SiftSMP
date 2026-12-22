@@ -1,5 +1,6 @@
 package fr.runehollow.smp.hardcore;
 
+import fr.runehollow.smp.look.Looks;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -21,6 +22,9 @@ import java.util.List;
  */
 public final class SoulTotem {
 
+    /** Nom de sa texture. */
+    public static final String TEXTURE = "totem_ame";
+
     private final JavaPlugin plugin;
     private final NamespacedKey key;
 
@@ -41,6 +45,7 @@ public final class SoulTotem {
                 line("Ramène un joueur d'entre les morts."),
                 line("Clic droit pour choisir une âme.")));
         meta.setEnchantmentGlintOverride(true);
+        Looks.apply(meta, TEXTURE);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         return item;

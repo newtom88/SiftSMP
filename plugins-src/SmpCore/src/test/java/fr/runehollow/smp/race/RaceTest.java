@@ -35,13 +35,10 @@ public class RaceTest {
         }
     }
 
-    @Test public void phantomHeartsAndRevivals() {
-        HardcoreRules rules = new HardcoreRules(20, 4, 8, 5);
-        int bonus = Race.PHANTOM.healthBonus();
-        assertEquals(14, rules.maxHealth(0, bonus));
-        assertEquals(10, rules.maxHealth(1, bonus));
-        assertEquals(8, rules.maxHealth(2, bonus));
-        assertEquals(20, rules.maxHealth(0, Race.HUMAIN.healthBonus()));
+    @Test public void heartsDependOnRaceOnly() {
+        HardcoreRules rules = new HardcoreRules(20, 5);
+        assertEquals(14, rules.maxHealth(Race.PHANTOM.healthBonus()));
+        assertEquals(20, rules.maxHealth(Race.HUMAIN.healthBonus()));
     }
 
     @Test public void waterNeverKills() {

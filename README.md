@@ -54,7 +54,7 @@ le serveur continue de tourner.
 | Commande | Qui | Effet |
 |---|---|---|
 | `/ames` | tous | Liste des morts, résurrection |
-| `/rez <pseudo>` | admin | Résurrection gratuite, sans coeur perdu |
+| `/rez <pseudo>` | admin | Résurrection gratuite |
 | `/smp totem [joueur] [nombre]` | admin | Donne des Totems d'âme |
 | `/smp reload` | admin | Recharge la config (sauf la recette) |
 | `/money [joueur]`, `/pay <joueur> <montant>`, `/baltop` | tous | Argent (`10k`, `2m` acceptés) |
@@ -92,7 +92,7 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 - [ ] Mourir : le stuff tombe, le joueur est éjecté, il ne peut plus revenir
 - [ ] Redémarrer le serveur : il est toujours refusé
 - [ ] Fabriquer le totem, clic droit, choisir le mort, confirmer
-- [ ] Revenir : spawn, 8 coeurs, protection de 30 s
+- [ ] Revenir : spawn, tous ses coeurs, protection de 30 s
 - [ ] Mourir encore : la résurrection coûte 2 totems
 - [ ] Quitter en plein combat : annonce à tous, sans mort
 - [ ] `/rez` ramène un mort
@@ -157,6 +157,13 @@ Enchantements (`/metier set` niveau 17, `/eco give`, `/xp add <pseudo> 200 level
 - [ ] Passage en netherite et réparation à l'enclume : l'enchantement reste
 - [ ] Un effet par métier au moins, sur Java et Bedrock
 
+Textures (`textures/apercu.png`) :
+
+- [ ] Java : demande à la connexion, puis `/metier objet` et `/smp totem` avec les nouvelles textures
+- [ ] Bedrock : pack téléchargé, mêmes objets, et leur usage (miner, pêcher, boire, clic droit)
+- [ ] Une pioche ordinaire garde son apparence
+- [ ] Un objet fabriqué avant la mise à jour change après reconnexion
+
 Toit du Nether et combat :
 
 - [ ] `./siftsmp.sh status` : toit du Nether ouvert et attribute swap actif
@@ -179,6 +186,11 @@ Quêtes :
 - [ ] Aucun avertissement `quetes.yml` au démarrage
 
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
+
+## Textures des objets
+
+Dessins dans `textures/dessin.py`. Après une modification : `python3 textures/fabrique.py` (il faut `pillow`), puis
+enregistrer dans git tous les fichiers produits. Le dépôt doit rester public : les joueurs Java y téléchargent le pack.
 
 ## Modules
 

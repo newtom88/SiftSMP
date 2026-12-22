@@ -1,0 +1,407 @@
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:iron_pickaxe": [
+      {
+        "type": "definition",
+        "model": "minecraft:iron_pickaxe",
+        "bedrock_identifier": "siftsmp:marteau_fer",
+        "display_name": "Marteau en fer",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "marteau_fer"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_marteau_fer",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:diamond_pickaxe": [
+      {
+        "type": "definition",
+        "model": "minecraft:diamond_pickaxe",
+        "bedrock_identifier": "siftsmp:marteau_diamant",
+        "display_name": "Marteau en diamant",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "marteau_diamant"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_marteau_diamant",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      },
+      {
+        "type": "definition",
+        "model": "minecraft:diamond_pickaxe",
+        "bedrock_identifier": "siftsmp:pioche_fournaise",
+        "display_name": "Pioche-fournaise",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "pioche_fournaise"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_pioche_fournaise",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:netherite_pickaxe": [
+      {
+        "type": "definition",
+        "model": "minecraft:netherite_pickaxe",
+        "bedrock_identifier": "siftsmp:marteau_diamant_netherite",
+        "display_name": "Marteau en diamant",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "marteau_diamant"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_marteau_diamant",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      },
+      {
+        "type": "definition",
+        "model": "minecraft:netherite_pickaxe",
+        "bedrock_identifier": "siftsmp:marteau_netherite",
+        "display_name": "Marteau en netherite",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "marteau_netherite"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_marteau_netherite",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      },
+      {
+        "type": "definition",
+        "model": "minecraft:netherite_pickaxe",
+        "bedrock_identifier": "siftsmp:pioche_fournaise_netherite",
+        "display_name": "Pioche-fournaise",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "pioche_fournaise"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_pioche_fournaise",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:iron_hoe": [
+      {
+        "type": "definition",
+        "model": "minecraft:iron_hoe",
+        "bedrock_identifier": "siftsmp:grande_houe",
+        "display_name": "Grande houe",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "grande_houe"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_grande_houe",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:iron_axe": [
+      {
+        "type": "definition",
+        "model": "minecraft:iron_axe",
+        "bedrock_identifier": "siftsmp:hache_abattage",
+        "display_name": "Hache d'abattage",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "hache_abattage"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_hache_abattage",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:diamond_axe": [
+      {
+        "type": "definition",
+        "model": "minecraft:diamond_axe",
+        "bedrock_identifier": "siftsmp:hache_geant",
+        "display_name": "Hache du géant",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "hache_geant"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_hache_geant",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:netherite_axe": [
+      {
+        "type": "definition",
+        "model": "minecraft:netherite_axe",
+        "bedrock_identifier": "siftsmp:hache_geant_netherite",
+        "display_name": "Hache du géant",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "hache_geant"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_hache_geant",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:fishing_rod": [
+      {
+        "type": "definition",
+        "model": "minecraft:fishing_rod",
+        "bedrock_identifier": "siftsmp:canne_marin",
+        "display_name": "Canne du marin",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "canne_marin"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_canne_marin",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      },
+      {
+        "type": "definition",
+        "model": "minecraft:fishing_rod",
+        "bedrock_identifier": "siftsmp:canne_abysses",
+        "display_name": "Canne des abysses",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "canne_abysses"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_canne_abysses",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:brick": [
+      {
+        "type": "definition",
+        "model": "minecraft:brick",
+        "bedrock_identifier": "siftsmp:kit_reparation",
+        "display_name": "Kit de réparation",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "kit_reparation"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_kit_reparation",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:nether_brick": [
+      {
+        "type": "definition",
+        "model": "minecraft:nether_brick",
+        "bedrock_identifier": "siftsmp:kit_maitre",
+        "display_name": "Kit de maître",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "kit_maitre"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_kit_maitre",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:diamond_hoe": [
+      {
+        "type": "definition",
+        "model": "minecraft:diamond_hoe",
+        "bedrock_identifier": "siftsmp:faux_royale",
+        "display_name": "Faux royale",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "faux_royale"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_faux_royale",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:netherite_hoe": [
+      {
+        "type": "definition",
+        "model": "minecraft:netherite_hoe",
+        "bedrock_identifier": "siftsmp:faux_royale_netherite",
+        "display_name": "Faux royale",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "faux_royale"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_faux_royale",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:iron_sword": [
+      {
+        "type": "definition",
+        "model": "minecraft:iron_sword",
+        "bedrock_identifier": "siftsmp:lame_chasseur",
+        "display_name": "Lame du chasseur",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "lame_chasseur"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_lame_chasseur",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:diamond_sword": [
+      {
+        "type": "definition",
+        "model": "minecraft:diamond_sword",
+        "bedrock_identifier": "siftsmp:lame_traqueur",
+        "display_name": "Lame du traqueur",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "lame_traqueur"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_lame_traqueur",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:netherite_sword": [
+      {
+        "type": "definition",
+        "model": "minecraft:netherite_sword",
+        "bedrock_identifier": "siftsmp:lame_traqueur_netherite",
+        "display_name": "Lame du traqueur",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "lame_traqueur"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_lame_traqueur",
+          "display_handheld": true,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:potion": [
+      {
+        "type": "definition",
+        "model": "minecraft:potion",
+        "bedrock_identifier": "siftsmp:elixir_vie",
+        "display_name": "Élixir de vie",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "elixir_vie"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_elixir_vie",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      },
+      {
+        "type": "definition",
+        "model": "minecraft:potion",
+        "bedrock_identifier": "siftsmp:elixir_mineur",
+        "display_name": "Élixir du mineur",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "elixir_mineur"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_elixir_mineur",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      },
+      {
+        "type": "definition",
+        "model": "minecraft:potion",
+        "bedrock_identifier": "siftsmp:elixir_ombre",
+        "display_name": "Élixir d'ombre",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "elixir_ombre"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_elixir_ombre",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:ominous_trial_key": [
+      {
+        "type": "definition",
+        "model": "minecraft:ominous_trial_key",
+        "bedrock_identifier": "siftsmp:totem_ame",
+        "display_name": "Totem d'âme",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "totem_ame"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_totem_ame",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      }
+    ]
+  }
+}

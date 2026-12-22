@@ -271,6 +271,11 @@ public final class JobModule implements Listener {
         return attempts;
     }
 
+    /** L'objet maison correspondant, ou null. */
+    public CustomItem identify(ItemStack item) {
+        return workshop.identify(item);
+    }
+
     Workshop workshop() {
         return workshop;
     }

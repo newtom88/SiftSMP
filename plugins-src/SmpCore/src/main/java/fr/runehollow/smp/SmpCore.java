@@ -5,6 +5,7 @@ import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.job.JobModule;
+import fr.runehollow.smp.look.LookModule;
 import fr.runehollow.smp.quest.QuestModule;
 import fr.runehollow.smp.race.RaceModule;
 import fr.runehollow.smp.teleport.TeleportModule;
@@ -52,6 +53,7 @@ public final class SmpCore extends JavaPlugin {
             jobs.start();
             quests = new QuestModule(hardcore, economy, teleport, clans, claims, jobs);
             quests.start();
+            new LookModule(hardcore, jobs).start();
             new VillagerModule(hardcore, economy, clans).start();
             getLogger().info("SmpCore prêt : tous les modules sont actifs.");
         } catch (Exception e) {

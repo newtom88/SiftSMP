@@ -1,5 +1,6 @@
 package fr.runehollow.smp.job;
 
+import fr.runehollow.smp.look.Looks;
 import fr.runehollow.smp.util.Menu;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
@@ -44,6 +45,7 @@ public final class Workshop {
         meta.itemName(Menu.line(item.label(), NamedTextColor.AQUA));
         meta.customName(Menu.line(item.label(), NamedTextColor.AQUA));
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, item.name());
+        Looks.apply(meta, item.key());
         if (meta instanceof PotionMeta potion) brew(item, potion);
         stack.setItemMeta(meta);
         return stack;

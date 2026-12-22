@@ -88,7 +88,7 @@ public final class HardcoreListener implements Listener {
         // Mort en se déconnectant : il revient sur l'écran de mort.
         if (soul.state() == Soul.State.RETURNING && player.isDead()) player.spigot().respawn();
 
-        int health = module.applyHealth(player);
+        module.applyHealth(player);
         AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
         if (soul.state() != Soul.State.RETURNING) return;
 
@@ -100,7 +100,7 @@ public final class HardcoreListener implements Listener {
         if (seconds > 0) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, seconds * 20, 4));
         }
-        player.sendMessage(module.messages().get("retour", "coeurs", HardcoreRules.hearts(health)));
+        player.sendMessage(module.messages().get("retour-vie"));
         try {
             module.registry().settle(player.getUniqueId());
         } catch (Exception e) {
