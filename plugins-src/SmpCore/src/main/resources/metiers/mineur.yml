@@ -1,3 +1,4 @@
+version: 2
 # Métier Mineur. Après une modification : /metier reload
 # actions : XP fixe par action, gagnée à partir du niveau indiqué.
 # niveaux : récompenses, et objets dont la fabrication se débloque.
@@ -28,21 +29,6 @@ actions:
     AMETHYST_CLUSTER: { xp: 10, niveau: 5 }
     OBSIDIAN: { xp: 12, niveau: 7 }
     ANCIENT_DEBRIS: { xp: 200, niveau: 12 }
-  cuisson:
-    IRON_INGOT: { xp: 4, niveau: 1 }
-    COPPER_INGOT: { xp: 2, niveau: 1 }
-    GOLD_INGOT: { xp: 5, niveau: 4 }
-    NETHERITE_SCRAP: { xp: 60, niveau: 12 }
-  fabrication:
-    NETHERITE_SWORD: { xp: 300, niveau: 16 }
-    NETHERITE_PICKAXE: { xp: 300, niveau: 16 }
-    NETHERITE_AXE: { xp: 300, niveau: 16 }
-    NETHERITE_SHOVEL: { xp: 300, niveau: 16 }
-    NETHERITE_HOE: { xp: 300, niveau: 16 }
-    NETHERITE_HELMET: { xp: 300, niveau: 16 }
-    NETHERITE_CHESTPLATE: { xp: 300, niveau: 16 }
-    NETHERITE_LEGGINGS: { xp: 300, niveau: 16 }
-    NETHERITE_BOOTS: { xp: 300, niveau: 16 }
 niveaux:
   2:
     argent: 200
@@ -52,10 +38,10 @@ niveaux:
     objets: { IRON_INGOT: 16 }
   4:
     argent: 500
-    objets: { COAL_BLOCK: 8 }
     debloque: [marteau_fer]
   5:
     argent: 750
+    objets: { COAL_BLOCK: 8 }
     debloque: [TNT]
   6:
     argent: 1000
@@ -68,7 +54,7 @@ niveaux:
     objets: { REDSTONE_BLOCK: 16 }
   9:
     argent: 1750
-    objets: { DIAMOND: 4 }
+    debloque: [elixir_mineur]
   10:
     argent: 2500
     debloque: [marteau_diamant]
@@ -80,7 +66,6 @@ niveaux:
     objets: { OBSIDIAN: 32 }
   13:
     argent: 3500
-    objets: { EXPERIENCE_BOTTLE: 32 }
     debloque: [pioche_fournaise]
   14:
     argent: 4000
@@ -90,7 +75,7 @@ niveaux:
     objets: { DIAMOND: 16 }
   16:
     argent: 5500
-    debloque: [NETHERITE_SWORD, NETHERITE_PICKAXE, NETHERITE_AXE, NETHERITE_SHOVEL, NETHERITE_HOE, NETHERITE_HELMET, NETHERITE_CHESTPLATE, NETHERITE_LEGGINGS, NETHERITE_BOOTS]
+    objets: { EXPERIENCE_BOTTLE: 32 }
   17:
     argent: 6000
     objets: { NETHERITE_SCRAP: 4 }
@@ -107,7 +92,6 @@ quetes:
   charbon: { nom: "Miner du charbon", action: blocs, cibles: [COAL_ORE, DEEPSLATE_COAL_ORE], nombre: 48, niveau: 1 }
   fer: { nom: "Miner du fer", action: blocs, cibles: [IRON_ORE, DEEPSLATE_IRON_ORE], nombre: 32, niveau: 1 }
   cuivre: { nom: "Miner du cuivre", action: blocs, cibles: [COPPER_ORE, DEEPSLATE_COPPER_ORE], nombre: 40, niveau: 1 }
-  fonte: { nom: "Fondre du fer", action: cuisson, cibles: [IRON_INGOT], nombre: 48, niveau: 1 }
   redstone: { nom: "Miner de la redstone", action: blocs, cibles: [REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE], nombre: 32, niveau: 3 }
   or: { nom: "Miner de l'or", action: blocs, cibles: [GOLD_ORE, DEEPSLATE_GOLD_ORE], nombre: 20, niveau: 4 }
   quartz: { nom: "Miner du quartz", action: blocs, cibles: [NETHER_QUARTZ_ORE], nombre: 48, niveau: 4 }

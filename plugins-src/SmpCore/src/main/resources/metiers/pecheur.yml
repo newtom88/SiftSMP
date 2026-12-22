@@ -1,0 +1,94 @@
+version: 2
+# Métier Pecheur. Après une modification : /metier reload
+# actions : XP fixe par action, gagnée à partir du niveau indiqué.
+# niveaux : récompenses, et objets dont la fabrication se débloque.
+# quetes : 3 sont tirées chaque jour, tous métiers confondus.
+actions:
+  peche:
+    COD: { xp: 30, niveau: 1 }
+    SALMON: { xp: 35, niveau: 1 }
+    PUFFERFISH: { xp: 50, niveau: 1 }
+    TROPICAL_FISH: { xp: 80, niveau: 1 }
+    LILY_PAD: { xp: 8, niveau: 1 }
+    BONE: { xp: 8, niveau: 1 }
+    STRING: { xp: 8, niveau: 1 }
+    LEATHER: { xp: 8, niveau: 1 }
+    STICK: { xp: 5, niveau: 1 }
+    ROTTEN_FLESH: { xp: 5, niveau: 1 }
+    BOWL: { xp: 5, niveau: 1 }
+    INK_SAC: { xp: 10, niveau: 1 }
+    LEATHER_BOOTS: { xp: 8, niveau: 1 }
+    TRIPWIRE_HOOK: { xp: 8, niveau: 1 }
+    BOW: { xp: 90, niveau: 3 }
+    FISHING_ROD: { xp: 90, niveau: 3 }
+    SADDLE: { xp: 100, niveau: 4 }
+    NAME_TAG: { xp: 150, niveau: 5 }
+    NAUTILUS_SHELL: { xp: 150, niveau: 5 }
+    ENCHANTED_BOOK: { xp: 200, niveau: 6 }
+  cuisson:
+    COOKED_COD: { xp: 4, niveau: 1 }
+    COOKED_SALMON: { xp: 5, niveau: 1 }
+niveaux:
+  2:
+    argent: 200
+    objets: { STRING: 16 }
+  3:
+    argent: 350
+    objets: { COOKED_SALMON: 32 }
+  4:
+    argent: 500
+    debloque: [canne_marin]
+  5:
+    argent: 750
+    objets: { PRISMARINE: 32 }
+  6:
+    argent: 1000
+    objets: { INK_SAC: 32 }
+  7:
+    argent: 1250
+    objets: { NAME_TAG: 2 }
+  8:
+    argent: 1500
+    objets: { EXPERIENCE_BOTTLE: 16 }
+  9:
+    argent: 1750
+    objets: { SEA_LANTERN: 16 }
+  10:
+    argent: 2500
+    objets: { NAUTILUS_SHELL: 4 }
+  11:
+    argent: 2750
+    objets: { DIAMOND: 8 }
+  12:
+    argent: 3000
+    debloque: [canne_abysses]
+  13:
+    argent: 3500
+    objets: { EXPERIENCE_BOTTLE: 32 }
+  14:
+    argent: 4000
+    objets: { SPONGE: 4 }
+  15:
+    argent: 5000
+    objets: { NAUTILUS_SHELL: 8 }
+  16:
+    argent: 5500
+    objets: { DIAMOND: 16 }
+  17:
+    argent: 6000
+    objets: { HEART_OF_THE_SEA: 1 }
+  18:
+    argent: 7000
+    objets: { EXPERIENCE_BOTTLE: 64 }
+  19:
+    argent: 8000
+    objets: { DIAMOND_BLOCK: 4 }
+  20:
+    argent: 25000
+    objets: { TRIDENT: 1, HEART_OF_THE_SEA: 1 }
+quetes:
+  poissons: { nom: "Pêcher morues ou saumons", action: peche, cibles: [COD, SALMON], nombre: 12, niveau: 1 }
+  morues: { nom: "Pêcher des morues", action: peche, cibles: [COD], nombre: 9, niveau: 1 }
+  fumoir: { nom: "Cuire du poisson", action: cuisson, cibles: [COOKED_COD, COOKED_SALMON], nombre: 16, niveau: 1 }
+  globes: { nom: "Pêcher des poissons-globes", action: peche, cibles: [PUFFERFISH], nombre: 2, niveau: 1 }
+  tresor: { nom: "Pêcher un trésor", action: peche, cibles: [BOW, FISHING_ROD, SADDLE, NAME_TAG, NAUTILUS_SHELL, ENCHANTED_BOOK], nombre: 2, niveau: 6 }

@@ -2,11 +2,13 @@ package fr.runehollow.smp.job;
 
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.FishHook;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -19,9 +21,13 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
+import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.RayTraceResult;
 
 import java.util.ArrayDeque;
@@ -35,7 +41,6 @@ import java.util.UUID;
 /** Effets des objets maison, et verrous de fabrication. */
 public final class ToolListener implements Listener {
 
-    private static final int MAX_LOGS = 96;
     private static final Map<Material, Material> SEEDS = Map.of(Material.WHEAT, Material.WHEAT_SEEDS,
             Material.CARROTS, Material.CARROT, Material.POTATOES, Material.POTATO,
             Material.BEETROOTS, Material.BEETROOT_SEEDS, Material.NETHER_WART, Material.NETHER_WART);
@@ -118,7 +123,7 @@ public final class ToolListener implements Listener {
         List<Block> area = new ArrayList<>();
         if (tool.hammerRadius() > 0 && Tag.MINEABLE_PICKAXE.isTagged(block.getType())) area = slab(player, block);
         else if (crop) area = field(block, tool.harvestRadius());
-        else if (tool == CustomItem.HACHE_ABATTAGE && Tag.LOGS.isTagged(block.getType())) area = tree(block);
+        else if (tool.maxLogs() > 0 && Tag.LOGS.isTagged(block.getType())) area = tree(block, tool.maxLogs());
         if (area.isEmpty() || locked(player, tool.name())) return;
 
         busy.add(player.getUniqueId());
@@ -181,13 +186,13 @@ public final class ToolListener implements Listener {
     }
 
     /** Bûches naturelles reliées. Celles posées par un joueur sont épargnées : une maison n'est pas un arbre. */
-    private List<Block> tree(Block start) {
+    private List<Block> tree(Block start, int max) {
         if (placed.isPlaced(start)) return List.of();
         Material type = start.getType();
         List<Block> logs = new ArrayList<>();
         Set<Block> seen = new HashSet<>(Set.of(start));
         ArrayDeque<Block> queue = new ArrayDeque<>(List.of(start));
-        while (!queue.isEmpty() && logs.size() < MAX_LOGS) {
+        while (!queue.isEmpty() && logs.size() < max) {
             Block at = queue.poll();
             for (int y = 0; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
                 Block next = at.getRelative(x, y, z);
@@ -197,6 +202,50 @@ public final class ToolListener implements Listener {
             }
         }
         return logs;
+    }
+
+    // ─── Pêche et réparation ────────────────────────────────────────────
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCast(PlayerFishEvent event) {
+        if (event.getState() != PlayerFishEvent.State.FISHING) return;
+        // Sur Bedrock comme sur Java, la canne est en main principale.
+        CustomItem rod = module.workshop().identify(event.getPlayer().getInventory().getItemInMainHand());
+        if (rod == null || rod.fishingSpeed() == 0 || locked(event.getPlayer(), rod.name())) return;
+        FishHook hook = event.getHook();
+        double keep = 1 - rod.fishingSpeed();
+        // Le minimum d'abord : il doit toujours rester sous le maximum.
+        hook.setMinWaitTime((int) (hook.getMinWaitTime() * keep));
+        hook.setMaxWaitTime((int) (hook.getMaxWaitTime() * keep));
+    }
+
+    // Pas de ignoreCancelled : un clic dans le vide arrive toujours "annulé".
+    @EventHandler
+    public void onRepair(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || !event.getAction().isRightClick()) return;
+        Player player = event.getPlayer();
+        CustomItem kit = module.workshop().identify(event.getItem());
+        if (kit == null || kit.repair() == 0) return;
+        event.setCancelled(true);
+        if (locked(player, kit.name())) return;
+        boolean repaired = false;
+        ItemStack[] armor = player.getInventory().getArmorContents();
+        for (ItemStack piece : armor) {
+            if (piece == null || !(piece.getItemMeta() instanceof Damageable meta) || meta.getDamage() == 0) continue;
+            int max = meta.hasMaxDamage() ? meta.getMaxDamage() : piece.getType().getMaxDurability();
+            meta.setDamage(Math.max(0, meta.getDamage() - (int) Math.ceil(max * kit.repair())));
+            piece.setItemMeta(meta);
+            repaired = true;
+        }
+        if (!repaired) {
+            player.sendActionBar(module.messages().get("metier-kit-inutile"));
+            return;
+        }
+        player.getInventory().setArmorContents(armor);
+        ItemStack held = player.getInventory().getItemInMainHand();
+        held.setAmount(held.getAmount() - 1);
+        player.getInventory().setItemInMainHand(held);
+        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.6f, 1.2f);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

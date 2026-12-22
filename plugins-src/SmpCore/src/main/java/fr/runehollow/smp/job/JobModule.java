@@ -27,6 +27,8 @@ public final class JobModule implements Listener {
 
     private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
     private static final int QUESTS = 3;
+    /** À augmenter quand un nouveau metiers/*.yml doit remplacer celui du serveur. */
+    private static final int FILE_VERSION = 2;
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
@@ -75,6 +77,16 @@ public final class JobModule implements Listener {
             String path = "metiers/" + job.key() + ".yml";
             File file = new File(plugin().getDataFolder(), path);
             if (!file.exists()) plugin().saveResource(path, false);
+            YamlConfiguration current = YamlConfiguration.loadConfiguration(file);
+            if (current.getInt("version", 1) >= FILE_VERSION) return current;
+            // Fichier d'un ancien système : mis de côté, jamais effacé.
+            File old = new File(file.getPath() + ".ancien");
+            if ((old.exists() && !old.delete()) || !file.renameTo(old)) {
+                plugin().getLogger().warning(path + " est trop ancien et n'a pas pu être remplacé.");
+                return current;
+            }
+            plugin().getLogger().info(path + " remplacé par la nouvelle version (ancien : " + old.getName() + ").");
+            plugin().saveResource(path, false);
             return YamlConfiguration.loadConfiguration(file);
         }, plugin().getLogger()::warning);
     }

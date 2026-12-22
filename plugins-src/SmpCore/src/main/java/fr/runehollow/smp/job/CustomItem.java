@@ -17,8 +17,18 @@ public enum CustomItem {
             List.of("DMD", " F ", " S "), Map.of('D', "DIAMOND", 'M', "MAGMA_BLOCK", 'F', "BLAST_FURNACE", 'S', "STICK")),
     GRANDE_HOUE("Grande houe", "IRON_HOE", "Récolte en 3 x 3 et replante.",
             List.of("IB", " S", " S"), Map.of('I', "IRON_INGOT", 'B', "IRON_BLOCK", 'S', "STICK")),
-    HACHE_ABATTAGE("Hache d'abattage", "DIAMOND_AXE", "Coupe l'arbre entier. Accroupi : une seule bûche.",
-            List.of("DB", "DS", " S"), Map.of('D', "DIAMOND", 'B', "IRON_BLOCK", 'S', "STICK")),
+    HACHE_ABATTAGE("Hache d'abattage", "IRON_AXE", "Coupe l'arbre entier. Accroupi : une seule bûche.",
+            List.of("IB", "IS", " S"), Map.of('I', "IRON_INGOT", 'B', "IRON_BLOCK", 'S', "STICK")),
+    HACHE_GEANT("Hache du géant", "DIAMOND_AXE", "Coupe même les arbres géants. Accroupi : une seule bûche.",
+            List.of("DB", "DS", " S"), Map.of('D', "DIAMOND", 'B', "DIAMOND_BLOCK", 'S', "BLAZE_ROD")),
+    CANNE_MARIN("Canne du marin", "FISHING_ROD", "Ça mord 30 % plus vite.",
+            List.of("  I", " IF", "I F"), Map.of('I', "IRON_INGOT", 'F', "STRING")),
+    CANNE_ABYSSES("Canne des abysses", "FISHING_ROD", "Ça mord 55 % plus vite.",
+            List.of("  D", " NF", "D F"), Map.of('D', "DIAMOND", 'N', "NAUTILUS_SHELL", 'F', "STRING")),
+    KIT_REPARATION("Kit de réparation", "BRICK", "Clic droit : répare de 25 % l'armure portée.",
+            List.of("ILI", "LIL", "ILI"), Map.of('I', "IRON_INGOT", 'L', "LEATHER")),
+    KIT_MAITRE("Kit de maître", "NETHER_BRICK", "Clic droit : répare toute l'armure portée.",
+            List.of("DLD", "LBL", "DLD"), Map.of('D', "DIAMOND", 'L', "LEATHER", 'B', "IRON_BLOCK")),
     FAUX_ROYALE("Faux royale", "DIAMOND_HOE", "Récolte en 5 x 5 et replante.",
             List.of("DB", " S", " S"), Map.of('D', "DIAMOND", 'B', "DIAMOND_BLOCK", 'S', "BLAZE_ROD")),
     LAME_CHASSEUR("Lame du chasseur", "IRON_SWORD", "+25 % de dégâts aux monstres.",
@@ -70,10 +80,6 @@ public enum CustomItem {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    public boolean elixir() {
-        return base.equals("POTION");
-    }
-
     /** Rayon de la zone autour du bloc cassé, 0 si l'objet n'agit que sur un bloc. */
     public int hammerRadius() {
         return name().startsWith("MARTEAU") ? 1 : 0;
@@ -81,6 +87,21 @@ public enum CustomItem {
 
     public int harvestRadius() {
         return this == GRANDE_HOUE ? 1 : this == FAUX_ROYALE ? 2 : 0;
+    }
+
+    /** Nombre maximum de bûches coupées d'un coup, 0 si ce n'est pas une hache spéciale. */
+    public int maxLogs() {
+        return this == HACHE_ABATTAGE ? 48 : this == HACHE_GEANT ? 256 : 0;
+    }
+
+    /** Réduction de l'attente à la pêche, entre 0 et 1. */
+    public double fishingSpeed() {
+        return this == CANNE_MARIN ? 0.30 : this == CANNE_ABYSSES ? 0.55 : 0;
+    }
+
+    /** Part de la durabilité rendue à l'armure portée, entre 0 et 1. */
+    public double repair() {
+        return this == KIT_REPARATION ? 0.25 : this == KIT_MAITRE ? 1 : 0;
     }
 
     public double monsterBonus() {

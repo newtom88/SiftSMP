@@ -18,7 +18,7 @@ import java.util.function.Function;
 public final class JobConfig {
 
     /** Types d'actions, en minuscules dans les fichiers. */
-    public enum Source { BLOCS, MONSTRES, ELEVAGE, PECHE, FABRICATION, CUISSON, POTIONS, ENCHANTEMENT }
+    public enum Source { BLOCS, MONSTRES, ELEVAGE, PECHE, FABRICATION, CUISSON, ENCHANTEMENT }
 
     /** XP d'une action, fixe, gagnée seulement à partir du niveau indiqué. */
     public record Action(int xp, int level) {

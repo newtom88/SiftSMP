@@ -1,0 +1,87 @@
+version: 2
+# Métier Bucheron. Après une modification : /metier reload
+# actions : XP fixe par action, gagnée à partir du niveau indiqué.
+# niveaux : récompenses, et objets dont la fabrication se débloque.
+# quetes : 3 sont tirées chaque jour, tous métiers confondus.
+actions:
+  blocs:
+    OAK_LOG: { xp: 8, niveau: 1 }
+    BIRCH_LOG: { xp: 8, niveau: 1 }
+    SPRUCE_LOG: { xp: 8, niveau: 1 }
+    JUNGLE_LOG: { xp: 9, niveau: 2 }
+    ACACIA_LOG: { xp: 9, niveau: 2 }
+    DARK_OAK_LOG: { xp: 9, niveau: 2 }
+    MANGROVE_LOG: { xp: 11, niveau: 4 }
+    CHERRY_LOG: { xp: 11, niveau: 4 }
+    PALE_OAK_LOG: { xp: 11, niveau: 4 }
+    CRIMSON_STEM: { xp: 14, niveau: 6 }
+    WARPED_STEM: { xp: 14, niveau: 6 }
+    BAMBOO: { xp: 1, niveau: 3 }
+niveaux:
+  2:
+    argent: 200
+    objets: { BONE_MEAL: 32 }
+  3:
+    argent: 350
+    objets: { APPLE: 16 }
+  4:
+    argent: 500
+    debloque: [hache_abattage]
+  5:
+    argent: 750
+    objets: { IRON_INGOT: 16 }
+  6:
+    argent: 1000
+    objets: { CHERRY_SAPLING: 16 }
+  7:
+    argent: 1250
+    objets: { BONE_BLOCK: 16 }
+  8:
+    argent: 1500
+    objets: { GOLDEN_APPLE: 2 }
+  9:
+    argent: 1750
+    objets: { IRON_BLOCK: 4 }
+  10:
+    argent: 2500
+    objets: { DIAMOND: 6 }
+  11:
+    argent: 2750
+    objets: { EXPERIENCE_BOTTLE: 16 }
+  12:
+    argent: 3000
+    debloque: [hache_geant]
+  13:
+    argent: 3500
+    objets: { GOLDEN_APPLE: 4 }
+  14:
+    argent: 4000
+    objets: { DIAMOND: 8 }
+  15:
+    argent: 5000
+    objets: { EXPERIENCE_BOTTLE: 32 }
+  16:
+    argent: 5500
+    objets: { GOLDEN_APPLE: 8 }
+  17:
+    argent: 6000
+    objets: { DIAMOND_BLOCK: 2 }
+  18:
+    argent: 7000
+    objets: { EXPERIENCE_BOTTLE: 64 }
+  19:
+    argent: 8000
+    objets: { DIAMOND_BLOCK: 4 }
+  20:
+    argent: 25000
+    objets: { ENCHANTED_GOLDEN_APPLE: 2 }
+quetes:
+  chene: { nom: "Couper du chêne", action: blocs, cibles: [OAK_LOG], nombre: 64, niveau: 1 }
+  bouleau: { nom: "Couper du bouleau", action: blocs, cibles: [BIRCH_LOG], nombre: 48, niveau: 1 }
+  sapin: { nom: "Couper du sapin", action: blocs, cibles: [SPRUCE_LOG], nombre: 64, niveau: 1 }
+  jungle: { nom: "Couper de l'acajou", action: blocs, cibles: [JUNGLE_LOG], nombre: 64, niveau: 2 }
+  acacia: { nom: "Couper de l'acacia", action: blocs, cibles: [ACACIA_LOG], nombre: 48, niveau: 2 }
+  noir: { nom: "Couper du chêne noir", action: blocs, cibles: [DARK_OAK_LOG], nombre: 64, niveau: 2 }
+  bambou: { nom: "Couper du bambou", action: blocs, cibles: [BAMBOO], nombre: 128, niveau: 3 }
+  cerisier: { nom: "Couper du cerisier", action: blocs, cibles: [CHERRY_LOG], nombre: 48, niveau: 4 }
+  nether: { nom: "Couper des tiges du Nether", action: blocs, cibles: [CRIMSON_STEM, WARPED_STEM], nombre: 48, niveau: 6 }

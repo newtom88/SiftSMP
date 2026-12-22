@@ -1,3 +1,4 @@
+version: 2
 # Métier Chasseur. Après une modification : /metier reload
 # actions : XP fixe par action, gagnée à partir du niveau indiqué.
 # niveaux : récompenses, et objets dont la fabrication se débloque.
@@ -42,8 +43,6 @@ actions:
     COOKED_CHICKEN: { xp: 2, niveau: 1 }
     COOKED_MUTTON: { xp: 2, niveau: 1 }
     COOKED_RABBIT: { xp: 3, niveau: 1 }
-    COOKED_COD: { xp: 2, niveau: 1 }
-    COOKED_SALMON: { xp: 2, niveau: 1 }
 niveaux:
   2:
     argent: 200
@@ -83,17 +82,19 @@ niveaux:
     objets: { EXPERIENCE_BOTTLE: 32 }
   14:
     argent: 4000
-    objets: { GOLDEN_APPLE: 6 }
+    debloque: [END_CRYSTAL]
   15:
     argent: 5000
-    objets: { ENDER_PEARL: 16 }
+    debloque: [elixir_ombre]
   16:
     argent: 5500
+    objets: { ENDER_PEARL: 16 }
   17:
     argent: 6000
     objets: { WITHER_SKELETON_SKULL: 1 }
   18:
     argent: 7000
+    objets: { GOLDEN_APPLE: 8 }
   19:
     argent: 8000
     objets: { DIAMOND_BLOCK: 4 }

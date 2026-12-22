@@ -136,10 +136,11 @@ Claims, avec un joueur hors du clan (un admin n'est pas exempté sans `/claim ad
 
 Métiers :
 
-- [ ] Miner, récolter, tuer, préparer une potion : l'XP monte dans le bon métier
+- [ ] Miner, couper, récolter, tuer, pêcher, forger : l'XP monte dans le bon métier
 - [ ] Bloc posé puis recassé, monstre de spawner, culture pas mûre : rien
 - [ ] Marteau verrouillé, puis fabriqué et utilisable au niveau 4 (`/metier set`)
 - [ ] Marteau, grande houe et hache s'arrêtent à la frontière d'un claim
+- [ ] Cannes plus rapides, kit de réparation sur une armure usée
 - [ ] Passer un niveau : argent et objets reçus, le surplus dans `/hdv`
 - [ ] Finir les 3 quêtes : +1 % d'assiduité
 - [ ] Aucun avertissement `metiers/...yml` au démarrage

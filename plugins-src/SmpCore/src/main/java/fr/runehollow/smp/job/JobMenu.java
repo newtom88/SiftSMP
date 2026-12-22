@@ -24,10 +24,14 @@ public final class JobMenu {
     public void open(Player player) {
         Menu menu = new Menu(27, "Métiers");
         int slot = 10;
-        for (Job job : Job.values()) menu.set(slot++, icon(player, job, "Clique pour les niveaux"), p -> levels(p, job));
+        for (Job job : Job.values()) {
+            menu.set(slot, icon(player, job, "Clique pour les niveaux"), p -> levels(p, job));
+            // Trois métiers de chaque côté.
+            slot += slot == 12 ? 2 : 1;
+        }
         DailyQuests day = module.today(player);
         long done = day.entries().stream().filter(DailyQuests.Entry::done).count();
-        menu.set(16, Menu.icon(Material.WRITABLE_BOOK, "Quêtes du jour", done + " sur " + day.entries().size() + " faites",
+        menu.set(22, Menu.icon(Material.WRITABLE_BOOK, "Quêtes du jour", done + " sur " + day.entries().size() + " faites",
                 "Bonus d'XP total : +" + module.bonus(player) + " %"), this::quests);
         menu.open(player);
     }
@@ -127,7 +131,6 @@ public final class JobMenu {
             case PECHE -> "Pêcher";
             case FABRICATION -> "Fabriquer";
             case CUISSON -> "Cuire ou fondre";
-            case POTIONS -> "Préparer à l'alambic";
             case ENCHANTEMENT -> "Par niveau dépensé en enchantant";
         };
         ItemStack item = Menu.icon(material(icon), custom == null ? null : custom.label(), how, "+" + action.xp() + " XP",

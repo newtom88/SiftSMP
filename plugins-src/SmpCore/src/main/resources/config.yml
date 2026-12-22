@@ -275,3 +275,4 @@ messages:
   metier-top-titre: "<gold><bold>Meilleurs : <metier></bold></gold>"
   metier-top: "<gray><rang>. <white><joueur></white> - niveau <niveau></gray>"
   metier-defini: "<green><white><joueur></white> : <metier> niveau <niveau>.</green>"
+  metier-kit-inutile: "<gray>Ton armure n'a pas besoin de réparation.</gray>"

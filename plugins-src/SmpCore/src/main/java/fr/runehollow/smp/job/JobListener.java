@@ -3,10 +3,8 @@ package fr.runehollow.smp.job;
 import fr.runehollow.smp.job.JobConfig.Source;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.BrewingStand;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
@@ -21,23 +19,18 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.inventory.BrewEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
 import org.bukkit.event.inventory.InventoryAction;
-import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
-import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 /** Traduit les actions du jeu en XP de métier. */
 public final class JobListener implements Listener {
@@ -48,12 +41,10 @@ public final class JobListener implements Listener {
 
     private final JobModule module;
     private final PlacedBlocks placed;
-    private final NamespacedKey brewer;
 
     public JobListener(JobModule module, PlacedBlocks placed) {
         this.module = module;
         this.placed = placed;
-        this.brewer = new NamespacedKey(module.plugin(), "alchimiste");
     }
 
     private static boolean idle(Player player) {
@@ -180,25 +171,6 @@ public final class JobListener implements Listener {
     public void onEnchant(EnchantItemEvent event) {
         if (!idle(event.getEnchanter())) {
             module.earn(event.getEnchanter(), Source.ENCHANTEMENT, "NIVEAU", event.getExpLevelCost());
-        }
-    }
-
-    /** L'alambic retient le dernier joueur qui s'en est servi : la fin de préparation n'a pas d'auteur. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBrewerClick(InventoryClickEvent event) {
-        if (!(event.getInventory() instanceof BrewerInventory brewing) || !(event.getWhoClicked() instanceof Player player)) return;
-        if (idle(player) || !(brewing.getHolder(false) instanceof BrewingStand stand)) return;
-        stand.getPersistentDataContainer().set(brewer, PersistentDataType.STRING, player.getUniqueId().toString());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBrew(BrewEvent event) {
-        if (!(event.getBlock().getState(false) instanceof BrewingStand stand)) return;
-        String id = stand.getPersistentDataContainer().get(brewer, PersistentDataType.STRING);
-        Player player = id == null ? null : module.plugin().getServer().getPlayer(UUID.fromString(id));
-        if (player == null || idle(player)) return;
-        for (ItemStack result : event.getResults()) {
-            if (result != null && !result.isEmpty()) module.earn(player, Source.POTIONS, result.getType().name(), 1);
         }
     }
 }

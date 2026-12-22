@@ -1,3 +1,4 @@
+version: 2
 # Métier Fermier. Après une modification : /metier reload
 # actions : XP fixe par action, gagnée à partir du niveau indiqué.
 # niveaux : récompenses, et objets dont la fabrication se débloque.
@@ -16,17 +17,6 @@ actions:
     CAVE_VINES_PLANT: { xp: 3, niveau: 4 }
     COCOA: { xp: 6, niveau: 5 }
     NETHER_WART: { xp: 7, niveau: 7 }
-    OAK_LOG: { xp: 6, niveau: 1 }
-    SPRUCE_LOG: { xp: 6, niveau: 1 }
-    BIRCH_LOG: { xp: 6, niveau: 1 }
-    JUNGLE_LOG: { xp: 6, niveau: 1 }
-    ACACIA_LOG: { xp: 6, niveau: 1 }
-    DARK_OAK_LOG: { xp: 6, niveau: 1 }
-    MANGROVE_LOG: { xp: 6, niveau: 1 }
-    CHERRY_LOG: { xp: 6, niveau: 1 }
-    PALE_OAK_LOG: { xp: 6, niveau: 1 }
-    CRIMSON_STEM: { xp: 8, niveau: 5 }
-    WARPED_STEM: { xp: 8, niveau: 5 }
   elevage:
     COW: { xp: 20, niveau: 1 }
     SHEEP: { xp: 20, niveau: 1 }
@@ -37,14 +27,6 @@ actions:
     BEE: { xp: 25, niveau: 4 }
     HORSE: { xp: 40, niveau: 5 }
     HOGLIN: { xp: 40, niveau: 8 }
-  peche:
-    COD: { xp: 15, niveau: 1 }
-    SALMON: { xp: 18, niveau: 1 }
-    PUFFERFISH: { xp: 25, niveau: 3 }
-    TROPICAL_FISH: { xp: 40, niveau: 5 }
-    ENCHANTED_BOOK: { xp: 80, niveau: 6 }
-    NAME_TAG: { xp: 80, niveau: 6 }
-    NAUTILUS_SHELL: { xp: 80, niveau: 6 }
   fabrication:
     BREAD: { xp: 1, niveau: 1 }
     PUMPKIN_PIE: { xp: 4, niveau: 3 }
@@ -71,10 +53,10 @@ niveaux:
     objets: { GOLDEN_CARROT: 16 }
   8:
     argent: 1500
-    debloque: [hache_abattage]
+    objets: { IRON_BLOCK: 4 }
   9:
     argent: 1750
-    objets: { IRON_BLOCK: 4 }
+    debloque: [elixir_vie]
   10:
     argent: 2500
     objets: { HONEY_BOTTLE: 16 }
@@ -109,9 +91,8 @@ niveaux:
 quetes:
   ble: { nom: "Récolter du blé", action: blocs, cibles: [WHEAT], nombre: 96, niveau: 1 }
   racines: { nom: "Récolter carottes ou patates", action: blocs, cibles: [CARROTS, POTATOES], nombre: 96, niveau: 1 }
-  bois: { nom: "Couper du bois", action: blocs, cibles: [OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG], nombre: 64, niveau: 1 }
-  peche: { nom: "Pêcher du poisson", action: peche, cibles: [COD, SALMON], nombre: 10, niveau: 1 }
   elevage: { nom: "Élever vaches, moutons ou cochons", action: elevage, cibles: [COW, SHEEP, PIG], nombre: 10, niveau: 1 }
+  poules: { nom: "Élever des poules", action: elevage, cibles: [CHICKEN], nombre: 12, niveau: 1 }
   courges: { nom: "Récolter citrouilles ou melons", action: blocs, cibles: [PUMPKIN, MELON], nombre: 48, niveau: 3 }
   canne: { nom: "Couper de la canne à sucre", action: blocs, cibles: [SUGAR_CANE], nombre: 96, niveau: 4 }
   cacao: { nom: "Récolter du cacao", action: blocs, cibles: [COCOA], nombre: 48, niveau: 5 }

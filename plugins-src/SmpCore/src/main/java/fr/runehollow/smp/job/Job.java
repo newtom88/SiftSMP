@@ -3,12 +3,14 @@ package fr.runehollow.smp.job;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Les quatre métiers progressent en même temps : rien à choisir, chacun avance selon ce qu'il fait. */
+/** Les six métiers progressent en même temps : rien à choisir, chacun avance selon ce qu'il fait. */
 public enum Job {
-    MINEUR("Mineur", "IRON_PICKAXE", "Miner et fondre des minerais"),
-    FERMIER("Fermier", "WHEAT", "Récolter, élever, couper du bois, pêcher"),
+    MINEUR("Mineur", "IRON_PICKAXE", "Miner des minerais"),
+    BUCHERON("Bûcheron", "IRON_AXE", "Couper des arbres"),
+    FERMIER("Fermier", "WHEAT", "Récolter des cultures, élever des animaux"),
     CHASSEUR("Chasseur", "BOW", "Tuer des monstres, cuire la viande"),
-    ALCHIMISTE("Alchimiste", "BREWING_STAND", "Préparer des potions, enchanter");
+    PECHEUR("Pêcheur", "FISHING_ROD", "Pêcher et cuire du poisson"),
+    FORGERON("Forgeron", "ANVIL", "Fondre, fabriquer de l'équipement, enchanter");
 
     private final String label;
     private final String icon;

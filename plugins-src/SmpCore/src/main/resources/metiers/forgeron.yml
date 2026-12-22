@@ -1,0 +1,124 @@
+version: 2
+# Métier Forgeron. Après une modification : /metier reload
+# actions : XP fixe par action, gagnée à partir du niveau indiqué.
+# niveaux : récompenses, et objets dont la fabrication se débloque.
+# quetes : 3 sont tirées chaque jour, tous métiers confondus.
+actions:
+  cuisson:
+    IRON_INGOT: { xp: 6, niveau: 1 }
+    COPPER_INGOT: { xp: 3, niveau: 1 }
+    GOLD_INGOT: { xp: 8, niveau: 3 }
+    NETHERITE_SCRAP: { xp: 80, niveau: 12 }
+  fabrication:
+    IRON_SWORD: { xp: 14, niveau: 1 }
+    IRON_PICKAXE: { xp: 21, niveau: 1 }
+    IRON_AXE: { xp: 21, niveau: 1 }
+    IRON_SHOVEL: { xp: 7, niveau: 1 }
+    IRON_HOE: { xp: 14, niveau: 1 }
+    IRON_HELMET: { xp: 35, niveau: 1 }
+    IRON_CHESTPLATE: { xp: 56, niveau: 1 }
+    IRON_LEGGINGS: { xp: 49, niveau: 1 }
+    IRON_BOOTS: { xp: 28, niveau: 1 }
+    GOLDEN_SWORD: { xp: 16, niveau: 3 }
+    GOLDEN_PICKAXE: { xp: 24, niveau: 3 }
+    GOLDEN_AXE: { xp: 24, niveau: 3 }
+    GOLDEN_SHOVEL: { xp: 8, niveau: 3 }
+    GOLDEN_HOE: { xp: 16, niveau: 3 }
+    GOLDEN_HELMET: { xp: 40, niveau: 3 }
+    GOLDEN_CHESTPLATE: { xp: 64, niveau: 3 }
+    GOLDEN_LEGGINGS: { xp: 56, niveau: 3 }
+    GOLDEN_BOOTS: { xp: 32, niveau: 3 }
+    DIAMOND_SWORD: { xp: 90, niveau: 6 }
+    DIAMOND_PICKAXE: { xp: 135, niveau: 6 }
+    DIAMOND_AXE: { xp: 135, niveau: 6 }
+    DIAMOND_SHOVEL: { xp: 45, niveau: 6 }
+    DIAMOND_HOE: { xp: 90, niveau: 6 }
+    DIAMOND_HELMET: { xp: 225, niveau: 6 }
+    DIAMOND_CHESTPLATE: { xp: 360, niveau: 6 }
+    DIAMOND_LEGGINGS: { xp: 315, niveau: 6 }
+    DIAMOND_BOOTS: { xp: 180, niveau: 6 }
+    SHIELD: { xp: 10, niveau: 1 }
+    BUCKET: { xp: 15, niveau: 1 }
+    SHEARS: { xp: 10, niveau: 1 }
+    CROSSBOW: { xp: 15, niveau: 2 }
+    ANVIL: { xp: 150, niveau: 4 }
+    NETHERITE_SWORD: { xp: 400, niveau: 16 }
+    NETHERITE_PICKAXE: { xp: 400, niveau: 16 }
+    NETHERITE_AXE: { xp: 400, niveau: 16 }
+    NETHERITE_SHOVEL: { xp: 400, niveau: 16 }
+    NETHERITE_HOE: { xp: 400, niveau: 16 }
+    NETHERITE_HELMET: { xp: 400, niveau: 16 }
+    NETHERITE_CHESTPLATE: { xp: 400, niveau: 16 }
+    NETHERITE_LEGGINGS: { xp: 400, niveau: 16 }
+    NETHERITE_BOOTS: { xp: 400, niveau: 16 }
+    KIT_REPARATION: { xp: 40, niveau: 5 }
+    KIT_MAITRE: { xp: 120, niveau: 10 }
+  enchantement:
+    NIVEAU: { xp: 25, niveau: 1 }
+niveaux:
+  2:
+    argent: 200
+    objets: { COAL: 64 }
+  3:
+    argent: 350
+    objets: { IRON_INGOT: 24 }
+  4:
+    argent: 500
+    objets: { LAPIS_LAZULI: 32 }
+  5:
+    argent: 750
+    debloque: [kit_reparation]
+  6:
+    argent: 1000
+    objets: { IRON_BLOCK: 8 }
+  7:
+    argent: 1250
+    objets: { EXPERIENCE_BOTTLE: 16 }
+  8:
+    argent: 1500
+    objets: { BOOKSHELF: 15 }
+  9:
+    argent: 1750
+    objets: { DIAMOND: 6 }
+  10:
+    argent: 2500
+    debloque: [kit_maitre]
+  11:
+    argent: 2750
+    objets: { ANVIL: 2 }
+  12:
+    argent: 3000
+    objets: { EXPERIENCE_BOTTLE: 32 }
+  13:
+    argent: 3500
+    objets: { DIAMOND: 12 }
+  14:
+    argent: 4000
+    objets: { GOLD_BLOCK: 8 }
+  15:
+    argent: 5000
+    objets: { EXPERIENCE_BOTTLE: 64 }
+  16:
+    argent: 5500
+    debloque: [NETHERITE_SWORD, NETHERITE_PICKAXE, NETHERITE_AXE, NETHERITE_SHOVEL, NETHERITE_HOE, NETHERITE_HELMET, NETHERITE_CHESTPLATE, NETHERITE_LEGGINGS, NETHERITE_BOOTS]
+  17:
+    argent: 6000
+    objets: { NETHERITE_SCRAP: 4 }
+  18:
+    argent: 7000
+    objets: { NETHERITE_UPGRADE_SMITHING_TEMPLATE: 1 }
+  19:
+    argent: 8000
+    objets: { DIAMOND_BLOCK: 4 }
+  20:
+    argent: 25000
+    objets: { NETHERITE_INGOT: 4 }
+quetes:
+  fonte: { nom: "Fondre du fer", action: cuisson, cibles: [IRON_INGOT], nombre: 48, niveau: 1 }
+  cuivre: { nom: "Fondre du cuivre", action: cuisson, cibles: [COPPER_INGOT], nombre: 64, niveau: 1 }
+  outils: { nom: "Fabriquer des outils en fer", action: fabrication, cibles: [IRON_SWORD, IRON_PICKAXE, IRON_AXE, IRON_SHOVEL, IRON_HOE], nombre: 8, niveau: 1 }
+  armure: { nom: "Fabriquer des armures en fer", action: fabrication, cibles: [IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS], nombre: 4, niveau: 1 }
+  enchanter: { nom: "Dépenser des niveaux d'enchantement", action: enchantement, cibles: [NIVEAU], nombre: 6, niveau: 1 }
+  or: { nom: "Fondre de l'or", action: cuisson, cibles: [GOLD_INGOT], nombre: 32, niveau: 3 }
+  kits: { nom: "Fabriquer des kits de réparation", action: fabrication, cibles: [KIT_REPARATION], nombre: 4, niveau: 5 }
+  diamant: { nom: "Fabriquer de l'équipement en diamant", action: fabrication, cibles: [DIAMOND_SWORD, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_HELMET, DIAMOND_CHESTPLATE, DIAMOND_LEGGINGS, DIAMOND_BOOTS], nombre: 2, niveau: 6 }

@@ -108,6 +108,7 @@ public class JobTest {
             assertNotNull(item + " sans niveau", config.lock(item.name()));
             assertNotNull(Material.getMaterial(item.base()));
             item.ingredients().values().forEach(name -> assertNotNull(name, Material.getMaterial(name)));
+            assertTrue(item + " : 9 cases maximum", item.shape().stream().allMatch(r -> r.length() == item.shape().getFirst().length()));
             for (String row : item.shape()) for (char c : row.toCharArray()) {
                 assertTrue(item + " " + c, c == ' ' || item.ingredients().containsKey(c));
             }
