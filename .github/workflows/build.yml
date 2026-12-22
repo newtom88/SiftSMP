@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 25
@@ -30,6 +30,7 @@ jobs:
       - name: Démarrer deux fois
         run: |
           for essai in 1 2; do
+            rm -f server/logs/latest.log
             ./siftsmp.sh start
             timeout 240 bash -c 'until grep -qs "Done (" server/logs/latest.log; do sleep 2; done'
             sleep 15
