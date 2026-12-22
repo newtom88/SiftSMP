@@ -36,7 +36,7 @@ public final class TeleportCommands implements TabExecutor, Listener {
         if (!(sender instanceof Player player) || args.length > 1) return false;
         String name = args.length == 0 ? "" : args[0];
         switch (command.getName()) {
-            case "home" -> home(player, name.toLowerCase(Locale.ROOT));
+            case "home" -> home(player, name.toLowerCase(Locale.ROOT), label.equalsIgnoreCase("homes"));
             case "sethome" -> setHome(player, name.isEmpty() ? DEFAULT_HOME : name.toLowerCase(Locale.ROOT));
             case "delhome" -> {
                 if (name.isEmpty()) return false;
@@ -66,16 +66,17 @@ public final class TeleportCommands implements TabExecutor, Listener {
         return Math.clamp(module.plugin().getConfig().getInt("teleportation.homes-max"), 0, 27);
     }
 
-    private void home(Player player, String name) {
+    /** "all" : montre le menu même avec un seul home, ou aucun. */
+    private void home(Player player, String name, boolean all) {
         module.attempts().run(player, () -> {
             List<Place> homes = module.store().homes(player.getUniqueId());
-            if (homes.isEmpty()) {
+            if (homes.isEmpty() && !all) {
                 player.sendMessage(module.messages().get("home-aucun"));
             } else if (!name.isEmpty()) {
                 homes.stream().filter(h -> h.name().equals(name)).findFirst().ifPresentOrElse(
                         h -> travel(player, h),
                         () -> player.sendMessage(module.messages().get("home-inconnu", "nom", name)));
-            } else if (homes.size() == 1) {
+            } else if (homes.size() == 1 && !all) {
                 travel(player, homes.getFirst());
             } else {
                 Menu menu = new Menu(27, "Mes homes (" + homes.size() + "/" + maxHomes() + ")");
@@ -88,8 +89,39 @@ public final class TeleportCommands implements TabExecutor, Listener {
                         travel(p, home);
                     });
                 }
+                if (homes.size() < maxHomes()) {
+                    menu.set(22, Menu.icon(Material.RED_BED, "Créer un home ici", "Ou /sethome [nom]", "Clique pour l'enregistrer"), p -> {
+                        setHome(p, freeName(homes));
+                        home(p, "", true);
+                    });
+                }
+                if (!homes.isEmpty()) menu.set(26, Menu.icon(Material.LAVA_BUCKET, "Supprimer un home"), p -> deleteMenu(p));
                 menu.open(player);
             }
+        });
+    }
+
+    private static String freeName(List<Place> homes) {
+        List<String> taken = homes.stream().map(Place::name).toList();
+        if (!taken.contains(DEFAULT_HOME)) return DEFAULT_HOME;
+        int number = 2;
+        while (taken.contains(DEFAULT_HOME + number)) number++;
+        return DEFAULT_HOME + number;
+    }
+
+    private void deleteMenu(Player player) {
+        module.attempts().run(player, () -> {
+            Menu menu = new Menu(27, "Supprimer quel home ?");
+            List<Place> homes = module.store().homes(player.getUniqueId());
+            int slot = homes.size() <= 5 ? 11 : 0;
+            for (Place home : homes) {
+                menu.set(slot++, Menu.icon(Material.BARRIER, home.name(), home.world(), "Clique pour supprimer"), p -> {
+                    deleteHome(p, home.name());
+                    home(p, "", true);
+                });
+            }
+            menu.set(22, Menu.icon(Material.ARROW, "Retour"), p -> home(p, "", true));
+            menu.open(player);
         });
     }
 

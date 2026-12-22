@@ -33,7 +33,7 @@ public final class QuestMenu {
             Quest current = module.book().current(id, module.config(), chapter);
             if (current != null) {
                 menu.set(slot, Menu.icon(chapter.icon(), chapter.name(), count, "En cours : " + current.name(),
-                        progress(id, current), "Clique pour voir"), p -> chapter(p, chapter));
+                        Menu.bar(module.book().progress(id, current), current.goal()), "Avancement : " + progress(id, current), "Clique pour voir"), p -> chapter(p, chapter));
             } else if (module.book().finished(id, chapter)) {
                 menu.set(slot, Menu.icon(Material.LIME_WOOL, chapter.name(), count, "Chapitre terminé !"), p -> chapter(p, chapter));
             } else {
@@ -60,7 +60,7 @@ public final class QuestMenu {
         Quest quest = week == null ? null : module.config().clan().get(week.quest());
         if (quest == null) return Menu.icon(Material.GRAY_BANNER, "Objectif de clan", "Aucun cette semaine");
         return Menu.icon(week.done() ? Material.LIME_BANNER : Material.ORANGE_BANNER, "Objectif de clan : " + quest.name(),
-                week.done() ? "Réussi !" : week.progress() + " / " + week.goal() + ", tous membres confondus",
+                Menu.bar(week.progress(), week.goal()), week.done() ? "Réussi !" : week.progress() + " / " + week.goal() + ", tous membres confondus",
                 "Récompense : " + module.economy().format(week.money()) + " dans la banque", "Nouvel objectif chaque lundi");
     }
 
@@ -79,6 +79,7 @@ public final class QuestMenu {
             } else if (quest.equals(current)) {
                 icon = Material.YELLOW_STAINED_GLASS_PANE;
                 if (!quest.text().isEmpty()) lore.add(quest.text());
+                lore.add(Menu.bar(module.book().progress(id, quest), quest.goal()));
                 lore.add("Avancement : " + progress(id, quest));
                 rewards(quest, lore);
                 if (quest.type() == Type.LIVRAISON) lore.add("Clique pour donner les objets");

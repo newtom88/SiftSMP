@@ -41,7 +41,8 @@ public final class JobMenu {
         int level = Levels.level(xp);
         String progress = level == Levels.MAX ? "Niveau maximum !" : "Vers le niveau " + (level + 1) + " : "
                 + Levels.percent(xp) + " % de " + Levels.need(level) + " XP";
-        return Menu.icon(material(job.icon()), job.label() + " - niveau " + level, job.goal(), progress, last);
+        return Menu.icon(material(job.icon()), job.label() + " - niveau " + level, job.goal(),
+                Menu.bar(level == Levels.MAX ? 100 : Levels.percent(xp), 100), progress, last);
     }
 
     private static Material material(String name) {

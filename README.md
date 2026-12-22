@@ -58,8 +58,10 @@ le serveur continue de tourner.
 | `/smp totem [joueur] [nombre]` | admin | Donne des Totems d'âme |
 | `/smp reload` | admin | Recharge la config (sauf la recette) |
 | `/money [joueur]`, `/pay <joueur> <montant>`, `/baltop` | tous | Argent (`10k`, `2m` acceptés) |
-| `/shop` | tous | Boutique du serveur |
+| `/menu` | tous | Tout le serveur dans un menu, pratique sur Bedrock |
+| `/shop` | tous | Boutique du serveur, et vente de tout l'inventaire |
 | `/hdv`, `/hdv vendre <prix>` | tous | Hôtel de vente ; vend la pile tenue en main |
+| `/homes` | tous | Menu des homes : aller, créer, supprimer |
 | `/home [nom]`, `/sethome [nom]`, `/delhome <nom>` | tous | Homes, 5 max |
 | `/rtp` | tous | Téléportation aléatoire : Overworld, Nether, End, Sift (à venir) |
 | `/tpa <joueur>`, `/tpahere <joueur>` | tous | Rejoindre un joueur, ou le faire venir |
@@ -112,7 +114,9 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 
 Économie :
 
+- [ ] `/menu` : chaque bouton, sur Java et Bedrock
 - [ ] `/shop` : acheter, vendre, tout vendre, inventaire plein, pas assez d'argent
+- [ ] « Remplir mon inventaire », « Vendre mon inventaire », plafond atteint en route
 - [ ] `/hdv vendre 100` : l'objet quitte la main, un autre joueur l'achète, le vendeur reçoit 95
 - [ ] Retirer une annonce, puis récupérer l'objet
 - [ ] Mourir : argent, annonces et objets à récupérer effacés

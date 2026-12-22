@@ -125,7 +125,7 @@ public final class Ghosts implements Listener {
     }
 
     private ItemStack compass() {
-        ItemStack item = Menu.icon(Material.COMPASS, "Rejoindre mon clan", "Clic droit, ou /fantome");
+        ItemStack item = Menu.item(Material.COMPASS, "Rejoindre mon clan", "Clic droit, ou /fantome");
         ItemMeta meta = item.getItemMeta();
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);

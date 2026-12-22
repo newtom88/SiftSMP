@@ -29,7 +29,7 @@ public final class PhantomWings implements Listener {
     }
 
     private ItemStack create() {
-        ItemStack wings = Menu.icon(Material.ELYTRA, "Ailes de Phantom", "Elles font partie de toi.");
+        ItemStack wings = Menu.item(Material.ELYTRA, "Ailes de Phantom", "Elles font partie de toi.");
         ItemMeta meta = wings.getItemMeta();
         meta.setUnbreakable(true);
         meta.addEnchant(Enchantment.BINDING_CURSE, 1, true);

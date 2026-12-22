@@ -456,3 +456,4 @@ messages:
   tableau-largage: "<aqua>Largage <valeur></aqua>"
   tableau-guerre: "<red>⚔ <clan> <white><nous> - <eux></white> <temps></red>"
   tableau-guerre-prevue: "<gold>⚔ <clan> dans <temps></gold>"
+  tableau-menu: "<dark_gray>/menu</dark_gray>"

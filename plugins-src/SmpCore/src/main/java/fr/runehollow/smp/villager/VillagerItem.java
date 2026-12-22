@@ -79,7 +79,7 @@ public final class VillagerItem {
         villager.leaveVehicle();
         EntitySnapshot snapshot = villager.createSnapshot();
         if (snapshot == null) return false;
-        ItemStack item = Menu.icon(Material.VILLAGER_SPAWN_EGG, title(villager));
+        ItemStack item = Menu.item(Material.VILLAGER_SPAWN_EGG, title(villager));
         ItemMeta meta = item.getItemMeta();
         meta.lore(lore(villager));
         meta.setMaxStackSize(1);

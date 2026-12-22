@@ -132,6 +132,10 @@ commands:
     description: Guerres de clans
     usage: /guerre, ou /guerre declarer <clan> <mise> <délai>
     aliases: [guerres]
+  menu:
+    description: Tout le serveur dans un menu
+    usage: /menu
+    aliases: [m, aide]
   tableau:
     description: Afficher ou cacher le tableau
     usage: /tableau

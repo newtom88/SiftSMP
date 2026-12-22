@@ -38,6 +38,7 @@ public final class Shop {
     public static Shop load(JavaPlugin plugin) {
         File file = new File(plugin.getDataFolder(), "shop.yml");
         if (!file.exists()) plugin.saveResource("shop.yml", false);
+        ShopFile.update(plugin);
         Shop shop = new Shop();
         ConfigurationSection root = YamlConfiguration.loadConfiguration(file).getConfigurationSection("categories");
         if (root == null) {

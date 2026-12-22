@@ -40,7 +40,7 @@ public final class Workshop {
     }
 
     public ItemStack create(CustomItem item) {
-        ItemStack stack = Menu.icon(Material.valueOf(item.base()), null, item.description());
+        ItemStack stack = Menu.item(Material.valueOf(item.base()), null, item.description());
         ItemMeta meta = stack.getItemMeta();
         meta.itemName(Menu.line(item.label(), NamedTextColor.AQUA));
         meta.customName(Menu.line(item.label(), NamedTextColor.AQUA));

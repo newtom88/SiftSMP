@@ -55,7 +55,7 @@ final class Spawners implements Listener {
     // ─── Objet ──────────────────────────────────────────────────────────
 
     private ItemStack item(EntityType mob, int rank) {
-        ItemStack item = Menu.icon(Material.SPAWNER, null, "Niveau " + rank + " / " + SpawnerLevel.MAX,
+        ItemStack item = Menu.item(Material.SPAWNER, null, "Niveau " + rank + " / " + SpawnerLevel.MAX,
                 "Se récupère avec Toucher de soie", animal(mob) ? "Il lui faut de l'herbe et de la lumière" : "Il lui faut de l'obscurité");
         ItemMeta meta = item.getItemMeta();
         Component name = Component.text("Spawner : ").append(Component.translatable(mob.translationKey()))

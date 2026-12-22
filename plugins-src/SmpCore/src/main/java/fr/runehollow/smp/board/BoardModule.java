@@ -180,6 +180,7 @@ public final class BoardModule implements Listener, TabExecutor {
             lines.add(Component.space());
             lines.addAll(events);
         }
+        lines.add(hardcore.messages().get("tableau-menu"));
         return lines;
     }
 
