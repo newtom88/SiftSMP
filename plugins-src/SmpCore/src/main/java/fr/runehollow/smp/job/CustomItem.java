@@ -7,11 +7,11 @@ import java.util.Optional;
 
 /** Objets maison débloqués par les métiers. Le niveau requis est dans metiers/*.yml. */
 public enum CustomItem {
-    MARTEAU_FER("Marteau en fer", "IRON_PICKAXE", "Mine en 3 x 3. Accroupi : un seul bloc.",
+    MARTEAU_FER("Marteau en fer", "IRON_PICKAXE", "Mine en 2 x 2, du côté visé. Accroupi : un seul bloc.",
             List.of("IBI", " S ", " S "), Map.of('I', "IRON_INGOT", 'B', "IRON_BLOCK", 'S', "STICK")),
     MARTEAU_DIAMANT("Marteau en diamant", "DIAMOND_PICKAXE", "Mine en 3 x 3. Accroupi : un seul bloc.",
             List.of("DBD", " S ", " S "), Map.of('D', "DIAMOND", 'B', "DIAMOND_BLOCK", 'S', "BLAZE_ROD")),
-    MARTEAU_NETHERITE("Marteau en netherite", "NETHERITE_PICKAXE", "Mine en 3 x 3. Accroupi : un seul bloc.",
+    MARTEAU_NETHERITE("Marteau en netherite", "NETHERITE_PICKAXE", "Mine en 5 x 5. Accroupi : un seul bloc.",
             List.of("NBN", " S ", " S "), Map.of('N', "NETHERITE_INGOT", 'B', "DIAMOND_BLOCK", 'S', "BLAZE_ROD")),
     PIOCHE_FOURNAISE("Pioche-fournaise", "DIAMOND_PICKAXE", "Fond le fer, l'or et le cuivre en minant.",
             List.of("DMD", " F ", " S "), Map.of('D', "DIAMOND", 'M', "MAGMA_BLOCK", 'F', "BLAST_FURNACE", 'S', "STICK")),
@@ -80,9 +80,14 @@ public enum CustomItem {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** Rayon de la zone autour du bloc cassé, 0 si l'objet n'agit que sur un bloc. */
-    public int hammerRadius() {
-        return name().startsWith("MARTEAU") ? 1 : 0;
+    /** Côté du carré miné, 0 si ce n'est pas un marteau. */
+    public int hammerSize() {
+        return switch (this) {
+            case MARTEAU_FER -> 2;
+            case MARTEAU_DIAMANT -> 3;
+            case MARTEAU_NETHERITE -> 5;
+            default -> 0;
+        };
     }
 
     public int harvestRadius() {

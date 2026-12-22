@@ -97,8 +97,8 @@ public class JobTest {
             assertEquals(2, java.util.Arrays.stream(JobEnchant.values()).filter(e -> e.job() == job).count());
         }
         assertTrue(JobEnchant.FILON.fits("DIAMOND_PICKAXE"));
-        assertFalse(JobEnchant.ELAN.fits("DIAMOND_PICKAXE"));
-        assertTrue(JobEnchant.ELAN.fits("IRON_AXE"));
+        assertFalse(JobEnchant.ABATTAGE.fits("DIAMOND_PICKAXE"));
+        assertTrue(JobEnchant.ABATTAGE.fits("IRON_AXE"));
         assertTrue(JobEnchant.TREMPE.fits("NETHERITE_BOOTS"));
         assertFalse(JobEnchant.TREMPE.fits("ELYTRA"));
         for (JobEnchant enchant : JobEnchant.values()) {
@@ -113,6 +113,24 @@ public class JobTest {
         assertFalse(Enchanter.isLine("Filon d'or de Tom", JobEnchant.FILON));
         assertEquals("IRON_ORE", EnchantListener.family("DEEPSLATE_IRON_ORE"));
         assertEquals("NETHER_GOLD_ORE", EnchantListener.family("NETHER_GOLD_ORE"));
+    }
+
+    @Test public void hammersAimWhereExpected() {
+        assertEquals(2, CustomItem.MARTEAU_FER.hammerSize());
+        assertEquals(3, CustomItem.MARTEAU_DIAMANT.hammerSize());
+        assertEquals(5, CustomItem.MARTEAU_NETHERITE.hammerSize());
+        assertEquals(0, CustomItem.PIOCHE_FOURNAISE.hammerSize());
+        assertEquals(-1, ToolListener.start(3, 0.9));
+        assertEquals(-2, ToolListener.start(5, 0.1));
+        // 2 x 2 : le bloc visé (0) et son voisin du côté visé.
+        assertEquals(-1, ToolListener.start(2, 0.2));
+        assertEquals(0, ToolListener.start(2, 0.8));
+        // Joueur debout en 64, visant à hauteur des yeux (65) : la zone part de ses pieds.
+        assertEquals(-1, ToolListener.aboveFeet(-2, 65, 64));
+        assertEquals(0, ToolListener.aboveFeet(-1, 64, 64));
+        assertEquals(-2, ToolListener.aboveFeet(-2, 70, 64));
+        // Viser sous ses pieds creuse normalement.
+        assertEquals(-2, ToolListener.aboveFeet(-2, 63, 64));
     }
 
     /** Les fichiers livrés n'ont aucun nom inconnu, et chaque niveau 1 a de quoi commencer. */

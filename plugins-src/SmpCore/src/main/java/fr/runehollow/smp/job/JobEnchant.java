@@ -8,7 +8,7 @@ public enum JobEnchant {
     FILON("Filon", Job.MINEUR, "Casse le filon entier : %d minerais max. Accroupi : un seul.", 8, 16, 32),
     AIMANT("Aimant", Job.MINEUR, "%d %% de chance que le butin aille droit dans l'inventaire.", 50, 75, 100),
     REBOISEMENT("Reboisement", Job.BUCHERON, "%d %% de chance de replanter une pousse de ton inventaire.", 50, 75, 100),
-    ELAN("Élan", Job.BUCHERON, "Couper une bûche donne Célérité pendant %d s.", 3, 6, 10),
+    ABATTAGE("Abattage", Job.BUCHERON, "Coupe l'arbre entier : %d bûches max. Accroupi : une seule.", 32, 96, 256),
     ABONDANCE("Abondance", Job.FERMIER, "%d %% de chance d'une récolte en plus.", 10, 20, 30),
     SEMEUR("Semeur", Job.FERMIER, "%d %% de chance de replanter tout seul, avec tes graines.", 50, 75, 100),
     TROPHEE("Trophée", Job.CHASSEUR, "%d %% de chance de garder la tête du monstre.", 1, 2, 4),

@@ -141,6 +141,7 @@ Métiers :
 
 - [ ] Miner, couper, récolter, tuer, pêcher, forger : l'XP monte dans le bon métier
 - [ ] Bloc posé puis recassé, monstre de spawner, culture pas mûre : rien
+- [ ] Marteaux en fer 2 x 2, en diamant 3 x 3, en netherite 5 x 5 ; murs, sol et plafond
 - [ ] Marteau verrouillé, puis fabriqué et utilisable au niveau 4 (`/metier set`)
 - [ ] Marteau, grande houe et hache s'arrêtent à la frontière d'un claim
 - [ ] Cannes plus rapides, kit de réparation sur une armure usée

@@ -9,6 +9,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +48,26 @@ public final class FieldWork {
         } finally {
             busy.remove(player.getUniqueId());
         }
+    }
+
+    /** Bûches naturelles reliées. Celles posées par un joueur sont épargnées : une maison n'est pas un arbre. */
+    public static List<Block> tree(Block start, int max, PlacedBlocks placed) {
+        if (placed.isPlaced(start)) return List.of();
+        Material type = start.getType();
+        List<Block> logs = new ArrayList<>();
+        Set<Block> seen = new HashSet<>(Set.of(start));
+        ArrayDeque<Block> queue = new ArrayDeque<>(List.of(start));
+        while (!queue.isEmpty()) {
+            Block at = queue.poll();
+            for (int y = 0; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                if (logs.size() >= max) return logs;
+                Block next = at.getRelative(x, y, z);
+                if (next.getType() != type || !seen.add(next) || placed.isPlaced(next)) continue;
+                logs.add(next);
+                queue.add(next);
+            }
+        }
+        return logs;
     }
 
     public static boolean isCrop(Material type) {

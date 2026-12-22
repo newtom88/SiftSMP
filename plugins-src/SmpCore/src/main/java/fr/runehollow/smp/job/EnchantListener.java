@@ -18,8 +18,6 @@ import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -78,9 +76,12 @@ public final class EnchantListener implements Listener {
 
         if (FieldWork.ripe(block.getBlockData()) && chance(enchanter.value(tool, JobEnchant.SEMEUR))) work.replant(player, block);
         if (Tag.LOGS.isTagged(type)) {
-            int seconds = enchanter.value(tool, JobEnchant.ELAN);
-            if (seconds > 0) player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, seconds * 20, 1, true, false, true));
             if (chance(enchanter.value(tool, JobEnchant.REBOISEMENT))) regrow(player, block);
+            int logs = enchanter.value(tool, JobEnchant.ABATTAGE);
+            if (logs > 0 && !player.isSneaking() && !work.busy(player)) {
+                work.breakAll(player, FieldWork.tree(block, logs - 1, placed),
+                        () -> enchanter.level(held(player), JobEnchant.ABATTAGE) > 0);
+            }
         }
         int vein = enchanter.value(tool, JobEnchant.FILON);
         if (vein > 0 && !player.isSneaking() && !work.busy(player) && ore(type) && !placed.isPlaced(block)) {

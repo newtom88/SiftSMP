@@ -28,13 +28,11 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /** Effets des objets maison, et verrous de fabrication. */
 public final class ToolListener implements Listener {
@@ -116,32 +114,50 @@ public final class ToolListener implements Listener {
         if (inArea || player.isSneaking() && !crop) return;
 
         List<Block> area = new ArrayList<>();
-        if (tool.hammerRadius() > 0 && Tag.MINEABLE_PICKAXE.isTagged(block.getType())) area = slab(player, block);
+        if (tool.hammerSize() > 0 && Tag.MINEABLE_PICKAXE.isTagged(block.getType())) area = square(player, block, tool.hammerSize());
         else if (crop) area = field(block, tool.harvestRadius());
-        else if (tool.maxLogs() > 0 && Tag.LOGS.isTagged(block.getType())) area = tree(block, tool.maxLogs());
+        else if (tool.maxLogs() > 0 && Tag.LOGS.isTagged(block.getType())) area = FieldWork.tree(block, tool.maxLogs(), placed);
         if (area.isEmpty() || locked(player, tool.name())) return;
 
         // L'outil peut se briser en route : on s'arrête alors.
         work.breakAll(player, area, () -> module.workshop().identify(player.getInventory().getItemInMainHand()) == tool);
     }
 
-    /** Les 8 blocs autour, dans le plan de la face visée. Jamais plus durs que le premier. */
-    private static List<Block> slab(Player player, Block center) {
+    /** Le carré autour du bloc, dans le plan de la face visée. Jamais de bloc bien plus dur que le premier. */
+    private static List<Block> square(Player player, Block center, int size) {
         RayTraceResult hit = player.rayTraceBlocks(7);
-        BlockFace face = hit == null || hit.getHitBlockFace() == null ? player.getFacing() : hit.getHitBlockFace();
-        float hardness = center.getType().getHardness();
+        boolean aimed = hit != null && hit.getHitBlockFace() != null && center.equals(hit.getHitBlock());
+        BlockFace face = aimed ? hit.getHitBlockFace() : player.getFacing();
+        // Position visée dans le bloc, entre 0 et 1 sur chaque axe.
+        Vector at = aimed ? hit.getHitPosition().subtract(center.getLocation().toVector()) : new Vector(0.5, 0.5, 0.5);
+        boolean floor = face.getModY() != 0;
+        int fromA = start(size, face.getModX() != 0 ? at.getZ() : at.getX());
+        int fromB = floor ? start(size, at.getZ())
+                : aboveFeet(start(size, at.getY()), center.getY(), player.getLocation().getBlockY());
+
+        float limit = Math.max(center.getType().getHardness(), 4.5f);
         List<Block> blocks = new ArrayList<>();
-        for (int a = -1; a <= 1; a++) {
-            for (int b = -1; b <= 1; b++) {
+        for (int a = fromA; a < fromA + size; a++) {
+            for (int b = fromB; b < fromB + size; b++) {
                 if (a == 0 && b == 0) continue;
-                Block each = face.getModY() != 0 ? center.getRelative(a, 0, b)
-                        : face.getModX() != 0 ? center.getRelative(0, a, b) : center.getRelative(a, b, 0);
+                Block each = floor ? center.getRelative(a, 0, b)
+                        : face.getModX() != 0 ? center.getRelative(0, b, a) : center.getRelative(a, b, 0);
                 float hard = each.getType().getHardness();
-                if (Tag.MINEABLE_PICKAXE.isTagged(each.getType()) && hard >= 0 && hard <= Math.max(hardness, 4.5f)
+                if (Tag.MINEABLE_PICKAXE.isTagged(each.getType()) && hard >= 0 && hard <= limit
                         && !(each.getState(false) instanceof org.bukkit.block.TileState)) blocks.add(each);
             }
         }
         return blocks;
+    }
+
+    /** Premier décalage de la zone. Taille impaire : centrée. Taille paire : du côté visé. */
+    static int start(int size, double aim) {
+        return size % 2 == 1 ? -(size / 2) : -(size / 2) + (aim < 0.5 ? 0 : 1);
+    }
+
+    /** Remonte la zone pour ne pas creuser le sol sous ses pieds, sauf si on vise plus bas. */
+    static int aboveFeet(int from, int blockY, int feetY) {
+        return blockY >= feetY ? Math.max(from, feetY - blockY) : from;
     }
 
     private static List<Block> field(Block center, int radius) {
@@ -153,25 +169,6 @@ public final class ToolListener implements Listener {
             }
         }
         return blocks;
-    }
-
-    /** Bûches naturelles reliées. Celles posées par un joueur sont épargnées : une maison n'est pas un arbre. */
-    private List<Block> tree(Block start, int max) {
-        if (placed.isPlaced(start)) return List.of();
-        Material type = start.getType();
-        List<Block> logs = new ArrayList<>();
-        Set<Block> seen = new HashSet<>(Set.of(start));
-        ArrayDeque<Block> queue = new ArrayDeque<>(List.of(start));
-        while (!queue.isEmpty() && logs.size() < max) {
-            Block at = queue.poll();
-            for (int y = 0; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
-                Block next = at.getRelative(x, y, z);
-                if (next.getType() != type || !seen.add(next) || placed.isPlaced(next)) continue;
-                logs.add(next);
-                queue.add(next);
-            }
-        }
-        return logs;
     }
 
     // ─── Pêche et réparation ────────────────────────────────────────────
