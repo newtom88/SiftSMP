@@ -85,6 +85,7 @@ jobs:
           ./siftsmp.sh whitelist on
           rm -f server/logs/latest.log; ./siftsmp.sh start; attends
           ./siftsmp.sh cmd "seed"; ./siftsmp.sh cmd "whitelist list"; sleep 3
+          grep "12345" server/logs/latest.log
           grep -q "white-list=true" server/server.properties
           test -f $data/config.yml && test -f $data/ames.db
           # Pendant que le serveur tourne : il s'arrête puis repart seul
