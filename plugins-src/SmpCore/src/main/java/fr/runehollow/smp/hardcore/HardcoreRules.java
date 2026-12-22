@@ -16,7 +16,12 @@ public record HardcoreRules(int baseHealth, int healthLoss, int minHealth, int m
     }
 
     public int maxHealth(int revivals) {
-        return (int) Math.max(minHealth, baseHealth - (long) healthLoss * revivals);
+        return maxHealth(revivals, 0);
+    }
+
+    /** "bonus" vient de la race ; il peut être négatif. */
+    public int maxHealth(int revivals, int bonus) {
+        return (int) Math.max(minHealth, baseHealth + bonus - (long) healthLoss * revivals);
     }
 
     /** 13 demi-coeurs -> "6.5" */

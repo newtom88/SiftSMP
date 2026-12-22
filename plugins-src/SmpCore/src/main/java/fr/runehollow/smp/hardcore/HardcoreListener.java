@@ -96,9 +96,8 @@ public final class HardcoreListener implements Listener {
         // Mort en se déconnectant : il revient sur l'écran de mort.
         if (soul.state() == Soul.State.RETURNING && player.isDead()) player.spigot().respawn();
 
-        int health = module.rules().maxHealth(soul.revivals());
+        int health = module.applyHealth(player);
         AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
-        if (attribute != null && attribute.getBaseValue() != health) attribute.setBaseValue(health);
         if (soul.state() != Soul.State.RETURNING) return;
 
         player.teleport(plugin.getServer().getWorlds().getFirst().getSpawnLocation());

@@ -81,6 +81,25 @@ rtp:
     end: { nom: "End", icone: END_STONE, monde: end, rayon-min: 1000, rayon: 3000, attente: 60, visite: true, dragon: true }
     sift: { nom: "Sift", icone: SCULK, monde: sift, rayon-min: 0, rayon: 3000, attente: 60, visite: true }
 
+races:
+  # Secondes d'invulnérabilité après le choix (sans pouvoir blesser de joueur)
+  protection-depart: 60
+  # Secondes entre deux pouvoirs
+  recharge:
+    creeper: 60
+    ender: 180
+    blaze: 25
+  # Taille de l'explosion : 3 = creeper normal
+  creeper-puissance: 3.0
+  # true : l'explosion casse les blocs et la boule de feu allume des incendies
+  degats-au-terrain: false
+  # Pourcentage de dégâts en plus à l'arme, la nuit
+  zombie-bonus-nuit: 25
+  # Demi-coeurs perdus par seconde dans l'eau (s'arrête à 1 coeur)
+  ender-degats-eau: 2.0
+  # Portée en blocs des chats, creepers et villageois (le double pour les golems)
+  rayon: 8
+
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
   mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
@@ -147,3 +166,15 @@ messages:
   tpa-acceptee: "<green><white><joueur></white> a accepté ta demande.</green>"
   tpa-refus-fait: "<gray>Tu as refusé <white><joueur></white>.</gray>"
   tpa-refusee: "<red><white><joueur></white> a refusé ta demande.</red>"
+  race-dabord: "<red>Choisis d'abord ta race.</red>"
+  race-choisie: "<light_purple><white><joueur></white> commence une vie de <white><race></white>.</light_purple>"
+  race-definie: "<green>Race de <white><joueur></white> : <race>.</green>"
+  race-voyage: "<gray>Tu rejoins l'endroit où ta vie commence...</gray>"
+  race-voyage-rate: "<yellow>Aucun endroit sûr trouvé : tu commences ici.</yellow>"
+  race-protection: "<green>Tu es protégé pendant <white><secondes> s</white>. Profites-en !</green>"
+  race-protection-fin: "<yellow>Ta protection est terminée.</yellow>"
+  race-recharge: "<red>Pouvoir prêt dans <secondes> s</red>"
+  race-pouvoir-rate: "<red>Aucun endroit sûr autour de toi</red>"
+  race-sans-pouvoir: "<red>Ta race n'a pas de pouvoir actif.</red>"
+  race-epee: "<red>Prends une épée en main.</red>"
+  race-villageois: "<red>Les villageois ont peur de toi.</red>"

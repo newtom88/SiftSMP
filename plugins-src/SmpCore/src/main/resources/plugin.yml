@@ -64,6 +64,13 @@ commands:
   tpdeny:
     description: Refuser une demande de téléportation
     usage: /tpdeny [joueur]
+  race:
+    description: Voir ta race ou celle d'un joueur
+    usage: /race [joueur], ou /race set <joueur> <race|aucune> (admin)
+    aliases: [races]
+  pouvoir:
+    description: Utiliser le pouvoir de ta race, épée en main
+    usage: /pouvoir
 permissions:
   smp.admin:
     default: op

@@ -63,6 +63,9 @@ le serveur continue de tourner.
 | `/rtp` | tous | Téléportation aléatoire : Overworld, Nether, End, Sift (à venir) |
 | `/tpa <joueur>`, `/tpahere <joueur>` | tous | Rejoindre un joueur, ou le faire venir |
 | `/tpaccept [joueur]`, `/tpdeny [joueur]` | tous | Répondre à une demande |
+| `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
+| `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
+| `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
 | `/eco <give\|take\|set> <joueur> <montant>` | admin | Gère l'argent |
 | `/eco reload` | admin | Recharge `shop.yml` |
 
@@ -98,6 +101,15 @@ Téléportations :
 - [ ] Bouger ou prendre un coup annule ; impossible en combat
 - [ ] `/tpa` et `/tpahere` acceptés puis refusés, sur Java et Bedrock
 
+Races (`/race set` pour passer de l'une à l'autre) :
+
+- [ ] À la connexion : menu obligatoire, joueur figé et invulnérable
+- [ ] Départs : Zombie en grotte, Blaze dans le Nether, Ender au hasard
+- [ ] Clic droit à l'épée : Creeper, Ender, Blaze ; sur Bedrock aussi, sinon `/pouvoir`
+- [ ] Phantom : ailes collées, plastron rendu, rien ne tombe à la mort
+- [ ] Golems, chats, villageois, eau, jour et nuit
+- [ ] Mourir puis revenir : nouveau choix de race
+
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
 ## Modules
@@ -105,8 +117,9 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [x] Hardcore et résurrection
 - [x] Économie, shop admin, hôtel de vente
 - [x] Homes, RTP, TPA
+- [x] Races
 - [ ] Dimension Sift
 - [ ] Clans et claims (à la mort, les claims sont libérés si c'était le dernier membre)
-- [ ] Métiers et quêtes de métier
+- [ ] Métiers et quêtes de métier (Humain : +10 % d'XP)
 - [ ] Quêtes générales
 - [ ] Villageois améliorés

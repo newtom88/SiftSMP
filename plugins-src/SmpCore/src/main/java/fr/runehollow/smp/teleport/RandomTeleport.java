@@ -2,7 +2,6 @@ package fr.runehollow.smp.teleport;
 
 import fr.runehollow.smp.util.Keys;
 import fr.runehollow.smp.util.Menu;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -18,9 +17,6 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Consumer;
-import java.util.logging.Level;
 
 /** /rtp : une dimension au choix, un lieu sûr au hasard. */
 public final class RandomTeleport implements Listener {
@@ -89,8 +85,7 @@ public final class RandomTeleport implements Listener {
             default -> null;
         };
         if (type == null) return module.plugin().getServer().getWorld(name);
-        return module.plugin().getServer().getWorlds().stream()
-                .filter(w -> w.getEnvironment() == type).findFirst().orElse(null);
+        return SpotFinder.world(type);
     }
 
     /** Ce qui empêche encore d'y aller, ou null. */
@@ -151,7 +146,7 @@ public final class RandomTeleport implements Listener {
             searches.values().removeIf(end -> end < now);
             searches.put(player.getUniqueId(), now + SEARCH_PAUSE);
             player.sendMessage(module.messages().get("rtp-recherche"));
-            search(dimension, TRIES, spot -> {
+            SpotFinder.search(dimension.world(), dimension.min(), dimension.max(), TRIES, SafeSpot::find, spot -> {
                 if (!player.isOnline()) return;
                 if (spot == null) {
                     player.sendMessage(module.messages().get("rtp-introuvable"));
@@ -165,34 +160,6 @@ public final class RandomTeleport implements Listener {
                             "x", spot.getBlockX(), "y", spot.getBlockY(), "z", spot.getBlockZ()));
                 });
             });
-        });
-    }
-
-    /** Un chunk à la fois, généré en arrière-plan : le serveur ne se fige pas. */
-    private void search(Dimension dimension, int tries, Consumer<Location> done) {
-        if (tries == 0) {
-            done.accept(null);
-            return;
-        }
-        World world = dimension.world();
-        // Overworld : autour du spawn. Ailleurs : autour de 0, 0.
-        Location center = world.getEnvironment() == World.Environment.NORMAL ? world.getSpawnLocation()
-                : new Location(world, 0, 0, 0);
-        int[] point = Travel.randomPoint(ThreadLocalRandom.current(), center.getBlockX(), center.getBlockZ(),
-                dimension.min(), dimension.max());
-        if (!world.getWorldBorder().isInside(new Location(world, point[0], 64, point[1]))) {
-            search(dimension, tries - 1, done);
-            return;
-        }
-        world.getChunkAtAsync(point[0] >> 4, point[1] >> 4).whenComplete((chunk, error) -> {
-            if (error != null) {
-                module.plugin().getLogger().log(Level.WARNING, "RTP : chunk non généré", error);
-                done.accept(null);
-                return;
-            }
-            Location spot = SafeSpot.find(chunk);
-            if (spot != null) done.accept(spot);
-            else search(dimension, tries - 1, done);
         });
     }
 }

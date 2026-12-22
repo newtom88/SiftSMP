@@ -39,6 +39,24 @@ public final class SafeSpot {
         return null;
     }
 
+    /** Grotte : sans lumière du ciel et sous la surface. null si ce chunk n'en a pas. */
+    public static Location findCave(Chunk chunk) {
+        World world = chunk.getWorld();
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int i = 0; i < 48; i++) {
+            int x = (chunk.getX() << 4) + random.nextInt(2, 14);
+            int z = (chunk.getZ() << 4) + random.nextInt(2, 14);
+            int top = Math.min(50, world.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR) - 8);
+            for (int y = top; y > Math.max(world.getMinHeight() + 5, 0); y--) {
+                Block feet = world.getBlockAt(x, y, z);
+                if (feet.isEmpty() && feet.getLightFromSky() == 0 && landing(feet)) {
+                    return feet.getLocation().add(0.5, 0, 0.5);
+                }
+            }
+        }
+        return null;
+    }
+
     /** Sous le plafond de bedrock, le premier sol avec trois blocs d'air. */
     private static Block netherFloor(World world, int x, int z) {
         for (int y = NETHER_TOP; y > NETHER_BOTTOM; y--) {
@@ -49,7 +67,8 @@ public final class SafeSpot {
         return null;
     }
 
-    private static boolean landing(Block feet) {
+    /** Sol solide, place pour le corps, ni lave ni feu à deux blocs. */
+    public static boolean landing(Block feet) {
         Block ground = feet.getRelative(0, -1, 0);
         if (ground.getY() <= feet.getWorld().getMinHeight() || !ground.isSolid() || DANGER.contains(ground.getType())) {
             return false;

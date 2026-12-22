@@ -38,6 +38,9 @@ public class OldConfigTest {
         assertEquals(250, old.getInt("cours.raretes.epique.max"));
         assertEquals(5, old.getInt("hotel-de-vente.taxe"));
         assertNotNull(old.getString("messages.home-cree"));
+        assertEquals(180, old.getInt("races.recharge.ender"));
+        assertEquals(2.0, old.getDouble("races.ender-degats-eau"), 0);
+        assertFalse(old.getBoolean("races.degats-au-terrain"));
         assertEquals("x", old.getString("messages.erreur"));
     }
 

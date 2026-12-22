@@ -3,6 +3,8 @@ package fr.runehollow.smp.hardcore;
 import fr.runehollow.smp.util.Messages;
 import net.kyori.adventure.text.Component;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import java.util.logging.Level;
 
 /** Assemble le hardcore et porte les deux actions importantes : mourir et ressusciter. */
@@ -27,6 +30,7 @@ public final class HardcoreModule {
     private final SoulTotem totem;
     private final CombatTracker combat;
     private final List<Consumer<UUID>> deathHooks = new ArrayList<>();
+    private ToIntFunction<UUID> healthBonus = id -> 0;
     private SoulStore store;
     private SoulRegistry registry;
 
@@ -77,6 +81,23 @@ public final class HardcoreModule {
     /** Permet aux autres modules (argent, claims...) de réagir à une mort définitive. */
     public void onDeath(Consumer<UUID> hook) {
         deathHooks.add(hook);
+    }
+
+    /** Demi-coeurs ajoutés ou retirés par un autre module (races). */
+    public void healthBonus(ToIntFunction<UUID> bonus) {
+        healthBonus = bonus;
+    }
+
+    /** Vie maximum selon les résurrections et la race. Retourne la valeur en demi-coeurs. */
+    public int applyHealth(Player player) {
+        Soul soul = registry.get(player.getUniqueId(), player.getName());
+        int health = rules().maxHealth(soul.revivals(), healthBonus.applyAsInt(player.getUniqueId()));
+        AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
+        if (attribute != null && attribute.getBaseValue() != health) attribute.setBaseValue(health);
+        if (attribute != null && !player.isDead() && player.getHealth() > attribute.getValue()) {
+            player.setHealth(attribute.getValue());
+        }
+        return health;
     }
 
     void fireDeath(UUID id) {

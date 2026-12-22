@@ -70,7 +70,8 @@ public final class CombatTracker implements Listener {
         if (until.put(player.getUniqueId(), end) == null) player.sendMessage(messages.get("combat-debut"));
     }
 
-    private Player attacker(Entity damager) {
+    /** Le joueur derrière une attaque : main, projectile, TNT ou animal. null sinon. */
+    public Player attacker(Entity damager) {
         if (damager instanceof Player player) return player;
         if (damager instanceof Projectile p && p.getShooter() instanceof Player player) return player;
         if (damager instanceof TNTPrimed tnt && tnt.getSource() instanceof Player player) return player;
