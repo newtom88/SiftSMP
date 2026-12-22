@@ -72,6 +72,7 @@ le serveur continue de tourner.
 | `/metier top <metier>` | tous | Classement |
 | `/metier set <joueur> <metier> <niveau>` | admin | Change un niveau, sans récompenses |
 | `/metier objet <joueur> <objet>`, `/metier reload` | admin | Donne un objet maison, recharge `metiers/*.yml` |
+| `/enchants` | tous | Enchantements de métier pour l'objet en main |
 | `/quetes` | tous | Histoire, quêtes de métier, objectif de clan |
 | `/quetes passer <joueur>`, `/quetes reload` | admin | Termine les quêtes en cours (test), recharge `quetes.yml` |
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
@@ -147,6 +148,13 @@ Métiers :
 - [ ] Finir les 3 quêtes : +1 % d'assiduité
 - [ ] Aucun avertissement `metiers/...yml` au démarrage
 
+Enchantements (`/metier set` niveau 17, `/eco give`, `/xp add <pseudo> 200 levels`) :
+
+- [ ] `/enchants` sans objet, puis avec une pioche : prix et niveaux d'XP retirés
+- [ ] Filon et Aimant ensemble ; accroupi, un seul minerai ; arrêt à la frontière d'un claim
+- [ ] Passage en netherite et réparation à l'enclume : l'enchantement reste
+- [ ] Un effet par métier au moins, sur Java et Bedrock
+
 Quêtes :
 
 - [ ] Le chapitre I avance dans l'ordre et donne ses récompenses
@@ -165,6 +173,6 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [ ] Dimension Sift
 - [x] Clans
 - [x] Claims
-- [x] Métiers et quêtes de métier
+- [x] Métiers, quêtes et enchantements de métier
 - [x] Quêtes générales et objectif de clan
 - [ ] Villageois améliorés

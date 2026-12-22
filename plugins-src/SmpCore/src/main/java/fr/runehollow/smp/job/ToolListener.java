@@ -6,7 +6,6 @@ import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.Item;
@@ -36,25 +35,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /** Effets des objets maison, et verrous de fabrication. */
 public final class ToolListener implements Listener {
 
-    private static final Map<Material, Material> SEEDS = Map.of(Material.WHEAT, Material.WHEAT_SEEDS,
-            Material.CARROTS, Material.CARROT, Material.POTATOES, Material.POTATO,
-            Material.BEETROOTS, Material.BEETROOT_SEEDS, Material.NETHER_WART, Material.NETHER_WART);
     private static final Map<Material, Material> SMELT = Map.of(Material.RAW_IRON, Material.IRON_INGOT,
             Material.RAW_GOLD, Material.GOLD_INGOT, Material.RAW_COPPER, Material.COPPER_INGOT);
 
     private final JobModule module;
     private final PlacedBlocks placed;
-    /** Joueurs dont l'outil casse déjà une zone : évite qu'il se redéclenche sur chaque bloc. */
-    private final Set<UUID> busy = new HashSet<>();
+    private final FieldWork work;
 
-    public ToolListener(JobModule module, PlacedBlocks placed) {
+    public ToolListener(JobModule module, PlacedBlocks placed, FieldWork work) {
         this.module = module;
         this.placed = placed;
+        this.work = work;
     }
 
     // ─── Verrous ────────────────────────────────────────────────────────
@@ -115,9 +110,9 @@ public final class ToolListener implements Listener {
         CustomItem tool = module.workshop().identify(player.getInventory().getItemInMainHand());
         if (tool == null) return;
         Block block = event.getBlock();
-        boolean crop = tool.harvestRadius() > 0 && ripe(block);
-        boolean inArea = busy.contains(player.getUniqueId());
-        if (crop && (inArea || module.unlocked(player, tool.name()))) replant(player, block);
+        boolean crop = tool.harvestRadius() > 0 && FieldWork.ripe(block.getBlockData());
+        boolean inArea = work.busy(player);
+        if (crop && (inArea || module.unlocked(player, tool.name()))) work.replant(player, block);
         if (inArea || player.isSneaking() && !crop) return;
 
         List<Block> area = new ArrayList<>();
@@ -126,17 +121,8 @@ public final class ToolListener implements Listener {
         else if (tool.maxLogs() > 0 && Tag.LOGS.isTagged(block.getType())) area = tree(block, tool.maxLogs());
         if (area.isEmpty() || locked(player, tool.name())) return;
 
-        busy.add(player.getUniqueId());
-        try {
-            for (Block each : area) {
-                // L'outil a pu se briser en route.
-                if (module.workshop().identify(player.getInventory().getItemInMainHand()) != tool) break;
-                // breakBlock repasse par toutes les protections, l'usure et les gains d'XP.
-                player.breakBlock(each);
-            }
-        } finally {
-            busy.remove(player.getUniqueId());
-        }
+        // L'outil peut se briser en route : on s'arrête alors.
+        work.breakAll(player, area, () -> module.workshop().identify(player.getInventory().getItemInMainHand()) == tool);
     }
 
     /** Les 8 blocs autour, dans le plan de la face visée. Jamais plus durs que le premier. */
@@ -158,31 +144,15 @@ public final class ToolListener implements Listener {
         return blocks;
     }
 
-    private static boolean ripe(Block block) {
-        return SEEDS.containsKey(block.getType()) && block.getBlockData() instanceof Ageable crop
-                && crop.getAge() == crop.getMaximumAge();
-    }
-
     private static List<Block> field(Block center, int radius) {
         List<Block> blocks = new ArrayList<>();
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
                 Block each = center.getRelative(x, 0, z);
-                if ((x != 0 || z != 0) && ripe(each)) blocks.add(each);
+                if ((x != 0 || z != 0) && FieldWork.ripe(each.getBlockData())) blocks.add(each);
             }
         }
         return blocks;
-    }
-
-    /** Replante au tick suivant, avec une graine prise dans l'inventaire. */
-    private void replant(Player player, Block block) {
-        Material crop = block.getType();
-        module.plugin().getServer().getScheduler().runTaskLater(module.plugin(), () -> {
-            Material soil = block.getRelative(BlockFace.DOWN).getType();
-            boolean fertile = crop == Material.NETHER_WART ? soil == Material.SOUL_SAND : soil == Material.FARMLAND;
-            if (!player.isOnline() || !block.isEmpty() || !fertile) return;
-            if (player.getInventory().removeItem(new ItemStack(SEEDS.get(crop))).isEmpty()) block.setType(crop);
-        }, 2);
     }
 
     /** Bûches naturelles reliées. Celles posées par un joueur sont épargnées : une maison n'est pas un arbre. */

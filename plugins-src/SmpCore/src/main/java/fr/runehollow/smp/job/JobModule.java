@@ -41,6 +41,8 @@ public final class JobModule implements Listener {
     private final RaceModule races;
     private final Attempts attempts;
     private final Workshop workshop;
+    private final Enchanter enchanter;
+    private final EnchantMenu enchantMenu = new EnchantMenu(this);
     private final JobMenu menu = new JobMenu(this);
     private final List<ActionHook> hooks = new ArrayList<>();
     private JobStore store;
@@ -53,6 +55,7 @@ public final class JobModule implements Listener {
         this.races = races;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
         this.workshop = new Workshop(hardcore.plugin());
+        this.enchanter = new Enchanter(hardcore.plugin());
     }
 
     public void start() throws Exception {
@@ -62,16 +65,22 @@ public final class JobModule implements Listener {
         workshop.registerRecipes();
 
         PlacedBlocks placed = new PlacedBlocks(plugin());
-        for (Listener listener : new Listener[]{this, new JobListener(this, placed), new ToolListener(this, placed)}) {
+        FieldWork work = new FieldWork(plugin());
+        EnchantListener enchants = new EnchantListener(this, placed, work);
+        for (Listener listener : new Listener[]{this, new JobListener(this, placed), new ToolListener(this, placed, work), enchants}) {
             plugin().getServer().getPluginManager().registerEvents(listener, plugin());
         }
         // Une écriture toutes les 10 secondes au lieu d'une par bloc cassé.
         plugin().getServer().getScheduler().runTaskTimer(plugin(), () -> attempts.run(null, book::flush), 200, 200);
+        plugin().getServer().getScheduler().runTaskTimer(plugin(),
+                () -> plugin().getServer().getOnlinePlayers().forEach(enchants::mend), 200, 200);
         JobCommands commands = new JobCommands(this, menu);
-        var command = plugin().getCommand("metier");
-        if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : metier");
-        command.setExecutor(commands);
-        command.setTabCompleter(commands);
+        for (String name : new String[]{"metier", "enchants"}) {
+            var command = plugin().getCommand(name);
+            if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : " + name);
+            command.setExecutor(commands);
+            command.setTabCompleter(commands);
+        }
     }
 
     public void stop() {
@@ -248,6 +257,18 @@ public final class JobModule implements Listener {
 
     public JobConfig config() {
         return config;
+    }
+
+    Enchanter enchanter() {
+        return enchanter;
+    }
+
+    EnchantMenu enchantMenu() {
+        return enchantMenu;
+    }
+
+    Attempts attempts() {
+        return attempts;
     }
 
     Workshop workshop() {

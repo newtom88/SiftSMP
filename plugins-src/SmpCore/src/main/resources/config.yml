@@ -127,6 +127,11 @@ metiers:
   # Récompense d'une quête : % de l'XP du niveau en cours, et argent multiplié par le niveau
   quete-xp: 10
   quete-argent: 100
+  # Enchantements de métier (/enchants), dans l'ordre : niveau I, II, III
+  enchantements:
+    niveau-metier: [6, 11, 17]
+    argent: [1000, 4000, 12000]
+    niveaux-xp: [10, 20, 30]
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -282,3 +287,6 @@ messages:
   quete-don: "<green>Tu as donné <white><nombre></white> objet(s).</green>"
   quete-rien-a-donner: "<red>Tu n'as pas l'objet demandé (neuf, sans nom ni enchantement).</red>"
   quete-clan-finie: "<gold>⚑ Objectif de clan réussi : <white><quete></white> ! <montant> dans la banque.</gold>"
+  enchant-fait: "<light_purple>✦ Enchantement ajouté : <white><enchant></white></light_purple>"
+  enchant-xp: "<red>Il te faut <white><niveaux></white> niveaux d'XP.</red>"
+  enchant-tresor: "<aqua>Ton hameçon a remonté un trésor !</aqua>"

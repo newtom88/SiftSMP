@@ -91,6 +91,10 @@ commands:
     description: Tes métiers
     usage: /metier, /metier quetes, /metier top <metier>
     aliases: [metiers, job, jobs]
+  enchants:
+    description: Enchantements de métier pour l'objet tenu en main
+    usage: /enchants
+    aliases: [enchantements]
   quetes:
     description: Histoire, quêtes de métier et objectif de clan
     usage: /quetes

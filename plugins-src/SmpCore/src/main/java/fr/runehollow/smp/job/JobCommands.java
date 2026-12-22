@@ -22,6 +22,11 @@ public final class JobCommands implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equals("enchants")) {
+            if (!(sender instanceof Player player)) return false;
+            module.enchantMenu().open(player);
+            return true;
+        }
         boolean admin = sender.hasPermission("smp.admin");
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("top") && args.length == 2) return top(sender, args[1]);
@@ -83,6 +88,7 @@ public final class JobCommands implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (!command.getName().equals("metier")) return List.of();
         boolean admin = sender.hasPermission("smp.admin");
         Stream<String> jobs = Arrays.stream(Job.values()).map(Job::key);
         Stream<String> options = Stream.empty();

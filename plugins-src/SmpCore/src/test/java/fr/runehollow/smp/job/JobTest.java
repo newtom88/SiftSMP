@@ -92,6 +92,29 @@ public class JobTest {
         assertEquals(0, PlacedBlocks.without(new int[]{7}, 7).length);
     }
 
+    @Test public void enchantsFitTheRightTools() {
+        for (Job job : Job.values()) {
+            assertEquals(2, java.util.Arrays.stream(JobEnchant.values()).filter(e -> e.job() == job).count());
+        }
+        assertTrue(JobEnchant.FILON.fits("DIAMOND_PICKAXE"));
+        assertFalse(JobEnchant.ELAN.fits("DIAMOND_PICKAXE"));
+        assertTrue(JobEnchant.ELAN.fits("IRON_AXE"));
+        assertTrue(JobEnchant.TREMPE.fits("NETHERITE_BOOTS"));
+        assertFalse(JobEnchant.TREMPE.fits("ELYTRA"));
+        for (JobEnchant enchant : JobEnchant.values()) {
+            assertEquals(0, enchant.value(0));
+            assertTrue(enchant.value(1) < enchant.value(2) && enchant.value(2) < enchant.value(3));
+            for (int level = 1; level <= 3; level++) {
+                assertTrue(enchant.describe(level).contains("" + enchant.value(level)));
+                assertFalse(enchant.describe(level).contains("%%"));
+                assertTrue(Enchanter.isLine(enchant.label() + " " + JobEnchant.roman(level), enchant));
+            }
+        }
+        assertFalse(Enchanter.isLine("Filon d'or de Tom", JobEnchant.FILON));
+        assertEquals("IRON_ORE", EnchantListener.family("DEEPSLATE_IRON_ORE"));
+        assertEquals("NETHER_GOLD_ORE", EnchantListener.family("NETHER_GOLD_ORE"));
+    }
+
     /** Les fichiers livrés n'ont aucun nom inconnu, et chaque niveau 1 a de quoi commencer. */
     @Test public void shippedFilesAreValid() {
         List<String> warnings = new ArrayList<>();

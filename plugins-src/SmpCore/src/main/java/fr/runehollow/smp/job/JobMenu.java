@@ -60,6 +60,8 @@ public final class JobMenu {
         }
         menu.set(47, Menu.icon(Material.EXPERIENCE_BOTTLE, "Gagner de l'XP", "Toutes les actions de ce métier"),
                 p -> actions(p, job, 0));
+        menu.set(49, Menu.icon(Material.ENCHANTED_BOOK, "Enchantements de métier", "Pour l'objet tenu en main"),
+                module.enchantMenu()::open);
         menu.set(51, Menu.icon(Material.BARRIER, "Retour"), this::open);
         menu.open(player);
     }
@@ -74,6 +76,12 @@ public final class JobMenu {
                 CustomItem item = CustomItem.parse(unlock).orElse(null);
                 lore.add("Débloque : " + (item == null ? readable(unlock) : item.label()));
                 if (item != null) lore.add("   " + item.description());
+            }
+        }
+        for (int enchant = 1; enchant <= JobEnchant.MAX; enchant++) {
+            if (module.enchantMenu().jobLevel(enchant) != each) continue;
+            for (JobEnchant kind : JobEnchant.values()) {
+                if (kind.job() == job) lore.add("Enchantement : " + kind.label() + " " + JobEnchant.roman(enchant));
             }
         }
         module.config().actions(job).values().forEach(m -> {
