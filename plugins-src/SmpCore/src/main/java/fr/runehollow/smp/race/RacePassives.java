@@ -15,6 +15,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -36,6 +37,7 @@ public final class RacePassives implements Listener {
         if (race == Race.BLAZE) effect(player, PotionEffectType.FIRE_RESISTANCE, 15, 0);
         if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) return;
 
+        if (race.hatesWater() && player.isInWaterOrRain()) hurtByWater(player);
         switch (race) {
             case CREEPER -> {
                 if (near(player, Cat.class) || near(player, Ocelot.class)) {
@@ -46,12 +48,6 @@ public final class RacePassives implements Listener {
             case ZOMBIE -> {
                 angerGolems(player);
                 scareVillagers(player);
-            }
-            case ENDER -> {
-                if (!player.isInWater()) return;
-                double damage = Race.harmless(module.plugin().getConfig().getDouble("races.ender-degats-eau"),
-                        player.getHealth());
-                if (damage > 0) player.damage(damage);
             }
             case PHANTOM -> {
                 World world = player.getWorld();
@@ -64,6 +60,22 @@ public final class RacePassives implements Listener {
             }
             default -> { }
         }
+    }
+
+    private void hurtByWater(Player player) {
+        var config = module.plugin().getConfig();
+        double damage = Math.max(0, config.getDouble("races.degats-eau"));
+        if (!config.getBoolean("races.eau-mortelle")) damage = Race.harmless(damage, player.getHealth());
+        if (damage > 0) player.damage(damage);
+    }
+
+    /** Bien nourri, on regagne autant de vie que l'eau en retire : pas de soin naturel une fois mouillé. */
+    @EventHandler(ignoreCancelled = true)
+    public void onRegain(EntityRegainHealthEvent event) {
+        if (event.getRegainReason() != EntityRegainHealthEvent.RegainReason.SATIATED) return;
+        if (!(event.getEntity() instanceof Player player)) return;
+        Race race = module.race(player);
+        if (race != null && race.hatesWater() && player.isInWaterOrRain()) event.setCancelled(true);
     }
 
     /** Effet court renouvelé avant la fin : il disparaît tout seul quand la cause cesse. */

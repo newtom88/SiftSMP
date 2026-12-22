@@ -24,9 +24,14 @@ public class RaceTest {
             store.set(tom, Race.BLAZE);
             store.set(lea, Race.PHANTOM);
             store.set(lea, null);
+            store.exile(tom, true);
+            store.exile(tom, true);
+            store.exile(lea, true);
+            store.exile(lea, false);
         }
         try (RaceStore store = new RaceStore(file)) {
             assertEquals(Map.of(tom, Race.BLAZE), store.all());
+            assertEquals(java.util.Set.of(tom), store.exiles());
         }
     }
 

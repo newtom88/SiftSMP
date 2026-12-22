@@ -6,7 +6,6 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.advancement.Advancement;
-import org.bukkit.boss.DragonBattle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -91,9 +90,9 @@ public final class RandomTeleport implements Listener {
     /** Ce qui empêche encore d'y aller, ou null. */
     private String lock(Player player, Dimension dimension) throws SQLException {
         World world = dimension.world();
-        if (dimension.needsDragon()) {
-            DragonBattle battle = world.getEnderDragonBattle();
-            if (battle == null || !battle.hasBeenPreviouslyKilled()) return "Le dragon doit d'abord être vaincu.";
+        if (dimension.needsDragon() && !SpotFinder.dragonKilled(world)) return "Le dragon doit d'abord être vaincu.";
+        if (module.overworldLocked(player) && world.equals(SpotFinder.world(World.Environment.NORMAL))) {
+            return "Rejoins d'abord l'Overworld par tes propres moyens.";
         }
         if (dimension.needsVisit() && !visited(player, world)) return "Tu dois d'abord y être déjà allé.";
         return null;

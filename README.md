@@ -63,6 +63,8 @@ le serveur continue de tourner.
 | `/rtp` | tous | Téléportation aléatoire : Overworld, Nether, End, Sift (à venir) |
 | `/tpa <joueur>`, `/tpahere <joueur>` | tous | Rejoindre un joueur, ou le faire venir |
 | `/tpaccept [joueur]`, `/tpdeny [joueur]` | tous | Répondre à une demande |
+| `/clan`, `/clan aide` | tous | Clans : création, membres, banque, alliances |
+| `/cc <message>` | tous | Chat du clan |
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
 | `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
 | `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
@@ -81,8 +83,8 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 - [ ] Fabriquer le totem, clic droit, choisir le mort, confirmer
 - [ ] Revenir : spawn, 8 coeurs, protection de 30 s
 - [ ] Mourir encore : la résurrection coûte 2 totems
-- [ ] Quitter en plein combat : le stuff tombe, le joueur est mort
-- [ ] `/rez` sur ce joueur : il revient sans rester bloqué sur l'écran de mort
+- [ ] Quitter en plein combat : annonce à tous, sans mort
+- [ ] `/rez` ramène un mort
 
 Économie :
 
@@ -110,6 +112,14 @@ Races (`/race set` pour passer de l'une à l'autre) :
 - [ ] Golems, chats, villageois, eau, jour et nuit
 - [ ] Mourir puis revenir : nouveau choix de race
 
+Clans, à deux joueurs au moins :
+
+- [ ] Créer (1 000 $), inviter, accepter ; tag dans le chat, le Tab et au-dessus de la tête
+- [ ] Banque : dépôt par un membre, retrait refusé avant officier
+- [ ] Impossible de se blesser entre membres et alliés
+- [ ] Mort du chef : un autre prend sa place ; ressuscité, il retrouve son clan
+- [ ] Mort du dernier vivant : clan éteint, banque perdue
+
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
 ## Modules
@@ -119,7 +129,8 @@ Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 - [x] Homes, RTP, TPA
 - [x] Races
 - [ ] Dimension Sift
-- [ ] Clans et claims (à la mort, les claims sont libérés si c'était le dernier membre)
+- [x] Clans
+- [ ] Claims (libérés quand le clan s'éteint)
 - [ ] Métiers et quêtes de métier (Humain : +10 % d'XP)
 - [ ] Quêtes générales
 - [ ] Villageois améliorés

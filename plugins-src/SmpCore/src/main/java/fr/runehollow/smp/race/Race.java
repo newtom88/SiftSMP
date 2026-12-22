@@ -18,10 +18,12 @@ public enum Race {
                     "Commence dans une grotte")),
     ENDER("Ender", "ENDER_PEARL", 0, "Téléportation au hasard, à 8 blocs max",
             List.of(),
-            List.of("L'eau te blesse", "Commence dans une dimension au hasard")),
+            List.of("L'eau et la pluie te blessent", "Commence dans une dimension au hasard",
+                    "Hors Overworld : /rtp Overworld bloqué tant que tu n'y es pas revenu")),
     BLAZE("Blaze", "BLAZE_POWDER", 0, "Boule de feu",
             List.of("Immunisé au feu et à la lave"),
-            List.of("Commence dans le Nether")),
+            List.of("L'eau et la pluie te blessent",
+                    "Commence dans le Nether, /rtp Overworld bloqué tant que tu n'y es pas allé")),
     PHANTOM("Phantom", "PHANTOM_MEMBRANE", -6, "",
             List.of("Ailes permanentes"),
             List.of("7 coeurs", "Pas de plastron : les ailes prennent la place", "Affaibli le jour",
@@ -78,6 +80,11 @@ public enum Race {
             if (race.name().equalsIgnoreCase(text)) return Optional.of(race);
         }
         return Optional.empty();
+    }
+
+    /** Races blessées par l'eau et la pluie. */
+    public boolean hatesWater() {
+        return this == ENDER || this == BLAZE;
     }
 
     /** Heure du monde (0 à 23999) : nuit au sens des monstres. */

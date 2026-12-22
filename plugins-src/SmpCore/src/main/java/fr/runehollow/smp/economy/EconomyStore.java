@@ -74,7 +74,7 @@ public final class EconomyStore extends SqliteStore {
 
     public synchronized List<Account> top(int limit) throws SQLException {
         try (PreparedStatement ps = prepare(
-                "SELECT uuid, name, balance FROM accounts WHERE balance > 0 ORDER BY balance DESC, name LIMIT ?", limit);
+                "SELECT uuid, name, balance FROM accounts WHERE balance > 0 AND name NOT LIKE 'clan:%' ORDER BY balance DESC, name LIMIT ?", limit);
              ResultSet rs = ps.executeQuery()) {
             List<Account> accounts = new ArrayList<>();
             while (rs.next()) {

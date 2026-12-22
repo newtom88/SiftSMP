@@ -35,14 +35,6 @@ public final class HardcoreListener implements Listener {
         this.menu = menu;
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void renameFlight(PlayerDeathEvent event) {
-        Player player = event.getPlayer();
-        if (combat.isFleeing(player.getUniqueId())) {
-            event.deathMessage(module.messages().get("combat-fuite", "joueur", player.getName()));
-        }
-    }
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();

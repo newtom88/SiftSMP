@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.boss.DragonBattle;
 
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -19,6 +20,12 @@ public final class SpotFinder {
     /** Premier monde de ce type, ou null. */
     public static World world(World.Environment type) {
         return Bukkit.getWorlds().stream().filter(w -> w.getEnvironment() == type).findFirst().orElse(null);
+    }
+
+    /** Le dragon de ce monde a-t-il été vaincu au moins une fois ? */
+    public static boolean dragonKilled(World end) {
+        DragonBattle battle = end == null ? null : end.getEnderDragonBattle();
+        return battle != null && battle.hasBeenPreviouslyKilled();
     }
 
     /** "done" reçoit null si rien n'a été trouvé. "picker" choisit un lieu dans un chunk, ou null. */

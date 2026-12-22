@@ -13,10 +13,7 @@ hardcore:
 combat:
   # Secondes pendant lesquelles un joueur est "en combat" après un coup JcJ
   duree: 15
-  # Se déconnecter en combat = mort.
-  # Un kick ou un timeout ne tue pas. Mais une coupure réseau peut parfois passer
-  # pour une déconnexion volontaire : /rez dans ce cas, ou mets false ici.
-  mort-si-deconnexion: true
+  # Pendant ce temps : pas de téléportation, et une déconnexion est annoncée à tous.
 
 # Recette du Totem d'âme. Redémarre le serveur après l'avoir modifiée.
 totem:
@@ -95,10 +92,22 @@ races:
   degats-au-terrain: false
   # Pourcentage de dégâts en plus à l'arme, la nuit
   zombie-bonus-nuit: 25
-  # Demi-coeurs perdus par seconde dans l'eau (s'arrête à 1 coeur)
-  ender-degats-eau: 2.0
+  # Ender et Blaze : demi-coeurs perdus par seconde dans l'eau ou sous la pluie
+  degats-eau: 2.0
+  # false : l'eau s'arrête à 1 coeur. true : elle peut tuer, donc bannir.
+  eau-mortelle: false
+  # false : l'Ender ne commence dans l'End qu'une fois le dragon vaincu (sinon aucune sortie)
+  ender-end-avant-dragon: false
   # Portée en blocs des chats, creepers et villageois (le double pour les golems)
   rayon: 8
+
+clans:
+  prix-creation: 1000
+  # Membres vivants maximum
+  membres-max: 10
+  allies-max: 3
+  # false : on ne peut pas blesser les membres de son clan ni ses alliés
+  tir-allie: false
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -106,9 +115,9 @@ messages:
   mort-annonce: "<dark_red>☠ <white><joueur></white> a rejoint le royaume des morts.</dark_red>"
   resurrection-annonce: "<light_purple>✦ <white><auteur></white> a ramené <white><joueur></white> d'entre les morts !</light_purple>"
   retour: "<light_purple>Tu es de retour. Il te reste <white><coeurs></white> coeurs maximum.</light_purple>"
-  combat-debut: "<red>Tu es en combat ! Te déconnecter te tuerait.</red>"
+  combat-entree: "<red>Tu es en combat ! Pas de téléportation, et fuir sera annoncé à tous.</red>"
   combat-fin: "<green>Tu n'es plus en combat.</green>"
-  combat-fuite: "<joueur> a fui le combat et en est mort"
+  combat-deconnexion: "<yellow>⚠ <white><joueur></white> s'est déconnecté en plein combat !</yellow>"
   totems-insuffisants: "<red>Il faut <white><cout></white> Totem(s) d'âme pour ramener <white><joueur></white>.</red>"
   plus-mort: "<red>Ce joueur n'est plus parmi les morts.</red>"
   aucun-mort: "<gray>Aucune âme à ramener. Pour l'instant.</gray>"
@@ -178,3 +187,42 @@ messages:
   race-sans-pouvoir: "<red>Ta race n'a pas de pouvoir actif.</red>"
   race-epee: "<red>Prends une épée en main.</red>"
   race-villageois: "<red>Les villageois ont peur de toi.</red>"
+  clan-aide: "<gold><bold>Clans</bold></gold><newline><white>/clan creer [nom] [tag]</white> <gray>- /clan info, liste, quitter</gray><newline><white>/clan accepter, refuser</white> <gray>- répondre à une invitation</gray><newline><white>/clan depot, retrait [montant]</white> <gray>- banque (retrait : officier)</gray><newline><white>/clan inviter, exclure [joueur]</white> <gray>- officier</gray><newline><white>/clan promouvoir, retrograder, chef [joueur]</white> <gray>- chef</gray><newline><white>/clan allier, rompre [clan]</white>, <white>/clan dissoudre</white> <gray>- chef</gray><newline><white>/cc [message]</white> <gray>- chat du clan</gray>"
+  clan-aucun: "<red>Tu n'as pas de clan. <white>/clan creer [nom] [tag]</white></red>"
+  clan-deja: "<red>Tu es déjà dans un clan.</red>"
+  clan-deja-pris: "<red><white><joueur></white> est déjà dans un clan.</red>"
+  clan-inconnu: "<red>Clan introuvable.</red>"
+  clan-membre-inconnu: "<red>Ce joueur n'est pas un autre membre de ton clan.</red>"
+  clan-grade: "<red>Ton grade ne le permet pas.</red>"
+  clan-mort: "<red>Ce membre est mort.</red>"
+  clan-nom-invalide: "<red>Nom : 3 à 16 lettres sans accent, chiffres, - ou _. Tag : 2 à 4 lettres ou chiffres.</red>"
+  clan-pris: "<red>Ce nom ou ce tag est déjà pris.</red>"
+  clan-plein: "<red>Le clan est plein.</red>"
+  clan-cree: "<gold><white><joueur></white> a fondé le clan <white><clan></white> [<tag>].</gold>"
+  clan-dissous: "<red>Le clan <white><clan></white> a été dissous.</red>"
+  clan-eteint: "<dark_red>☠ Le clan <white><clan></white> s'est éteint avec son dernier membre.</dark_red>"
+  clan-nouveau-chef: "<gold><white><joueur></white> est le nouveau chef du clan.</gold>"
+  clan-invitation: "<gold><white><joueur></white> t'invite dans le clan <white><clan></white> : <green>/clan accepter</green> ou <red>/clan refuser</red>.</gold>"
+  clan-invitation-envoyee: "<gray>Invitation envoyée à <white><joueur></white> (5 min pour répondre).</gray>"
+  clan-pas-invite: "<red>Aucune invitation en attente.</red>"
+  clan-plusieurs: "<yellow>Plusieurs clans t'invitent : précise le nom, par exemple /clan accepter [clan].</yellow>"
+  clan-refus: "<gray>Tu as refusé <white><clan></white>.</gray>"
+  clan-rejoint: "<green><white><joueur></white> a rejoint le clan <white><clan></white>.</green>"
+  clan-quitte: "<gray>Tu as quitté <white><clan></white>.</gray>"
+  clan-depart: "<yellow><white><joueur></white> a quitté le clan.</yellow>"
+  clan-exclu: "<yellow><white><joueur></white> a été exclu du clan.</yellow>"
+  clan-chef-quitte: "<red>Nomme d'abord un autre chef (/clan chef [joueur]) ou dissous le clan.</red>"
+  clan-role: "<gold><white><joueur></white> est maintenant <white><role></white>.</gold>"
+  clan-depot: "<green><white><joueur></white> a déposé <gold><montant></gold> dans la banque.</green>"
+  clan-retrait: "<yellow><white><joueur></white> a retiré <gold><montant></gold> de la banque.</yellow>"
+  clan-banque-vide: "<red>La banque n'a pas <montant>.</red>"
+  clan-liste: "<gray>[<gold><tag></gold>] <white><clan></white> - <vivants> vivant(s)</gray>"
+  clan-liste-vide: "<gray>Aucun clan pour l'instant.</gray>"
+  clan-chat: "<aqua>[Clan] <white><joueur></white> : <message></aqua>"
+  clan-alliance-envoyee: "<gray>Demande d'alliance envoyée à <white><clan></white>.</gray>"
+  clan-alliance-recue: "<gold>Le clan <white><clan></white> propose une alliance. Le chef peut répondre : <green>/clan allier <clan></green></gold>"
+  clan-alliance: "<green>Alliance conclue avec <white><clan></white> !</green>"
+  clan-rupture: "<red>L'alliance avec <white><clan></white> est rompue.</red>"
+  clan-deja-allies: "<red>Vous êtes déjà alliés avec <white><clan></white>.</red>"
+  clan-pas-allies: "<red>Vous n'êtes pas alliés avec <white><clan></white>.</red>"
+  clan-trop-allies: "<red>Un clan ne peut avoir que <max> alliés.</red>"

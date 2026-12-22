@@ -3,7 +3,10 @@ package fr.runehollow.smp.teleport;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.util.Attempts;
 import fr.runehollow.smp.util.Messages;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.function.Predicate;
 
 /** Homes, téléportation aléatoire et demandes entre joueurs. */
 public final class TeleportModule {
@@ -11,6 +14,7 @@ public final class TeleportModule {
     private final HardcoreModule hardcore;
     private final Attempts attempts;
     private final Warmup warmup;
+    private Predicate<Player> overworldLock = player -> false;
     private TeleportStore store;
 
     public TeleportModule(HardcoreModule hardcore) {
@@ -36,6 +40,15 @@ public final class TeleportModule {
 
     public void stop() {
         if (store != null) attempts.run(null, store::close);
+    }
+
+    /** Une race partie d'une autre dimension ne peut pas rentrer avec /rtp. */
+    public void overworldLock(Predicate<Player> lock) {
+        overworldLock = lock;
+    }
+
+    boolean overworldLocked(Player player) {
+        return overworldLock.test(player);
     }
 
     public JavaPlugin plugin() {

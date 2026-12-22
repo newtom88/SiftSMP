@@ -71,6 +71,13 @@ commands:
   pouvoir:
     description: Utiliser le pouvoir de ta race, épée en main
     usage: /pouvoir
+  clan:
+    description: Ton clan, /clan aide pour la liste des actions
+    usage: /clan [action]
+    aliases: [c]
+  cc:
+    description: Parler à ton clan
+    usage: /cc <message>
 permissions:
   smp.admin:
     default: op

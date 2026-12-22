@@ -4,6 +4,7 @@ import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.hardcore.Soul;
 import fr.runehollow.smp.teleport.SafeSpot;
 import fr.runehollow.smp.teleport.SpotFinder;
+import fr.runehollow.smp.teleport.TeleportModule;
 import fr.runehollow.smp.util.Attempts;
 import fr.runehollow.smp.util.Menu;
 import fr.runehollow.smp.util.Messages;
@@ -18,6 +19,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -26,8 +28,10 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +45,7 @@ import java.util.function.Consumer;
 public final class RaceModule implements Listener {
 
     private final HardcoreModule hardcore;
+    private final TeleportModule teleport;
     private final Attempts attempts;
     private final PhantomWings wings;
     private final RacePassives passives = new RacePassives(this);
@@ -50,9 +55,11 @@ public final class RaceModule implements Listener {
     /** Race choisie, lieu de départ en cours de recherche. */
     private final Set<UUID> arriving = new HashSet<>();
     private Map<UUID, Race> races = new HashMap<>();
+    private Set<UUID> exiles = new HashSet<>();
     private RaceStore store;
 
-    public RaceModule(HardcoreModule hardcore) {
+    public RaceModule(HardcoreModule hardcore, TeleportModule teleport) {
+        this.teleport = teleport;
         this.hardcore = hardcore;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
         this.wings = new PhantomWings(hardcore.plugin());
@@ -61,6 +68,8 @@ public final class RaceModule implements Listener {
     public void start() throws Exception {
         store = new RaceStore(plugin().getDataFolder().toPath().resolve("races.db"));
         races = store.all();
+        exiles = store.exiles();
+        teleport.overworldLock(player -> exiles.contains(player.getUniqueId()));
         hardcore.healthBonus(id -> races.containsKey(id) ? races.get(id).healthBonus() : 0);
         hardcore.onDeath(this::forget);
         // Rattrape une coupure survenue juste après une mort.
@@ -122,11 +131,13 @@ public final class RaceModule implements Listener {
         if (race == Race.PHANTOM) wings.equip(player);
         else wings.remove(player);
         hardcore.applyHealth(player);
+        exile(player.getUniqueId(), false);
     }
 
     private void forget(UUID id) {
         races.remove(id);
         protectedUntil.remove(id);
+        exile(id, false);
         attempts.run(null, () -> store.set(id, null));
     }
 
@@ -135,8 +146,13 @@ public final class RaceModule implements Listener {
             case ZOMBIE -> travel(player, World.Environment.NORMAL, true);
             case BLAZE -> travel(player, World.Environment.NETHER, false);
             case ENDER -> {
-                World.Environment[] all = {World.Environment.NORMAL, World.Environment.NETHER, World.Environment.THE_END};
-                travel(player, all[ThreadLocalRandom.current().nextInt(all.length)], false);
+                List<World.Environment> all = new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.NETHER));
+                // Sans portail de sortie, un joueur seul resterait coincé dans l'End pour toujours.
+                if (plugin().getConfig().getBoolean("races.ender-end-avant-dragon")
+                        || SpotFinder.dragonKilled(SpotFinder.world(World.Environment.THE_END))) {
+                    all.add(World.Environment.THE_END);
+                }
+                travel(player, all.get(ThreadLocalRandom.current().nextInt(all.size())), false);
             }
             default -> protect(player);
         }
@@ -155,14 +171,15 @@ public final class RaceModule implements Listener {
             arriving.remove(id);
             if (!player.isOnline()) return;
             if (spot == null || !player.teleport(spot)) player.sendMessage(messages().get("race-voyage-rate"));
+            else if (type != World.Environment.NORMAL) exile(id, true);
             player.setFallDistance(0);
             protect(player);
         };
         if (cave) {
             SpotFinder.search(world, 0, 1500, 40, SafeSpot::findCave, arrive);
         } else if (type == World.Environment.THE_END) {
-            // Île centrale, entre les piliers et le bord : les cités restent derrière le dragon.
-            SpotFinder.search(world, 55, 85, 40, SafeSpot::find, arrive);
+            // Les îles extérieures, celles qu'on atteint après la mort du dragon.
+            SpotFinder.search(world, 1000, 3000, 40, SafeSpot::find, arrive);
         } else {
             SpotFinder.search(world, 0, 1500, 40, SafeSpot::find, arrive);
         }
@@ -247,6 +264,18 @@ public final class RaceModule implements Listener {
 
     private void freeze(Player player, Cancellable event) {
         if (frozen(player)) event.setCancelled(true);
+    }
+
+    private void exile(UUID id, boolean exiled) {
+        if (exiled ? exiles.add(id) : exiles.remove(id)) attempts.run(null, () -> store.exile(id, exiled));
+    }
+
+    /** Arrivé dans l'Overworld par ses propres moyens : le /rtp Overworld se débloque. */
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        Player player = event.getPlayer();
+        if (arriving.contains(player.getUniqueId())) return;
+        if (player.getWorld().equals(SpotFinder.world(World.Environment.NORMAL))) exile(player.getUniqueId(), false);
     }
 
     @EventHandler

@@ -14,18 +14,15 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Empêche de se déconnecter pour échapper à un combat entre joueurs. */
+/** Suit les combats entre joueurs : pas de téléportation, et fuite annoncée à tous. */
 public final class CombatTracker implements Listener {
 
     private final JavaPlugin plugin;
     private final Messages messages;
     private final Map<UUID, Long> until = new HashMap<>();
-    private final Set<UUID> fleeing = new HashSet<>();
 
     public CombatTracker(JavaPlugin plugin, Messages messages) {
         this.plugin = plugin;
@@ -41,10 +38,6 @@ public final class CombatTracker implements Listener {
             if (player != null) player.sendMessage(messages.get("combat-fin"));
             return true;
         });
-    }
-
-    public boolean isFleeing(UUID id) {
-        return fleeing.contains(id);
     }
 
     public boolean inCombat(UUID id) {
@@ -67,7 +60,7 @@ public final class CombatTracker implements Listener {
     private void tag(Player player) {
         if (!player.isOnline() || player.isDead()) return;
         long end = System.currentTimeMillis() + plugin.getConfig().getLong("combat.duree", 15) * 1000;
-        if (until.put(player.getUniqueId(), end) == null) player.sendMessage(messages.get("combat-debut"));
+        if (until.put(player.getUniqueId(), end) == null) player.sendMessage(messages.get("combat-entree"));
     }
 
     /** Le joueur derrière une attaque : main, projectile, TNT ou animal. null sinon. */
@@ -81,19 +74,13 @@ public final class CombatTracker implements Listener {
         return null;
     }
 
+    /** Fuir ne tue pas, mais tout le serveur le sait. Un kick ou un timeout ne compte pas. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         Long end = until.remove(player.getUniqueId());
         if (end == null || end <= System.currentTimeMillis() || player.isDead()) return;
         if (event.getReason() != PlayerQuitEvent.QuitReason.DISCONNECTED) return;
-        if (plugin.getServer().isStopping()) return;
-        if (!plugin.getConfig().getBoolean("combat.mort-si-deconnexion", true)) return;
-        fleeing.add(player.getUniqueId());
-        try {
-            player.setHealth(0); // déclenche une vraie mort : le stuff tombe sur place
-        } finally {
-            fleeing.remove(player.getUniqueId());
-        }
+        plugin.getServer().broadcast(messages.get("combat-deconnexion", "joueur", player.getName()));
     }
 }

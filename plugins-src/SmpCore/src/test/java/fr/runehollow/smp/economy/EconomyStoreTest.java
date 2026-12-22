@@ -123,5 +123,10 @@ public class EconomyStoreTest {
         assertEquals(500, store.balance(lea));
         assertEquals("Lea", store.top(10).getFirst().name());
         assertEquals(1, store.top(10).size());
+        UUID clan = UUID.randomUUID();
+        store.open(clan, "clan:Test", 0);
+        assertTrue(store.transfer(lea, clan, 400));
+        assertEquals(400, store.balance(clan));
+        assertEquals(1, store.top(10).size());
     }
 }
