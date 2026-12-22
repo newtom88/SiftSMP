@@ -2,6 +2,8 @@ package fr.runehollow.smp.villager;
 
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.teleport.SpotFinder;
+import fr.runehollow.smp.teleport.Travel;
+import io.papermc.paper.event.player.PlayerTradeEvent;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -54,13 +56,30 @@ public final class VillagerListener implements Listener {
             return;
         }
         if (event.getHand() != EquipmentSlot.HAND || villager.getRecipes().isEmpty() || villager.isTrading()) return;
-        module.refresh(villager);
+        long pause = module.pause(villager);
+        if (pause > 0) {
+            event.setCancelled(true);
+            player.sendMessage(module.messages().get("villageois-pause", "temps", Travel.duration(pause)));
+            return;
+        }
+        module.refill(villager);
         player.sendActionBar(module.messages().get("villageois-astuce"));
     }
 
     private void refuse(Player player, Villager villager) {
         Clan owner = module.owner(villager);
         player.sendActionBar(module.messages().get("villageois-verrou", "clan", owner == null ? "?" : owner.name()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTrade(PlayerTradeEvent event) {
+        if (!(event.getVillager() instanceof Villager villager) || !module.traded(villager)) return;
+        Player player = event.getPlayer();
+        player.sendMessage(module.messages().get("villageois-pause", "temps", Travel.duration(module.pause(villager))));
+        // Au tick suivant : fermer pendant l'échange perdrait l'objet reçu.
+        module.plugin().getServer().getScheduler().runTask(module.plugin(), () -> {
+            if (player.equals(villager.getTrader())) player.closeInventory();
+        });
     }
 
     // ─── Poser ──────────────────────────────────────────────────────────

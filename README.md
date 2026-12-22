@@ -160,8 +160,7 @@ Villageois (accroupi + clic droit pour le menu) :
 
 - [ ] Ramasser puis poser : métier, niveau et offres identiques ; vente dans `/hdv`
 - [ ] Verrou : un étranger ne peut ni échanger, ni frapper, ni ramasser
-- [ ] Échange rapide x1, x5, maximum, y compris avec des blocs d'émeraude
-- [ ] Stock épuisé, puis rempli après 10 minutes
+- [ ] Échanges illimités, puis pause de 2 minutes (pour tester : `echanges-avant-pause: 5`)
 - [ ] Nouvelles offres sur un villageois jamais utilisé
 - [ ] Suivre un joueur qui tient un bloc d'émeraude
 

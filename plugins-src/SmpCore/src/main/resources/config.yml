@@ -134,10 +134,12 @@ metiers:
     niveaux-xp: [10, 20, 30]
 
 villageois:
-  # Minutes entre deux réassorts automatiques, sans bloc de métier. 0 = stock illimité
-  reassort: 10
+  # Échanges illimités, avec une pause après ce nombre d'échanges. 0 = jamais de pause
+  echanges-avant-pause: 1000
+  # Durée de la pause, en minutes
+  pause: 2
   # Retirer au sort les offres d'un villageois jamais utilisé
-  prix-nouvelles-offres: 50
+  prix-nouvelles-offres: 1000
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -296,7 +298,7 @@ messages:
   enchant-fait: "<light_purple>✦ Enchantement ajouté : <white><enchant></white></light_purple>"
   enchant-xp: "<red>Il te faut <white><niveaux></white> niveaux d'XP.</red>"
   enchant-tresor: "<aqua>Ton hameçon a remonté un trésor !</aqua>"
-  villageois-astuce: "<gray>Accroupi + clic droit : ramasser, verrouiller, échange rapide</gray>"
+  villageois-astuce: "<gray>Accroupi + clic droit : ramasser ou verrouiller</gray>"
   villageois-verrou: "<red>Ce villageois appartient au clan <clan></red>"
   villageois-parti: "<red>Ce villageois n'est plus disponible.</red>"
   villageois-ramasse: "<green>Villageois rangé dans ton inventaire.</green>"
@@ -305,5 +307,4 @@ messages:
   villageois-place: "<red>Pas assez de place ici.</red>"
   villageois-ferme: "<green>Villageois verrouillé pour <white><clan></white>.</green>"
   villageois-ouvert: "<yellow>Villageois déverrouillé : tout le monde peut l'utiliser.</yellow>"
-  villageois-echange: "<green><nombre> échange(s) : tu reçois <white><quantite> x <objet></white>.</green>"
-  villageois-impossible: "<red>Échange impossible : vérifie le stock, tes objets et ta place.</red>"
+  villageois-pause: "<yellow>Ce villageois fait une pause. Reviens dans <white><temps></white>.</yellow>"
