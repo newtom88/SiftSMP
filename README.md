@@ -1,6 +1,6 @@
 # SiftSMP
 
-SMP **hardcore Java x Bedrock** : Paper 26.3, Geyser et Floodgate, plus **SmpCore**,
+SMP **hardcore Java x Bedrock** : Paper 26.3, Geyser, Floodgate et ViaVersion, plus **SmpCore**,
 notre plugin maison qui porte tout le gameplay. Même fonctionnement que HistoryCraft.
 
 Le repo ne contient que les scripts, la config et le code. Le monde, les `.jar`
@@ -56,8 +56,13 @@ le serveur continue de tourner.
 | `/rez <pseudo>` | admin | Résurrection gratuite, sans coeur perdu |
 | `/smp totem [joueur] [nombre]` | admin | Donne des Totems d'âme |
 | `/smp reload` | admin | Recharge la config (sauf la recette) |
+| `/money [joueur]`, `/pay <joueur> <montant>`, `/baltop` | tous | Argent (`10k`, `2m` acceptés) |
+| `/shop` | tous | Boutique du serveur |
+| `/hdv`, `/hdv vendre <prix>` | tous | Hôtel de vente ; vend la pile tenue en main |
+| `/eco <give\|take\|set> <joueur> <montant>` | admin | Gère l'argent |
+| `/eco reload` | admin | Recharge `shop.yml` |
 
-Réglages : `server/plugins/SmpCore/config.yml`. Pour les versionner, copie le fichier
+Réglages : `server/plugins/SmpCore/config.yml`, prix dans `shop.yml` à côté. Pour les versionner, copie le fichier
 dans `config/plugins/SmpCore/config.yml` : il sera appliqué à chaque démarrage.
 
 ## À tester avant d'ouvrir
@@ -72,11 +77,21 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 - [ ] Quitter en plein combat : le stuff tombe, le joueur est mort
 - [ ] `/rez` sur ce joueur : il revient sans rester bloqué sur l'écran de mort
 
+Économie :
+
+- [ ] `/shop` : acheter, vendre, tout vendre, inventaire plein, pas assez d'argent
+- [ ] `/hdv vendre 100` : l'objet quitte la main, un autre joueur l'achète, le vendeur reçoit 95
+- [ ] Retirer une annonce, puis récupérer l'objet
+- [ ] Mourir : argent, annonces et objets à récupérer effacés
+- [ ] Au démarrage, aucune ligne `shop.yml : vente de ... désactivée`
+
+Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
+
 ## Modules
 
 - [x] Hardcore et résurrection
-- [ ] Économie, shop admin, hôtel de vente
-- [ ] Clans et claims
+- [x] Économie, shop admin, hôtel de vente
+- [ ] Clans et claims (à la mort, les claims sont libérés si c'était le dernier membre)
 - [ ] Métiers et quêtes de métier
 - [ ] Quêtes générales
 - [ ] Villageois améliorés

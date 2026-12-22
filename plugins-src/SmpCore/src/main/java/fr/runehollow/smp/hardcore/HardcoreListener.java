@@ -58,6 +58,7 @@ public final class HardcoreListener implements Listener {
             plugin.getLogger().log(Level.SEVERE, "Mort de " + player.getName()
                     + " NON enregistrée sur disque : il reste banni jusqu'au prochain redémarrage.", e);
         }
+        module.fireDeath(player.getUniqueId());
         plugin.getServer().broadcast(module.messages().get("mort-annonce", "joueur", player.getName()));
         // Au tick suivant : le stuff est tombé, on peut faire réapparaître puis éjecter.
         plugin.getServer().getScheduler().runTask(plugin, () -> eject(player));

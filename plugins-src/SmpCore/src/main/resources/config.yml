@@ -31,6 +31,19 @@ totem:
     E: NETHER_STAR
     D: DIAMOND_BLOCK
 
+economie:
+  symbole: "$"
+  # Donné une seule fois, à la toute première connexion
+  argent-de-depart: 500
+
+hotel-de-vente:
+  # Pourcentage de chaque vente détruit (limite l'inflation)
+  taxe: 5
+  # Annonces par joueur, objets à récupérer compris
+  annonces-max: 10
+  # Heures avant qu'une annonce expire
+  duree: 48
+
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
   mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
@@ -44,3 +57,25 @@ messages:
   plus-mort: "<red>Ce joueur n'est plus parmi les morts.</red>"
   aucun-mort: "<gray>Aucune âme à ramener. Pour l'instant.</gray>"
   erreur: "<red>Erreur interne, rien n'a été consommé. Préviens un admin.</red>"
+  solde: "<gray>Tu as <gold><montant></gold>.</gray>"
+  solde-autre: "<gray><white><joueur></white> a <gold><montant></gold>.</gray>"
+  joueur-introuvable: "<red>Joueur introuvable ou hors ligne.</red>"
+  montant-invalide: "<red>Montant invalide. Exemples : 250, 10k, 2m.</red>"
+  pas-assez: "<red>Tu n'as pas assez d'argent (il faut <montant>).</red>"
+  paiement-envoye: "<green>Tu as donné <gold><montant></gold> à <white><joueur></white>.</green>"
+  paiement-recu: "<green><white><joueur></white> t'a donné <gold><montant></gold>.</green>"
+  classement-titre: "<gold><bold>Les plus riches</bold></gold>"
+  classement-ligne: "<gray><rang>. <white><joueur></white> - <gold><montant></gold></gray>"
+  eco-fait: "<green>Nouveau solde de <white><joueur></white> : <gold><montant></gold>.</green>"
+  inventaire-plein: "<red>Pas assez de place dans ton inventaire.</red>"
+  creatif: "<red>Impossible en mode créatif.</red>"
+  shop-achat: "<green>Acheté : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
+  shop-vente: "<green>Vendu : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
+  shop-rien: "<red>Tu n'as pas cet objet (neuf, sans nom ni enchantement).</red>"
+  hdv-main-vide: "<red>Prends l'objet à vendre dans ta main, puis tape /hdv vendre [prix].</red>"
+  hdv-limite: "<red>Tu as déjà <max> annonces ou objets à récupérer.</red>"
+  hdv-publie: "<green>En vente : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
+  hdv-achat: "<green>Acheté : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
+  hdv-vendu: "<green><white><joueur></white> a acheté <white><nombre> x <objet></white> : tu gagnes <gold><montant></gold>.</green>"
+  hdv-parti: "<red>Cette annonce n'est plus disponible.</red>"
+  hdv-courrier: "<yellow><nombre> objet(s) à récupérer dans <white>/hdv</white>.</yellow>"

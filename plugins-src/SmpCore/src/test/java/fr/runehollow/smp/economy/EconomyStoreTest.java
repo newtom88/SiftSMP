@@ -1,0 +1,114 @@
+package fr.runehollow.smp.economy;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.sql.SQLException;
+import java.util.UUID;
+
+import static org.junit.Assert.*;
+
+public class EconomyStoreTest {
+    @Rule public TemporaryFolder folder = new TemporaryFolder();
+    private final UUID tom = UUID.randomUUID();
+    private final UUID lea = UUID.randomUUID();
+    private final byte[] item = {1, 2, 3};
+    private EconomyStore store;
+
+    @Before public void setUp() throws Exception {
+        store = new EconomyStore(folder.getRoot().toPath().resolve("eco.db"));
+        store.open(tom, "Tom", 500);
+        store.open(lea, "Lea", 500);
+    }
+
+    @After public void tearDown() throws Exception { store.close(); }
+
+    private long sale(int limit) throws Exception {
+        assertTrue(store.publish(tom, "Tom", item, 200, 1000, limit));
+        return store.listingsOf(tom).getFirst().id();
+    }
+
+    @Test public void startMoneyIsGivenOnce() throws Exception {
+        store.change(tom, -500, "test");
+        store.open(tom, "Tom2", 500);
+        assertEquals(0, store.balance(tom));
+    }
+
+    @Test public void balanceNeverGoesNegative() throws Exception {
+        assertFalse(store.change(tom, -501, "test"));
+        assertFalse(store.transfer(tom, lea, 501));
+        assertFalse(store.transfer(tom, lea, -10));
+        assertFalse(store.transfer(tom, tom, 10));
+        assertEquals(500, store.balance(tom));
+        assertEquals(500, store.balance(lea));
+    }
+
+    @Test public void transferToMissingAccountIsRolledBack() throws Exception {
+        assertThrows(SQLException.class, () -> store.transfer(tom, UUID.randomUUID(), 100));
+        assertEquals(500, store.balance(tom));
+        assertTrue(store.transfer(tom, lea, 100));
+        assertEquals(400, store.balance(tom));
+        assertEquals(600, store.balance(lea));
+    }
+
+    @Test public void saleHappensOnceWithTax() throws Exception {
+        long id = sale(10);
+        assertEquals(EconomyStore.Purchase.OWN, store.buy(id, tom, 0, 5));
+        assertEquals(EconomyStore.Purchase.DONE, store.buy(id, lea, 0, 5));
+        assertEquals(EconomyStore.Purchase.GONE, store.buy(id, lea, 0, 5));
+        assertEquals(300, store.balance(lea));
+        assertEquals(690, store.balance(tom));
+        assertFalse(store.withdraw(id, tom));
+        assertTrue(store.mail(tom).isEmpty());
+    }
+
+    @Test public void poorBuyerChangesNothing() throws Exception {
+        long id = sale(10);
+        store.change(lea, -400, "test");
+        assertEquals(EconomyStore.Purchase.TOO_POOR, store.buy(id, lea, 0, 5));
+        assertEquals(100, store.balance(lea));
+        assertEquals(1, store.countListings(0));
+    }
+
+    @Test public void withdrawnItemIsTakenOnce() throws Exception {
+        long id = sale(10);
+        assertFalse(store.withdraw(id, lea));
+        assertTrue(store.withdraw(id, tom));
+        assertFalse(store.withdraw(id, tom));
+        assertEquals(EconomyStore.Purchase.GONE, store.buy(id, lea, 0, 5));
+        long mail = store.mail(tom).getFirst().id();
+        assertTrue(store.takeMail(mail, lea).isEmpty());
+        assertArrayEquals(item, store.takeMail(mail, tom).orElseThrow());
+        assertTrue(store.takeMail(mail, tom).isEmpty());
+    }
+
+    @Test public void expiredSaleGoesBackToSeller() throws Exception {
+        long id = sale(10);
+        assertEquals(EconomyStore.Purchase.GONE, store.buy(id, lea, 1000, 5));
+        store.expire(1000);
+        store.expire(1000);
+        assertEquals(1, store.mail(tom).size());
+        assertTrue(store.listingsOf(tom).isEmpty());
+    }
+
+    @Test public void limitCountsMailToo() throws Exception {
+        store.withdraw(sale(1), tom);
+        assertFalse(store.publish(tom, "Tom", item, 200, 1000, 1));
+    }
+
+    @Test public void deathErasesEverythingOfThatPlayerOnly() throws Exception {
+        store.withdraw(sale(10), tom);
+        sale(10);
+        store.wipe(tom);
+        store.wipe(tom);
+        assertEquals(0, store.balance(tom));
+        assertTrue(store.listingsOf(tom).isEmpty());
+        assertTrue(store.mail(tom).isEmpty());
+        assertEquals(500, store.balance(lea));
+        assertEquals("Lea", store.top(10).getFirst().name());
+        assertEquals(1, store.top(10).size());
+    }
+}

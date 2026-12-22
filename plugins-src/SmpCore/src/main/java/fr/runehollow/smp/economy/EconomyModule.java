@@ -1,0 +1,132 @@
+package fr.runehollow.smp.economy;
+
+import fr.runehollow.smp.hardcore.HardcoreModule;
+import fr.runehollow.smp.hardcore.Soul;
+import fr.runehollow.smp.util.Messages;
+import org.bukkit.GameMode;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.sql.SQLException;
+import java.util.UUID;
+import java.util.logging.Level;
+
+/** Monnaie, boutique et hôtel de vente. */
+public final class EconomyModule implements Listener {
+
+    /** Action sur la base qui peut échouer. */
+    @FunctionalInterface
+    public interface Action {
+        void run() throws SQLException;
+    }
+
+    private final JavaPlugin plugin;
+    private final HardcoreModule hardcore;
+    private final Messages messages;
+    private EconomyStore store;
+    private Shop shop;
+
+    public EconomyModule(JavaPlugin plugin, HardcoreModule hardcore) {
+        this.plugin = plugin;
+        this.hardcore = hardcore;
+        this.messages = hardcore.messages();
+    }
+
+    public void start() throws Exception {
+        store = new EconomyStore(plugin.getDataFolder().toPath().resolve("economie.db"));
+        hardcore.onDeath(this::wipe);
+        // Rattrape une coupure survenue entre l'enregistrement d'une mort et l'effacement.
+        for (Soul soul : hardcore.registry().allDead()) store.wipe(soul.id());
+        store.expire(System.currentTimeMillis());
+        shop = Shop.load(plugin);
+
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getScheduler().runTaskTimer(plugin,
+                () -> attempt(null, () -> store.expire(System.currentTimeMillis())), 1200, 1200);
+
+        EconomyCommands commands = new EconomyCommands(this, new ShopMenu(this), new AuctionMenu(this));
+        for (String name : new String[]{"money", "pay", "baltop", "shop", "hdv", "eco"}) {
+            var command = plugin.getCommand(name);
+            if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : " + name);
+            command.setExecutor(commands);
+            command.setTabCompleter(commands);
+        }
+    }
+
+    public void stop() {
+        if (store == null) return;
+        attempt(null, store::close);
+    }
+
+    private void wipe(UUID id) {
+        attempt(null, () -> store.wipe(id));
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        attempt(player, () -> {
+            store.open(player.getUniqueId(), player.getName(),
+                    Math.max(0, plugin.getConfig().getLong("economie.argent-de-depart")));
+            int waiting = store.mail(player.getUniqueId()).size();
+            if (waiting > 0) player.sendMessage(messages.get("hdv-courrier", "nombre", waiting));
+        });
+    }
+
+    /** Exécute une action ; en cas de panne de la base, prévient le joueur et la console. */
+    public boolean attempt(CommandSender who, Action action) {
+        try {
+            action.run();
+            return true;
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Erreur de la base économie", e);
+            if (who != null) who.sendMessage(messages.get("erreur"));
+            return false;
+        }
+    }
+
+    /** En créatif, les objets sont gratuits : on interdit de les transformer en argent. */
+    public boolean blockedCreative(Player player) {
+        if (player.getGameMode() != GameMode.CREATIVE) return false;
+        player.sendMessage(messages.get("creatif"));
+        return true;
+    }
+
+    /** Donne un objet ; ce qui ne rentre pas tombe aux pieds du joueur plutôt que de disparaître. */
+    public void give(Player player, ItemStack item) {
+        for (ItemStack rest : player.getInventory().addItem(item).values()) {
+            player.getWorld().dropItem(player.getLocation(), rest);
+        }
+    }
+
+    public String format(long amount) {
+        String symbol = plugin.getConfig().getString("economie.symbole");
+        return Money.format(amount, symbol == null ? "$" : symbol);
+    }
+
+    public void reloadShop() {
+        shop = Shop.load(plugin);
+    }
+
+    public JavaPlugin plugin() {
+        return plugin;
+    }
+
+    public Messages messages() {
+        return messages;
+    }
+
+    public EconomyStore store() {
+        return store;
+    }
+
+    public Shop shop() {
+        return shop;
+    }
+}

@@ -1,0 +1,108 @@
+# Boutique du serveur. Prix à l'unité, en nombres entiers ; 0 = indisponible.
+# Après une modification : /eco reload
+# Au chargement, SmpCore désactive la vente de tout objet qu'on pourrait acheter ou
+# fabriquer moins cher que son prix de vente.
+# Volontairement absents : émeraudes (échanges infinis), totem, netherite, étoile du Nether.
+categories:
+  Blocs:
+    icone: GRASS_BLOCK
+    objets:
+      COBBLESTONE: { achat: 8, vente: 1 }
+      STONE: { achat: 12, vente: 0 }
+      DEEPSLATE: { achat: 14, vente: 0 }
+      DIRT: { achat: 6, vente: 1 }
+      GRASS_BLOCK: { achat: 20, vente: 0 }
+      SAND: { achat: 10, vente: 2 }
+      GRAVEL: { achat: 10, vente: 2 }
+      CLAY: { achat: 40, vente: 0 }
+      TERRACOTTA: { achat: 50, vente: 0 }
+      GLASS: { achat: 20, vente: 0 }
+      OBSIDIAN: { achat: 150, vente: 0 }
+      NETHERRACK: { achat: 6, vente: 1 }
+      END_STONE: { achat: 30, vente: 0 }
+      QUARTZ_BLOCK: { achat: 200, vente: 0 }
+      PRISMARINE: { achat: 80, vente: 0 }
+      GLOWSTONE: { achat: 120, vente: 0 }
+      SEA_LANTERN: { achat: 200, vente: 0 }
+      SNOW_BLOCK: { achat: 20, vente: 0 }
+      PACKED_ICE: { achat: 100, vente: 0 }
+      MOSS_BLOCK: { achat: 40, vente: 0 }
+  Bois:
+    icone: OAK_LOG
+    objets:
+      OAK_LOG: { achat: 24, vente: 4 }
+      SPRUCE_LOG: { achat: 24, vente: 4 }
+      BIRCH_LOG: { achat: 24, vente: 4 }
+      JUNGLE_LOG: { achat: 24, vente: 4 }
+      ACACIA_LOG: { achat: 24, vente: 4 }
+      DARK_OAK_LOG: { achat: 24, vente: 4 }
+      MANGROVE_LOG: { achat: 24, vente: 4 }
+      CHERRY_LOG: { achat: 24, vente: 4 }
+      CRIMSON_STEM: { achat: 24, vente: 4 }
+      WARPED_STEM: { achat: 24, vente: 4 }
+      BAMBOO: { achat: 6, vente: 1 }
+  Minerais:
+    icone: DIAMOND
+    objets:
+      COAL: { achat: 40, vente: 8 }
+      COPPER_INGOT: { achat: 40, vente: 6 }
+      IRON_INGOT: { achat: 100, vente: 15 }
+      GOLD_INGOT: { achat: 160, vente: 20 }
+      REDSTONE: { achat: 30, vente: 4 }
+      LAPIS_LAZULI: { achat: 40, vente: 5 }
+      QUARTZ: { achat: 60, vente: 8 }
+      AMETHYST_SHARD: { achat: 60, vente: 8 }
+      DIAMOND: { achat: 1500, vente: 250 }
+  Agriculture:
+    icone: WHEAT
+    objets:
+      WHEAT: { achat: 24, vente: 4 }
+      CARROT: { achat: 20, vente: 3 }
+      POTATO: { achat: 20, vente: 3 }
+      BEETROOT: { achat: 24, vente: 4 }
+      SUGAR_CANE: { achat: 16, vente: 2 }
+      CACTUS: { achat: 16, vente: 2 }
+      PUMPKIN: { achat: 40, vente: 6 }
+      MELON_SLICE: { achat: 10, vente: 1 }
+      NETHER_WART: { achat: 40, vente: 6 }
+      COCOA_BEANS: { achat: 30, vente: 4 }
+      SWEET_BERRIES: { achat: 16, vente: 2 }
+      WHEAT_SEEDS: { achat: 8, vente: 0 }
+      BONE_MEAL: { achat: 20, vente: 0 }
+  Butin:
+    icone: BONE
+    objets:
+      ROTTEN_FLESH: { achat: 10, vente: 1 }
+      BONE: { achat: 20, vente: 3 }
+      STRING: { achat: 20, vente: 3 }
+      SPIDER_EYE: { achat: 24, vente: 4 }
+      GUNPOWDER: { achat: 60, vente: 8 }
+      SLIME_BALL: { achat: 80, vente: 10 }
+      LEATHER: { achat: 60, vente: 8 }
+      FEATHER: { achat: 20, vente: 3 }
+      INK_SAC: { achat: 40, vente: 5 }
+      ENDER_PEARL: { achat: 300, vente: 20 }
+      BLAZE_ROD: { achat: 400, vente: 40 }
+      GHAST_TEAR: { achat: 800, vente: 80 }
+      PHANTOM_MEMBRANE: { achat: 300, vente: 30 }
+  Nourriture:
+    icone: COOKED_BEEF
+    objets:
+      BREAD: { achat: 80, vente: 0 }
+      COOKED_BEEF: { achat: 100, vente: 0 }
+      COOKED_CHICKEN: { achat: 80, vente: 0 }
+      BAKED_POTATO: { achat: 60, vente: 0 }
+      GOLDEN_CARROT: { achat: 400, vente: 0 }
+      APPLE: { achat: 50, vente: 0 }
+      COD: { achat: 40, vente: 6 }
+      SALMON: { achat: 40, vente: 6 }
+  Divers:
+    icone: CHEST
+    objets:
+      TORCH: { achat: 12, vente: 0 }
+      LANTERN: { achat: 120, vente: 0 }
+      CHEST: { achat: 120, vente: 0 }
+      NAME_TAG: { achat: 2000, vente: 0 }
+      SADDLE: { achat: 2500, vente: 0 }
+      EXPERIENCE_BOTTLE: { achat: 300, vente: 0 }
+      WHITE_WOOL: { achat: 50, vente: 6 }

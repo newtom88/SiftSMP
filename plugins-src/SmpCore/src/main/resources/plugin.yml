@@ -16,6 +16,29 @@ commands:
     description: Administration du plugin
     usage: /smp <reload|totem [joueur] [nombre]>
     permission: smp.admin
+  money:
+    description: Voir ton argent ou celui d'un joueur
+    usage: /money [joueur]
+    aliases: [argent, solde]
+  pay:
+    description: Donner de l'argent à un joueur connecté
+    usage: /pay <joueur> <montant>
+  baltop:
+    description: Les joueurs les plus riches
+    usage: /baltop
+    aliases: [classement]
+  shop:
+    description: Boutique du serveur
+    usage: /shop
+    aliases: [boutique]
+  hdv:
+    description: Hôtel de vente entre joueurs
+    usage: /hdv [vendre <prix>]
+    aliases: [ah]
+  eco:
+    description: Gérer l'argent des joueurs
+    usage: /eco <give|take|set> <joueur> <montant>, ou /eco reload
+    permission: smp.admin
 permissions:
   smp.admin:
     default: op

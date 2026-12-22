@@ -15,13 +15,18 @@ public final class Messages {
         this.plugin = plugin;
     }
 
-    /** Exemple : get("mort-annonce", "joueur", "Tom") */
-    public Component get(String key, String... pairs) {
+    /** Exemple : get("mort-annonce", "joueur", "Tom"). Une valeur peut aussi être un Component. */
+    public Component get(String key, Object... pairs) {
         TagResolver[] tags = new TagResolver[pairs.length / 2];
         for (int i = 0; i < tags.length; i++) {
-            tags[i] = Placeholder.unparsed(pairs[i * 2], pairs[i * 2 + 1]);
+            String name = (String) pairs[i * 2];
+            tags[i] = pairs[i * 2 + 1] instanceof Component component
+                    ? Placeholder.component(name, component)
+                    : Placeholder.unparsed(name, String.valueOf(pairs[i * 2 + 1]));
         }
-        String raw = plugin.getConfig().getString("messages." + key, key);
-        return MiniMessage.miniMessage().deserialize(raw, tags);
+        // Sans valeur par défaut explicite, Bukkit retombe sur le config.yml du jar : une
+        // clé ajoutée par une mise à jour marche même si le config.yml du serveur est ancien.
+        String raw = plugin.getConfig().getString("messages." + key);
+        return MiniMessage.miniMessage().deserialize(raw == null ? key : raw, tags);
     }
 }

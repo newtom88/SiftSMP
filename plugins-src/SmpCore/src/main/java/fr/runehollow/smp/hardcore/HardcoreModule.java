@@ -10,7 +10,10 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /** Assemble le hardcore et porte les deux actions importantes : mourir et ressusciter. */
@@ -22,6 +25,7 @@ public final class HardcoreModule {
     private final JavaPlugin plugin;
     private final Messages messages;
     private final SoulTotem totem;
+    private final List<Consumer<UUID>> deathHooks = new ArrayList<>();
     private SoulStore store;
     private SoulRegistry registry;
 
@@ -49,7 +53,6 @@ public final class HardcoreModule {
         var events = plugin.getServer().getPluginManager();
         events.registerEvents(new HardcoreListener(this, combat, menu), plugin);
         events.registerEvents(combat, plugin);
-        events.registerEvents(menu, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, combat::tick, 20, 20);
 
         HardcoreCommands commands = new HardcoreCommands(this, menu);
@@ -67,6 +70,21 @@ public final class HardcoreModule {
             store.close();
         } catch (Exception e) {
             plugin.getLogger().log(Level.WARNING, "Fermeture de la base des âmes", e);
+        }
+    }
+
+    /** Permet aux autres modules (argent, claims...) de réagir à une mort définitive. */
+    public void onDeath(Consumer<UUID> hook) {
+        deathHooks.add(hook);
+    }
+
+    void fireDeath(UUID id) {
+        for (Consumer<UUID> hook : deathHooks) {
+            try {
+                hook.accept(id);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.SEVERE, "Conséquence de mort non appliquée pour " + id, e);
+            }
         }
     }
 
