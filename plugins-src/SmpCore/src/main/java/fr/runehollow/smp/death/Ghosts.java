@@ -60,7 +60,7 @@ import java.util.UUID;
  */
 public final class Ghosts implements Listener {
 
-    private static final Set<String> COMMANDS = Set.of("fantome", "ames", "memorial", "prime", "primes", "cc", "clan", "c",
+    private static final Set<String> COMMANDS = Set.of("fantome", "ames", "memorial", "prime", "primes", "cc",
             "msg", "tell", "w", "r", "reply", "baltop", "money", "tableau", "guerre");
 
     private final DeathModule module;
