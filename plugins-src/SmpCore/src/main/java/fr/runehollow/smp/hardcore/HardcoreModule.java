@@ -1,0 +1,138 @@
+package fr.runehollow.smp.hardcore;
+
+import fr.runehollow.smp.util.Messages;
+import net.kyori.adventure.text.Component;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.nio.file.Files;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
+import java.util.logging.Level;
+
+/** Assemble le hardcore et porte les deux actions importantes : mourir et ressusciter. */
+public final class HardcoreModule {
+
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm").withZone(ZoneId.of("Europe/Paris"));
+
+    private final JavaPlugin plugin;
+    private final Messages messages;
+    private final SoulTotem totem;
+    private SoulStore store;
+    private SoulRegistry registry;
+
+    public HardcoreModule(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.messages = new Messages(plugin);
+        this.totem = new SoulTotem(plugin);
+    }
+
+    public void start() throws Exception {
+        Files.createDirectories(plugin.getDataFolder().toPath());
+        store = new SqliteSoulStore(plugin.getDataFolder().toPath().resolve("ames.db"));
+        registry = new SoulRegistry(store);
+        totem.registerRecipe();
+
+        for (World world : plugin.getServer().getWorlds()) {
+            if (world.isHardcore()) {
+                plugin.getLogger().warning("Mets hardcore=false dans server.properties : le plugin gère déjà la mort.");
+                break;
+            }
+        }
+
+        CombatTracker combat = new CombatTracker(plugin, messages);
+        SoulMenu menu = new SoulMenu(this);
+        var events = plugin.getServer().getPluginManager();
+        events.registerEvents(new HardcoreListener(this, combat, menu), plugin);
+        events.registerEvents(combat, plugin);
+        events.registerEvents(menu, plugin);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, combat::tick, 20, 20);
+
+        HardcoreCommands commands = new HardcoreCommands(this, menu);
+        for (String name : new String[]{"ames", "rez", "smp"}) {
+            var command = plugin.getCommand(name);
+            if (command == null) throw new IllegalStateException("Commande absente de plugin.yml : " + name);
+            command.setExecutor(commands);
+            command.setTabCompleter(commands);
+        }
+    }
+
+    public void stop() {
+        if (store == null) return;
+        try {
+            store.close();
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "Fermeture de la base des âmes", e);
+        }
+    }
+
+    /** Échange des totems contre une vie. Rien n'est consommé si quoi que ce soit échoue. */
+    public void payAndRevive(Player payer, UUID id) {
+        Soul soul = registry.dead(id).orElse(null);
+        if (soul == null) {
+            payer.sendMessage(messages.get("plus-mort"));
+            return;
+        }
+        int cost = rules().cost(soul.revivals());
+        if (totem.count(payer) < cost) {
+            payer.sendMessage(messages.get("totems-insuffisants",
+                    "cout", String.valueOf(cost), "joueur", soul.name()));
+            return;
+        }
+        if (!revive(soul, payer.getName(), true)) {
+            payer.sendMessage(messages.get("erreur"));
+            return;
+        }
+        totem.take(payer, cost);
+        payer.getWorld().strikeLightningEffect(payer.getLocation());
+    }
+
+    /** counted=false pour un /rez admin : ni coeur perdu, ni coût augmenté. */
+    public boolean revive(Soul soul, String by, boolean counted) {
+        try {
+            if (!registry.revive(soul.id(), by, counted)) return false;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Résurrection de " + soul.name() + " non enregistrée", e);
+            return false;
+        }
+        plugin.getServer().broadcast(messages.get("resurrection-annonce", "auteur", by, "joueur", soul.name()));
+        return true;
+    }
+
+    public Component deathScreen(Soul soul) {
+        return messages.get("mort-ecran", "cause", soul.cause(), "date", date(soul.diedAt()));
+    }
+
+    public static String date(long millis) {
+        return DATE.format(Instant.ofEpochMilli(millis));
+    }
+
+    /** Relu à chaque appel pour que /smp reload fonctionne. */
+    public HardcoreRules rules() {
+        var config = plugin.getConfig();
+        return new HardcoreRules(config.getInt("hardcore.vie-de-base", 20),
+                config.getInt("hardcore.perte-par-resurrection", 4),
+                config.getInt("hardcore.vie-minimum", 8),
+                config.getInt("hardcore.cout-maximum", 5));
+    }
+
+    public JavaPlugin plugin() {
+        return plugin;
+    }
+
+    public Messages messages() {
+        return messages;
+    }
+
+    public SoulTotem totem() {
+        return totem;
+    }
+
+    public SoulRegistry registry() {
+        return registry;
+    }
+}

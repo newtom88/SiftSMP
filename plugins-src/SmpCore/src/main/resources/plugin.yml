@@ -1,0 +1,21 @@
+name: SmpCore
+version: '${project.version}'
+main: fr.runehollow.smp.SmpCore
+api-version: '26.3'
+author: Runehollow
+description: Coeur du SMP hardcore crossplay
+commands:
+  ames:
+    description: Voir les morts et les ressusciter
+    usage: /ames
+  rez:
+    description: Ramener un joueur gratuitement (bug, lag)
+    usage: /rez <pseudo>
+    permission: smp.admin
+  smp:
+    description: Administration du plugin
+    usage: /smp <reload|totem [joueur] [nombre]>
+    permission: smp.admin
+permissions:
+  smp.admin:
+    default: op

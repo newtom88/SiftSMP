@@ -1,0 +1,16 @@
+[Unit]
+Description=SiftSMP - serveur Minecraft Java x Bedrock
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=%USER%
+WorkingDirectory=%DIR%
+ExecStart=%DIR%/siftsmp.sh start
+ExecStop=%DIR%/siftsmp.sh stop
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+hardcore:
+  # Demi-coeurs maximum au départ (20 = 10 coeurs)
+  vie-de-base: 20
+  # Demi-coeurs perdus définitivement à chaque résurrection
+  perte-par-resurrection: 4
+  # La vie maximum ne descend jamais sous cette valeur
+  vie-minimum: 8
+  # 1re résurrection = 1 totem, 2e = 2 totems... jusqu'à ce plafond
+  cout-maximum: 5
+  # Secondes de protection au retour
+  protection-retour: 30
+
+combat:
+  # Secondes pendant lesquelles un joueur est "en combat" après un coup JcJ
+  duree: 15
+  # Se déconnecter en combat = mort.
+  # Un kick ou un timeout ne tue pas. Mais une coupure réseau peut parfois passer
+  # pour une déconnexion volontaire : /rez dans ce cas, ou mets false ici.
+  mort-si-deconnexion: true
+
+# Recette du Totem d'âme. Redémarre le serveur après l'avoir modifiée.
+totem:
+  forme:
+    - "NTN"
+    - "LEL"
+    - "NDN"
+  ingredients:
+    N: NETHERITE_INGOT
+    T: TOTEM_OF_UNDYING
+    L: SOUL_LANTERN
+    E: NETHER_STAR
+    D: DIAMOND_BLOCK
+
+# Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
+messages:
+  mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
+  mort-annonce: "<dark_red>☠ <white><joueur></white> a rejoint le royaume des morts.</dark_red>"
+  resurrection-annonce: "<light_purple>✦ <white><auteur></white> a ramené <white><joueur></white> d'entre les morts !</light_purple>"
+  retour: "<light_purple>Tu es de retour. Il te reste <white><coeurs></white> coeurs maximum.</light_purple>"
+  combat-debut: "<red>Tu es en combat ! Te déconnecter te tuerait.</red>"
+  combat-fin: "<green>Tu n'es plus en combat.</green>"
+  combat-fuite: "<joueur> a fui le combat et en est mort"
+  totems-insuffisants: "<red>Il faut <white><cout></white> Totem(s) d'âme pour ramener <white><joueur></white>.</red>"
+  plus-mort: "<red>Ce joueur n'est plus parmi les morts.</red>"
+  aucun-mort: "<gray>Aucune âme à ramener. Pour l'instant.</gray>"
+  erreur: "<red>Erreur interne, rien n'a été consommé. Préviens un admin.</red>"
