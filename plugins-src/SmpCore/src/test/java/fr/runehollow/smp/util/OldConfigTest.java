@@ -1,0 +1,43 @@
+package fr.runehollow.smp.util;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.Test;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.Assert.*;
+
+/** Un serveur garde son ancien config.yml après une mise à jour : tout doit marcher quand même. */
+public class OldConfigTest {
+
+    private static YamlConfiguration config(String content) throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString(content);
+        config.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(
+                OldConfigTest.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8)));
+        return config;
+    }
+
+    @Test public void missingSectionsUseDefaults() throws Exception {
+        YamlConfiguration old = config("hardcore:\n  vie-de-base: 20\nmessages:\n  erreur: 'x'\n");
+        assertEquals(List.of("overworld", "nether", "end", "sift"), List.copyOf(Keys.of(old, "rtp.dimensions")));
+        assertEquals("nether", old.getString("rtp.dimensions.nether.monde"));
+        assertEquals(3000, old.getInt("rtp.dimensions.nether.rayon"));
+        assertEquals(5, old.getInt("rtp.dimensions.overworld.attente"));
+        assertEquals(5, old.getInt("teleportation.homes-max"));
+        assertTrue(old.isConfigurationSection("cours.raretes.epique"));
+        assertEquals(250, old.getInt("cours.raretes.epique.max"));
+        assertEquals(5, old.getInt("hotel-de-vente.taxe"));
+        assertNotNull(old.getString("messages.home-cree"));
+        assertEquals("x", old.getString("messages.erreur"));
+    }
+
+    @Test public void serverChoicesWin() throws Exception {
+        YamlConfiguration own = config("rtp:\n  dimensions:\n    overworld: { rayon: 100 }\n");
+        assertEquals(Set.of("overworld"), Keys.of(own, "rtp.dimensions"));
+        assertEquals(100, own.getInt("rtp.dimensions.overworld.rayon"));
+    }
+}

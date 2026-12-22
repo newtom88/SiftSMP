@@ -1,10 +1,10 @@
 package fr.runehollow.smp.teleport;
 
+import fr.runehollow.smp.util.Keys;
 import fr.runehollow.smp.util.Menu;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -34,10 +34,8 @@ public final class RandomTeleport {
     public void open(Player player) {
         module.attempts().run(player, () -> {
             Menu menu = new Menu(27, "Téléportation aléatoire");
-            ConfigurationSection section = module.plugin().getConfig().getConfigurationSection("rtp.dimensions");
-            if (section == null) return;
             int slot = 10;
-            for (String id : section.getKeys(false)) {
+            for (String id : Keys.of(module.plugin().getConfig(), "rtp.dimensions")) {
                 Dimension dimension = read(id);
                 if (dimension.world() == null) {
                     menu.set(slot, Menu.icon(dimension.icon(), dimension.name(), "Bientôt disponible..."));
