@@ -47,6 +47,10 @@ public final class CombatTracker implements Listener {
         return fleeing.contains(id);
     }
 
+    public boolean inCombat(UUID id) {
+        return until.getOrDefault(id, 0L) > System.currentTimeMillis();
+    }
+
     public void clear(UUID id) {
         until.remove(id);
     }

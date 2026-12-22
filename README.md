@@ -59,6 +59,9 @@ le serveur continue de tourner.
 | `/money [joueur]`, `/pay <joueur> <montant>`, `/baltop` | tous | Argent (`10k`, `2m` acceptés) |
 | `/shop` | tous | Boutique du serveur |
 | `/hdv`, `/hdv vendre <prix>` | tous | Hôtel de vente ; vend la pile tenue en main |
+| `/home [nom]`, `/sethome [nom]`, `/delhome <nom>` | tous | Homes, 5 max |
+| `/rtp` | tous | Téléportation aléatoire : Overworld, Nether, End, Sift (à venir) |
+| `/tpa <joueur>`, `/tpaccept`, `/tpdeny` | tous | Rejoindre un joueur |
 | `/eco <give\|take\|set> <joueur> <montant>` | admin | Gère l'argent |
 | `/eco reload` | admin | Recharge `shop.yml` |
 
@@ -86,12 +89,21 @@ Une fois avec un compte Java, une fois avec un compte Bedrock.
 - [ ] Au démarrage, aucune ligne `shop.yml : vente de ... désactivée`
 - [ ] Vendre beaucoup d'un objet : son prix de vente baisse à l'heure pile suivante
 
+Téléportations :
+
+- [ ] `/sethome`, `/home`, `/delhome`, et refus du 6e home
+- [ ] `/rtp` dans chaque dimension, puis l'attente (5 min, 1 h ailleurs)
+- [ ] Bouger ou prendre un coup annule ; impossible en combat
+- [ ] `/tpa` accepté puis refusé, sur Java et Bedrock
+
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
 ## Modules
 
 - [x] Hardcore et résurrection
 - [x] Économie, shop admin, hôtel de vente
+- [x] Homes, RTP, TPA
+- [ ] Dimension Sift
 - [ ] Clans et claims (à la mort, les claims sont libérés si c'était le dernier membre)
 - [ ] Métiers et quêtes de métier
 - [ ] Quêtes générales

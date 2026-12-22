@@ -61,6 +61,25 @@ hotel-de-vente:
   # Heures avant qu'une annonce expire
   duree: 48
 
+teleportation:
+  # Secondes sans bouger avant chaque téléportation (home, rtp, tpa).
+  # Toujours interdite en combat.
+  attente: 5
+  homes-max: 5
+  # Secondes avant qu'une demande /tpa expire
+  tpa-expiration: 60
+
+rtp:
+  # monde : overworld, nether, end, ou le nom exact d'un monde. Tant que ce monde
+  # n'existe pas, le menu affiche "Bientôt disponible".
+  # rayon en blocs, attente en minutes.
+  dimensions:
+    overworld: { nom: "Overworld", icone: GRASS_BLOCK, monde: overworld, rayon-min: 0, rayon: 5000, attente: 5 }
+    nether: { nom: "Nether", icone: NETHERRACK, monde: nether, rayon-min: 0, rayon: 3000, attente: 60 }
+    # rayon-min 1000 : évite l'île du dragon et le vide qui l'entoure
+    end: { nom: "End", icone: END_STONE, monde: end, rayon-min: 1000, rayon: 3000, attente: 60 }
+    sift: { nom: "Sift", icone: SCULK, monde: sift, rayon-min: 0, rayon: 3000, attente: 60 }
+
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
   mort-ecran: "<dark_red><bold>TU ES MORT</bold></dark_red><newline><newline><gray><cause></gray><newline><dark_gray>Le <date></dark_gray><newline><newline><white>Un joueur vivant peut encore te ramener avec un Totem d'âme.</white>"
@@ -98,3 +117,30 @@ messages:
   hdv-vendu: "<green><white><joueur></white> a acheté <white><nombre> x <objet></white> : tu gagnes <gold><montant></gold>.</green>"
   hdv-parti: "<red>Cette annonce n'est plus disponible.</red>"
   hdv-courrier: "<yellow><nombre> objet(s) à récupérer dans <white>/hdv</white>.</yellow>"
+  tp-attente: "<gray>Téléportation dans <white><secondes> s</white>, ne bouge plus...</gray>"
+  tp-annule: "<red>Téléportation annulée.</red>"
+  tp-combat: "<red>Impossible en combat.</red>"
+  tp-dangereux: "<red>L'arrivée est dangereuse ou bouchée, téléportation annulée.</red>"
+  tp-echec: "<red>Téléportation impossible.</red>"
+  home-aucun: "<gray>Tu n'as aucun home. Crée-en un avec <white>/sethome [nom]</white>.</gray>"
+  home-inconnu: "<red>Aucun home nommé <white><nom></white>.</red>"
+  home-nom-invalide: "<red>Nom invalide : 16 caractères max, lettres sans accent, chiffres, - et _.</red>"
+  home-dangereux: "<red>Impossible ici : l'endroit est dangereux.</red>"
+  home-limite: "<red>Tu as déjà <max> homes. Supprimes-en un avec /delhome.</red>"
+  home-cree: "<green>Home <white><nom></white> enregistré.</green>"
+  home-supprime: "<green>Home <white><nom></white> supprimé.</green>"
+  home-arrive: "<green>Bienvenue à <white><nom></white>.</green>"
+  rtp-recherche: "<gray>Recherche d'un endroit sûr...</gray>"
+  rtp-introuvable: "<red>Aucun endroit sûr trouvé, réessaie.</red>"
+  rtp-attente: "<red>Encore <white><temps></white> à attendre.</red>"
+  rtp-arrive: "<green><white><dimension></white> : tu es en <x> <y> <z>.</green>"
+  tpa-envoyee: "<gray>Demande envoyée à <white><joueur></white> (<secondes> s pour répondre).</gray>"
+  tpa-recue: "<gold><white><joueur></white> veut se téléporter à toi. <accepter> <refuser></gold>"
+  tpa-bouton-accepter: "<green>[/tpaccept]</green>"
+  tpa-bouton-refuser: "<red>[/tpdeny]</red>"
+  tpa-deja: "<red>Ta demande est déjà en attente.</red>"
+  tpa-aucune: "<red>Aucune demande en attente.</red>"
+  tpa-accord-fait: "<green>Tu as accepté <white><joueur></white>.</green>"
+  tpa-acceptee: "<green><white><joueur></white> a accepté ta demande.</green>"
+  tpa-refus-fait: "<gray>Tu as refusé <white><joueur></white>.</gray>"
+  tpa-refusee: "<red><white><joueur></white> a refusé ta demande.</red>"

@@ -25,6 +25,7 @@ public final class HardcoreModule {
     private final JavaPlugin plugin;
     private final Messages messages;
     private final SoulTotem totem;
+    private final CombatTracker combat;
     private final List<Consumer<UUID>> deathHooks = new ArrayList<>();
     private SoulStore store;
     private SoulRegistry registry;
@@ -33,6 +34,7 @@ public final class HardcoreModule {
         this.plugin = plugin;
         this.messages = new Messages(plugin);
         this.totem = new SoulTotem(plugin);
+        this.combat = new CombatTracker(plugin, messages);
     }
 
     public void start() throws Exception {
@@ -48,7 +50,6 @@ public final class HardcoreModule {
             }
         }
 
-        CombatTracker combat = new CombatTracker(plugin, messages);
         SoulMenu menu = new SoulMenu(this);
         var events = plugin.getServer().getPluginManager();
         events.registerEvents(new HardcoreListener(this, combat, menu), plugin);
@@ -148,6 +149,10 @@ public final class HardcoreModule {
 
     public SoulTotem totem() {
         return totem;
+    }
+
+    public CombatTracker combat() {
+        return combat;
     }
 
     public SoulRegistry registry() {

@@ -2,6 +2,7 @@ package fr.runehollow.smp;
 
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
+import fr.runehollow.smp.teleport.TeleportModule;
 import fr.runehollow.smp.util.Menu;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;
@@ -17,6 +18,7 @@ public final class SmpCore extends JavaPlugin {
 
     private HardcoreModule hardcore;
     private EconomyModule economy;
+    private TeleportModule teleport;
 
     @Override
     public void onEnable() {
@@ -27,7 +29,9 @@ public final class SmpCore extends JavaPlugin {
             hardcore.start();
             economy = new EconomyModule(this, hardcore);
             economy.start();
-            getLogger().info("SmpCore prêt : hardcore et économie actifs.");
+            teleport = new TeleportModule(hardcore);
+            teleport.start();
+            getLogger().info("SmpCore prêt : hardcore, économie et téléportations actifs.");
         } catch (Exception e) {
             // Sans la liste des morts, ils pourraient tous revenir : on ferme la porte.
             getLogger().log(Level.SEVERE, "Démarrage impossible, connexions bloquées par sécurité.", e);
@@ -37,6 +41,7 @@ public final class SmpCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (teleport != null) teleport.stop();
         if (economy != null) economy.stop();
         if (hardcore != null) hardcore.stop();
     }

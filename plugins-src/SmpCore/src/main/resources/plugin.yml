@@ -39,6 +39,28 @@ commands:
     description: Gérer l'argent des joueurs
     usage: /eco <give|take|set> <joueur> <montant>, ou /eco reload
     permission: smp.admin
+  home:
+    description: Aller à un de tes homes
+    usage: /home [nom]
+    aliases: [homes]
+  sethome:
+    description: Enregistrer un home ici
+    usage: /sethome [nom]
+  delhome:
+    description: Supprimer un home
+    usage: /delhome <nom>
+  rtp:
+    description: Téléportation aléatoire
+    usage: /rtp
+  tpa:
+    description: Demander à rejoindre un joueur
+    usage: /tpa <joueur>
+  tpaccept:
+    description: Accepter une demande de téléportation
+    usage: /tpaccept [joueur]
+  tpdeny:
+    description: Refuser une demande de téléportation
+    usage: /tpdeny [joueur]
 permissions:
   smp.admin:
     default: op

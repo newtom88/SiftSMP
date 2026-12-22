@@ -2,6 +2,7 @@ package fr.runehollow.smp.economy;
 
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.hardcore.Soul;
+import fr.runehollow.smp.util.Attempts;
 import fr.runehollow.smp.util.Messages;
 import org.bukkit.GameMode;
 import org.bukkit.command.CommandSender;
@@ -13,22 +14,15 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.sql.SQLException;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /** Monnaie, boutique et hôtel de vente. */
 public final class EconomyModule implements Listener {
 
-    /** Action sur la base qui peut échouer. */
-    @FunctionalInterface
-    public interface Action {
-        void run() throws SQLException;
-    }
-
     private final JavaPlugin plugin;
     private final HardcoreModule hardcore;
     private final Messages messages;
+    private final Attempts attempts;
     private EconomyStore store;
     private Shop shop;
     private Market market;
@@ -37,6 +31,7 @@ public final class EconomyModule implements Listener {
         this.plugin = plugin;
         this.hardcore = hardcore;
         this.messages = hardcore.messages();
+        this.attempts = new Attempts(plugin, messages);
     }
 
     public void start() throws Exception {
@@ -84,16 +79,8 @@ public final class EconomyModule implements Listener {
         });
     }
 
-    /** Exécute une action ; en cas de panne de la base, prévient le joueur et la console. */
-    public boolean attempt(CommandSender who, Action action) {
-        try {
-            action.run();
-            return true;
-        } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Erreur de la base économie", e);
-            if (who != null) who.sendMessage(messages.get("erreur"));
-            return false;
-        }
+    public boolean attempt(CommandSender who, Attempts.Action action) {
+        return attempts.run(who, action);
     }
 
     /** En créatif, les objets sont gratuits : on interdit de les transformer en argent. */

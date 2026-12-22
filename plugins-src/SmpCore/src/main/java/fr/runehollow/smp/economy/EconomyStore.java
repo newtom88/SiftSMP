@@ -1,12 +1,11 @@
 package fr.runehollow.smp.economy;
 
+import fr.runehollow.smp.util.SqliteStore;
+
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,7 +17,7 @@ import java.util.UUID;
  * Comptes et hôtel de vente. Chaque opération est une transaction : elle se fait en
  * entier ou pas du tout. Tout mouvement d'argent laisse une ligne dans "journal".
  */
-public final class EconomyStore implements AutoCloseable {
+public final class EconomyStore extends SqliteStore {
 
     public record Account(UUID id, String name, long balance) {
     }
@@ -31,37 +30,14 @@ public final class EconomyStore implements AutoCloseable {
 
     public enum Purchase { DONE, GONE, TOO_POOR, OWN }
 
-    @FunctionalInterface
-    private interface Work<T> {
-        T run() throws SQLException;
-    }
-
-    private final Connection db;
-
     public EconomyStore(Path file) throws SQLException, ClassNotFoundException {
-        Class.forName("org.sqlite.JDBC");
-        db = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
-        try (Statement st = db.createStatement()) {
-            st.execute("""
-                    CREATE TABLE IF NOT EXISTS accounts (
-                      uuid TEXT PRIMARY KEY, name TEXT NOT NULL,
-                      balance INTEGER NOT NULL CHECK (balance >= 0))""");
-            st.execute("""
-                    CREATE TABLE IF NOT EXISTS listings (
-                      id INTEGER PRIMARY KEY AUTOINCREMENT, seller TEXT NOT NULL, seller_name TEXT NOT NULL,
-                      item BLOB NOT NULL, price INTEGER NOT NULL CHECK (price > 0), expires_at INTEGER NOT NULL)""");
-            st.execute("""
-                    CREATE TABLE IF NOT EXISTS mailbox (
-                      id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, item BLOB NOT NULL)""");
-            st.execute("""
-                    CREATE TABLE IF NOT EXISTS journal (
-                      id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uuid TEXT NOT NULL,
-                      delta INTEGER NOT NULL, reason TEXT NOT NULL)""");
-            st.execute("""
-                    CREATE TABLE IF NOT EXISTS market (
-                      item TEXT PRIMARY KEY, rate INTEGER NOT NULL DEFAULT 1000, sold INTEGER NOT NULL DEFAULT 0)""");
-            st.execute("CREATE TABLE IF NOT EXISTS market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)");
-        }
+        super(file,
+                "accounts ( uuid TEXT PRIMARY KEY, name TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0))",
+                "listings ( id INTEGER PRIMARY KEY AUTOINCREMENT, seller TEXT NOT NULL, seller_name TEXT NOT NULL, item BLOB NOT NULL, price INTEGER NOT NULL CHECK (price > 0), expires_at INTEGER NOT NULL)",
+                "mailbox ( id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, item BLOB NOT NULL)",
+                "journal ( id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uuid TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL)",
+                "market ( item TEXT PRIMARY KEY, rate INTEGER NOT NULL DEFAULT 1000, sold INTEGER NOT NULL DEFAULT 0)",
+                "market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)");
     }
 
     // ─── Comptes ────────────────────────────────────────────────────────
@@ -240,11 +216,6 @@ public final class EconomyStore implements AutoCloseable {
         });
     }
 
-    @Override
-    public synchronized void close() throws SQLException {
-        db.close();
-    }
-
     // ─── Outils SQL ─────────────────────────────────────────────────────
 
     private boolean apply(UUID id, long delta, String reason) throws SQLException {
@@ -258,43 +229,6 @@ public final class EconomyStore implements AutoCloseable {
     private void log(UUID id, long delta, String reason) throws SQLException {
         update("INSERT INTO journal (at, uuid, delta, reason) VALUES (?, ?, ?, ?)",
                 System.currentTimeMillis(), id, delta, reason);
-    }
-
-    private <T> T transaction(Work<T> work) throws SQLException {
-        db.setAutoCommit(false);
-        try {
-            T result = work.run();
-            db.commit();
-            return result;
-        } catch (SQLException | RuntimeException e) {
-            db.rollback();
-            throw e;
-        } finally {
-            db.setAutoCommit(true);
-        }
-    }
-
-    private PreparedStatement prepare(String sql, Object... values) throws SQLException {
-        PreparedStatement ps = db.prepareStatement(sql);
-        for (int i = 0; i < values.length; i++) {
-            Object value = values[i];
-            if (value instanceof byte[] bytes) ps.setBytes(i + 1, bytes);
-            else if (value instanceof Number number) ps.setLong(i + 1, number.longValue());
-            else ps.setString(i + 1, String.valueOf(value));
-        }
-        return ps;
-    }
-
-    private int update(String sql, Object... values) throws SQLException {
-        try (PreparedStatement ps = prepare(sql, values)) {
-            return ps.executeUpdate();
-        }
-    }
-
-    private long number(String sql, Object... values) throws SQLException {
-        try (PreparedStatement ps = prepare(sql, values); ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getLong(1) : 0;
-        }
     }
 
     private Map<String, Long> pairs(String sql) throws SQLException {
