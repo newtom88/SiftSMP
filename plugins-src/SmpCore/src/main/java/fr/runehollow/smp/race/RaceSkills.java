@@ -142,9 +142,9 @@ public final class RaceSkills {
     private static List<String> texts(Race race, Branch branch) {
         return switch (branch) {
             case POUVOIR -> switch (race) {
-                case HUMAIN -> List.of("XP de métier +5 %", "XP de métier +10 %", "XP de métier +15 %");
-                case ZOMBIE -> List.of("Dégâts de nuit +10 %", "Dégâts de nuit +20 %", "Dégâts de nuit +30 %");
-                case PHANTOM -> List.of("Vitesse +3 %", "Vitesse +6 %", "Vitesse +9 %");
+                case HUMAIN -> List.of("XP de métier +5 %, recharge -15 %", "XP de métier +10 %, recharge -30 %", "XP de métier +15 %, absorption en plus");
+                case ZOMBIE -> List.of("Dégâts de nuit +10 %, recharge -15 %", "Dégâts de nuit +20 %, recharge -30 %", "Dégâts de nuit +30 %, frénésie de 10 s");
+                case PHANTOM -> List.of("Vitesse +3 %, recharge -15 %", "Vitesse +6 %, recharge -30 %", "Vitesse +9 %, rafale plus forte");
                 case CREEPER -> List.of("Recharge -15 %", "Recharge -30 %", "Explosion plus puissante");
                 case ENDER -> List.of("Recharge -15 %", "Recharge -30 %", "Téléportation jusqu'à 14 blocs");
                 case BLAZE -> List.of("Recharge -15 %", "Recharge -30 %", "Trois boules de feu à la fois");

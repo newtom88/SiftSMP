@@ -1,0 +1,28 @@
+# Après la mort du dragon (/vide). Redémarre le serveur après une modification.
+#
+# Contrats : chaque joueur en reçoit trois par semaine, tirés au sort le lundi.
+# Mêmes types que quetes.yml, sauf progres, etat et livraison.
+# Récompense : l'argent ci-dessous, et des Éclats du Vide (vide.eclats-contrat dans config.yml).
+contrats:
+  roche: { nom: "Creuser profond", texte: "Mine des minerais de redstone ou de lapis.", type: blocs, cibles: [REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE, LAPIS_ORE, DEEPSLATE_LAPIS_ORE], nombre: 150, argent: 2500 }
+  fer: { nom: "Le fer de la semaine", texte: "Mine des minerais de fer.", type: blocs, cibles: [IRON_ORE, DEEPSLATE_IRON_ORE], nombre: 250, argent: 2500 }
+  diamants: { nom: "Commande de joaillier", texte: "Mine des minerais de diamant.", type: blocs, cibles: [DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE], nombre: 24, argent: 3500 }
+  scierie: { nom: "Grande scierie", texte: "Coupe des bûches.", type: blocs, cibles: [OAK_LOG, BIRCH_LOG, SPRUCE_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG], nombre: 600, argent: 2000 }
+  moisson: { nom: "Pleine moisson", texte: "Récolte des cultures mûres.", type: blocs, cibles: [WHEAT, CARROTS, POTATOES, BEETROOTS], nombre: 900, argent: 2000 }
+  filet: { nom: "Filet plein", texte: "Pêche des poissons.", type: peche, cibles: [COD, SALMON, PUFFERFISH, TROPICAL_FISH], nombre: 60, argent: 2500 }
+  nuit: { nom: "Nettoyer la nuit", texte: "Tue des monstres, hors spawner.", type: monstres, cibles: [ZOMBIE, HUSK, DROWNED, SKELETON, STRAY, BOGGED, SPIDER, CREEPER], nombre: 200, argent: 2500 }
+  endermen: { nom: "Regards noirs", texte: "Tue des endermen.", type: monstres, cibles: [ENDERMAN], nombre: 60, argent: 3000 }
+  enfer: { nom: "Descente au Nether", texte: "Tue des créatures du Nether, hors spawner.", type: monstres, cibles: [BLAZE, WITHER_SKELETON, GHAST, HOGLIN, MAGMA_CUBE, PIGLIN_BRUTE], nombre: 60, argent: 3500 }
+  negoce: { nom: "Bon négociant", texte: "Vends des objets dans /shop.", type: vente, cibles: [BOUTIQUE], nombre: 1500, argent: 1500 }
+
+# Boutique : objet, quantité, prix en Éclats. TOTEM_AME est le Totem d'âme.
+boutique:
+  - "EXPERIENCE_BOTTLE 64 2"
+  - "GOLDEN_APPLE 8 2"
+  - "SHULKER_SHELL 2 4"
+  - "NETHERITE_SCRAP 4 5"
+  - "TOTEM_OF_UNDYING 1 6"
+  - "ENCHANTED_GOLDEN_APPLE 1 6"
+  - "NETHERITE_UPGRADE_SMITHING_TEMPLATE 1 6"
+  - "TOTEM_AME 1 12"
+  - "ELYTRA 1 20"

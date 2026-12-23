@@ -6,7 +6,9 @@ public enum Passive {
     PLUME("Plume", "FEATHER", "chute sans dégâts +%d bloc(s)"),
     CELERITE("Célérité", "SUGAR", "vitesse +%d %%"),
     TENACITE("Ténacité", "SHIELD", "armure +%d"),
-    MOISSON("Moisson", "SOUL_LANTERN", "âmes gagnées +%d %%");
+    MOISSON("Moisson", "SOUL_LANTERN", "âmes gagnées +%d %%"),
+    FUREUR("Fureur", "NETHERITE_SWORD", "dégâts +%d %%"),
+    CANALISATION("Canalisation", "CLOCK", "recharge des sorts -%d %%");
 
     public static final int MAX = 3;
     /** Prix des niveaux 1, 2 et 3. */
@@ -34,7 +36,8 @@ public enum Passive {
     public int value(int level) {
         return level * switch (this) {
             case VITALITE, TENACITE, PLUME -> 1;
-            case CELERITE -> 2;
+            case CELERITE, FUREUR -> 2;
+            case CANALISATION -> 8;
             case MOISSON -> 10;
         };
     }

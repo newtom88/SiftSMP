@@ -46,6 +46,10 @@ jobs:
               for vache in 1 2 3 4 5; do ./siftsmp.sh cmd "summon cow 0 200 0 {NoGravity:1b,NoAI:1b}"; done
               sleep 12; ./siftsmp.sh cmd "clearlag info"; sleep 1
               ./siftsmp.sh cmd "damage @e[type=cow,limit=1] 100"; sleep 2; ./siftsmp.sh cmd "clearlag info"
+              ./siftsmp.sh cmd "carte generer"; ./siftsmp.sh cmd "vide boss"; sleep 12
+              ./siftsmp.sh cmd "execute in minecraft:the_end run data get entity @e[type=wither_skeleton,limit=1] Health"; sleep 1
+              ./siftsmp.sh cmd "execute in minecraft:the_end run kill @e[type=wither_skeleton]"; sleep 2
+              ./siftsmp.sh cmd "carte pause"; sleep 1; ./siftsmp.sh cmd "worldborder get"; sleep 1
               for commande in "clearlag maintenant" "topluck" "grade" "casier Inconnu" "bannir Inconnu 1h essai" "rez Inconnu tout"; do
                 ./siftsmp.sh cmd "$commande"; sleep 1
               done
@@ -71,6 +75,11 @@ jobs:
           grep -oP "world : .*\(\K[0-9]+(?= créatures dedans)" essai-2.log | tee piles.txt
           test "$(sed -n 1p piles.txt)" -ge 5
           test "$(( $(sed -n 1p piles.txt) - $(sed -n 2p piles.txt) ))" = 1
+          grep -q "Le Héraut du Vide est apparu" essai-2.log
+          grep -q "400.0f" essai-2.log
+          grep -q "Le Héraut du Vide est vaincu" essai-2.log
+          grep -E "overworld : 10000 x 10000, [0-9]+,[0-9] % créé" essai-2.log
+          grep -E "world border is currently 10,?000" essai-2.log
           grep -q "moderateur : Modérateur" essai-2.log
           grep -q "Aucun joueur nommé Inconnu" essai-2.log
           test -f server/server-icon.png

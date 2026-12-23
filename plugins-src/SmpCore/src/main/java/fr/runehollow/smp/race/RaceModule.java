@@ -81,7 +81,8 @@ public final class RaceModule implements Listener {
         for (Soul soul : hardcore.registry().allDead()) forget(soul.id());
 
         var events = plugin().getServer().getPluginManager();
-        for (Listener listener : new Listener[]{this, wings, passives, powers}) events.registerEvents(listener, plugin());
+        hardcore.combat().truce((attacker, victim) -> isProtected(attacker));
+        for (Listener listener : new Listener[]{this, wings, passives, powers, new RaceGifts(this)}) events.registerEvents(listener, plugin());
         plugin().getServer().getScheduler().runTaskTimer(plugin(), this::tick, 20, 20);
         aura = new RaceAura(this);
         aura.start();
@@ -263,7 +264,7 @@ public final class RaceModule implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent event) {
         // Seulement contre un joueur : on peut toujours se défendre contre un monstre.
-        if (event.getEntity() instanceof Player && hardcore.combat().attacker(event.getDamager()) instanceof Player player
+        if (event.getEntity() instanceof Player && hardcore.combat().attacker(event) instanceof Player player
                 && isProtected(player)) event.setCancelled(true);
     }
 

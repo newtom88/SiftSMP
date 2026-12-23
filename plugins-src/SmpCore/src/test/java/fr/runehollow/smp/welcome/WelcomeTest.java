@@ -42,7 +42,7 @@ public class WelcomeTest {
     @Test public void clanLevelsAlwaysGiveSomething() {
         for (int level = 2; level <= ClanLevel.MAX; level++) assertFalse("" + level, ClanLevel.gains(level).isEmpty());
         assertEquals(0, ClanLevel.chest(1));
-        assertEquals(5, ClanLevel.claims(ClanLevel.MAX));
+        assertEquals(7, ClanLevel.claims(ClanLevel.MAX));
     }
 
     @Test public void wrapsText() {

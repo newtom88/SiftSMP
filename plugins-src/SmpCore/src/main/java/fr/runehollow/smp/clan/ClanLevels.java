@@ -1,5 +1,7 @@
 package fr.runehollow.smp.clan;
 
+import org.bukkit.attribute.Attribute;
+import fr.runehollow.smp.util.Perks;
 import fr.runehollow.smp.claim.ClaimModule;
 import fr.runehollow.smp.teleport.Warmup;
 import fr.runehollow.smp.util.Menu;
@@ -99,6 +101,8 @@ public final class ClanLevels implements Listener {
     /** Prix pour passer au niveau suivant. */
     private long price(int level) {
         List<Long> prices = module.plugin().getConfig().getLongList("clans.prix-niveaux");
+        // À part de la liste : un ancien config.yml s'arrête au niveau 10.
+        if (level == ClanLevel.BLESSING - 1) return Math.max(0, module.plugin().getConfig().getLong("clans.prix-niveau-11"));
         return prices.isEmpty() ? 0 : Math.max(0, prices.get(Math.min(level, prices.size()) - 1));
     }
 
@@ -110,8 +114,8 @@ public final class ClanLevels implements Listener {
                 List<String> lore = new java.util.ArrayList<>(ClanLevel.gains(each));
                 if (each == 1) lore.add("Le point de départ");
                 if (each > level) lore.add("Prix : " + module.economy().format(price(each - 1)));
-                // Deux lignes de cinq, centrées.
-                menu.set(10 + (each - 1) % 5 + 1 + (each - 1) / 5 * 9, Menu.icon(each <= level ? Material.LIME_STAINED_GLASS_PANE
+                // Une ligne de six, puis une de cinq.
+                menu.set(10 + (each - 1) % 6 + (each - 1) / 6 * 9, Menu.icon(each <= level ? Material.LIME_STAINED_GLASS_PANE
                         : each == level + 1 ? Material.YELLOW_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE,
                         "Niveau " + each, lore.toArray(String[]::new)));
             }
@@ -157,6 +161,14 @@ public final class ClanLevels implements Listener {
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1);
             menu(player, clan);
         });
+    }
+
+    /** Bénédiction du niveau 11, pour un membre qui se trouve sur un claim de son clan. */
+    public List<Perks.Perk> blessing(Player player) {
+        Clan clan = module.registry().of(player.getUniqueId()).orElse(null);
+        if (clan == null || level(clan.id()) < ClanLevel.BLESSING || claims == null || !claims.home(player, player.getLocation())) return List.of();
+        return List.of(new Perks.Perk("clan_minage", Attribute.BLOCK_BREAK_SPEED, 0.10, true),
+                new Perks.Perk("clan_vitesse", Attribute.MOVEMENT_SPEED, 0.05, true));
     }
 
     // ─── Coffre commun ──────────────────────────────────────────────────

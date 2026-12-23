@@ -1,5 +1,6 @@
 package fr.runehollow.smp.economy;
 
+import org.bukkit.Material;
 import fr.runehollow.smp.util.SqliteStore;
 
 import java.nio.file.Path;
@@ -38,7 +39,31 @@ public final class EconomyStore extends SqliteStore {
                 "journal ( id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uuid TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL)",
                 "market ( item TEXT PRIMARY KEY, rate INTEGER NOT NULL DEFAULT 1000, sold INTEGER NOT NULL DEFAULT 0)",
                 "market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)",
-                "shop_income (uuid TEXT PRIMARY KEY, hour INTEGER NOT NULL, total INTEGER NOT NULL)");
+                "shop_income (uuid TEXT PRIMARY KEY, hour INTEGER NOT NULL, total INTEGER NOT NULL)",
+                "villager_goods (uuid TEXT NOT NULL, item TEXT NOT NULL, hour INTEGER NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (uuid, item, hour))");
+    }
+
+    // ─── Achats aux villageois ──────────────────────────────────────────
+
+    public synchronized Map<VillagerGoods.Key, Integer> goods(long hour) throws SQLException {
+        try (PreparedStatement ps = prepare("SELECT * FROM villager_goods WHERE hour > ?", hour - VillagerGoods.HOURS); ResultSet rs = ps.executeQuery()) {
+            Map<VillagerGoods.Key, Integer> found = new HashMap<>();
+            while (rs.next()) {
+                Material material = Material.getMaterial(rs.getString("item"));
+                if (material != null) found.put(new VillagerGoods.Key(UUID.fromString(rs.getString("uuid")), material, rs.getLong("hour")), rs.getInt("amount"));
+            }
+            return found;
+        }
+    }
+
+    public synchronized void goods(Map<VillagerGoods.Key, Integer> changed, long hour) throws SQLException {
+        transaction(() -> {
+            for (Map.Entry<VillagerGoods.Key, Integer> each : changed.entrySet()) {
+                update("INSERT OR REPLACE INTO villager_goods (uuid, item, hour, amount) VALUES (?, ?, ?, ?)",
+                        each.getKey().player(), each.getKey().material().name(), each.getKey().hour(), each.getValue());
+            }
+            return update("DELETE FROM villager_goods WHERE hour <= ?", hour - VillagerGoods.HOURS);
+        });
     }
 
     // ─── Comptes ────────────────────────────────────────────────────────

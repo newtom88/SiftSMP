@@ -391,7 +391,7 @@ public final class Ghosts implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onAttack(EntityDamageByEntityEvent event) {
-        stop(module.hardcore().combat().attacker(event.getDamager()), event);
+        stop(module.hardcore().combat().attacker(event), event);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

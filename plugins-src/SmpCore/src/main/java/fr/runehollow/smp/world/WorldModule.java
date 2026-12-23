@@ -20,6 +20,7 @@ public final class WorldModule implements TabExecutor {
     private BloodMoon moon;
     private Airdrop airdrop;
     private Spawners spawners;
+    private Frontier frontier;
 
     public WorldModule(HardcoreModule hardcore, EconomyModule economy) {
         this.hardcore = hardcore;
@@ -32,6 +33,8 @@ public final class WorldModule implements TabExecutor {
         moon = new BloodMoon(hardcore);
         airdrop = new Airdrop(hardcore);
         spawners = new Spawners(hardcore, economy);
+        frontier = new Frontier(hardcore);
+        frontier.start();
         var events = plugin.getServer().getPluginManager();
         events.registerEvents(locks, plugin);
         events.registerEvents(moon, plugin);
@@ -42,10 +45,12 @@ public final class WorldModule implements TabExecutor {
             airdrop.tick();
         }, 20, 20);
         Commands.register(plugin, locks, "dimensions");
+        Commands.register(plugin, frontier, "carte");
         Commands.register(plugin, this, "lunedesang", "largage", "spawners");
     }
 
     public void stop() {
+        if (frontier != null) frontier.stop();
         if (moon != null) moon.end();
         if (airdrop != null) airdrop.clear();
         if (locks != null) locks.stop();

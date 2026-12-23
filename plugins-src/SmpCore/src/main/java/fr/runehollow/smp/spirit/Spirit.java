@@ -2,9 +2,7 @@ package fr.runehollow.smp.spirit;
 
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Réserve d'âmes et achats d'un joueur, sans dépendance au serveur. */
@@ -18,7 +16,7 @@ public final class Spirit {
     private int souls;
     private Chance chance = Chance.AUCUNE;
     private final Map<Passive, Integer> passives = new EnumMap<>(Passive.class);
-    private final Set<Spell> spells = EnumSet.noneOf(Spell.class);
+    private final Map<Spell, Integer> spells = new EnumMap<>(Spell.class);
     private final Spell[] slots = new Spell[2];
 
     public static Spirit read(int souls, String chance, String passives, String spells, String slots) {
@@ -31,8 +29,10 @@ public final class Spirit {
             if (passive != null) spirit.passives.put(passive, Math.clamp(Integer.parseInt(pair[1]), 0, Passive.MAX));
         }
         for (String part : spells.split(",")) {
-            Spell spell = parse(Spell.class, part);
-            if (spell != null) spirit.spells.add(spell);
+            // "SOIN:2", ou "SOIN" dans les sauvegardes d'avant les niveaux.
+            String[] pair = part.split(":");
+            Spell spell = parse(Spell.class, pair[0]);
+            if (spell != null) spirit.spells.put(spell, pair.length == 2 ? Math.clamp(Integer.parseInt(pair[1]), 1, Spell.MAX) : 1);
         }
         String[] equipped = slots.split(",", -1);
         for (int i = 0; i < Math.min(2, equipped.length); i++) spirit.slots[i] = parse(Spell.class, equipped[i]);
@@ -48,7 +48,7 @@ public final class Spirit {
     }
 
     public String spellsText() {
-        return spells.stream().map(Enum::name).collect(Collectors.joining(","));
+        return spells.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue()).collect(Collectors.joining(","));
     }
 
     public String slotsText() {
@@ -68,7 +68,7 @@ public final class Spirit {
     }
 
     public boolean knows(Spell spell) {
-        return spells.contains(spell);
+        return spells.containsKey(spell);
     }
 
     /** null si l'emplacement est vide. */
@@ -99,12 +99,30 @@ public final class Spirit {
     }
 
     public boolean learn(Spell spell) {
-        if (knows(spell) || !spend(spell.price())) return false;
-        spells.add(spell);
+        if (knows(spell) || !spend(spell.price(0))) return false;
+        spells.put(spell, 1);
         // Équipé tout de suite s'il reste une place.
         if (slots[0] == null) slots[0] = spell;
         else if (slots[1] == null) slots[1] = spell;
         return true;
+    }
+
+    /** 0 si le sort n'est pas appris. */
+    public int level(Spell spell) {
+        return spells.getOrDefault(spell, 0);
+    }
+
+    /** Les Éclats du Vide sont pris par l'appelant. */
+    public boolean improve(Spell spell) {
+        int level = level(spell);
+        if (level == 0 || level >= Spell.MAX || !spend(spell.price(level))) return false;
+        spells.put(spell, level + 1);
+        return true;
+    }
+
+    /** Secondes entre deux lancers pour ce joueur. */
+    public double cooldown(Spell spell) {
+        return spell.cooldown() * (100 - Passive.CANALISATION.value(level(Passive.CANALISATION))) / 100.0;
     }
 
     /** Un sort n'occupe qu'un emplacement : l'équiper ailleurs l'échange. */

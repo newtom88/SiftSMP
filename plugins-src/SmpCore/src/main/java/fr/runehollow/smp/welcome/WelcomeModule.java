@@ -75,6 +75,7 @@ public final class WelcomeModule implements Listener, TabExecutor {
         claims.zone(zone::covers);
         races.before(this::askRules);
         var events = plugin().getServer().getPluginManager();
+        combat().truce((attacker, victim) -> newcomers.is(attacker) || newcomers.is(victim) || zone.shelters(attacker));
         for (Listener listener : new Listener[]{this, zone, newcomers}) events.registerEvents(listener, plugin());
         plugin().getServer().getScheduler().runTaskTimer(plugin(), this::tick, 20, 20);
         Commands.register(plugin(), this, "spawn", "regles", "guide", "recompense");

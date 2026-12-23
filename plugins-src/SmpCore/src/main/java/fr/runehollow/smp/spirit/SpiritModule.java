@@ -1,5 +1,7 @@
 package fr.runehollow.smp.spirit;
 
+import fr.runehollow.smp.beyond.Shards;
+import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.job.JobListener;
@@ -43,7 +45,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,7 +61,9 @@ public final class SpiritModule implements Listener, TabExecutor {
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
     private final RaceModule races;
+    private final ClanModule clans;
     private final WorldModule world;
+    private final Shards shards;
     private final Attempts attempts;
     private final Perks perks;
     private final NamespacedKey focus;
@@ -68,18 +71,20 @@ public final class SpiritModule implements Listener, TabExecutor {
     private final Set<UUID> dirty = new HashSet<>();
     private final Map<UUID, Map<Spell, Long>> ready = new HashMap<>();
     private final Map<UUID, Long> lastUse = new HashMap<>();
-    /** Un bond protège de la chute jusqu'à cette heure. */
-    private final Map<UUID, Long> leaping = new HashMap<>();
+    private final Casting casting;
     private Map<UUID, Spirit> spirits = new HashMap<>();
     private SpiritStore store;
 
-    public SpiritModule(HardcoreModule hardcore, EconomyModule economy, RaceModule races, WorldModule world, Perks perks) {
+    public SpiritModule(HardcoreModule hardcore, EconomyModule economy, RaceModule races, ClanModule clans, WorldModule world, Shards shards, Perks perks) {
+        this.clans = clans;
+        this.shards = shards;
         this.hardcore = hardcore;
         this.economy = economy;
         this.races = races;
         this.world = world;
         this.perks = perks;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
+        this.casting = new Casting(hardcore.plugin(), clans);
         this.focus = new NamespacedKey(hardcore.plugin(), "focus_ame");
         this.hidden = new NamespacedKey(hardcore.plugin(), "barre_ame_cachee");
     }
@@ -154,7 +159,7 @@ public final class SpiritModule implements Listener, TabExecutor {
                 .append(Component.text(" " + spirit.souls(), spirit.souls() == Spirit.MAX ? NamedTextColor.GOLD : NamedTextColor.AQUA));
         for (int i = 0; i < 2; i++) {
             Spell spell = spirit.slot(i);
-            if (spell == null) continue;
+            if (spell == null || !spell.usable(races.race(player))) continue;
             long wait = wait(player, spell);
             NamedTextColor color = wait > 0 || spirit.souls() < spell.cost() ? NamedTextColor.DARK_GRAY : NamedTextColor.AQUA;
             bar = bar.append(Component.text("  ")).append(PackFont.icon(id, Glyph.ECLAIR, color)).append(Component.text(" " + spell.label() + (wait > 0 ? " " + (wait + 999) / 1000 + "s" : ""), color));
@@ -179,9 +184,13 @@ public final class SpiritModule implements Listener, TabExecutor {
             double life = health == null ? 20 : health.getBaseValue();
             souls = life >= 150 ? plugin().getConfig().getInt("ame.boss") : (int) Math.clamp(Math.round(life / 5), 1, 15);
         }
-        of(killer).gain(world.bloodMoon() ? souls * 2 : souls);
-        dirty.add(killer.getUniqueId());
+        reward(killer, world.bloodMoon() ? souls * 2 : souls);
         killer.getWorld().spawnParticle(Particle.SOUL, victim.getLocation().add(0, 1, 0), 6, 0.3, 0.4, 0.3, 0.02);
+    }
+
+    public void reward(Player player, int souls) {
+        of(player).gain(souls);
+        dirty.add(player.getUniqueId());
     }
 
     private List<Perks.Perk> bonuses(Player player) {
@@ -190,6 +199,7 @@ public final class SpiritModule implements Listener, TabExecutor {
         return List.of(new Perks.Perk("ame_vitalite", Attribute.MAX_HEALTH, 2 * spirit.level(Passive.VITALITE), false),
                 new Perks.Perk("ame_plume", Attribute.SAFE_FALL_DISTANCE, spirit.level(Passive.PLUME), false),
                 new Perks.Perk("ame_celerite", Attribute.MOVEMENT_SPEED, 0.02 * spirit.level(Passive.CELERITE), true),
+                new Perks.Perk("ame_fureur", Attribute.ATTACK_DAMAGE, 0.02 * spirit.level(Passive.FUREUR), true),
                 new Perks.Perk("ame_tenacite", Attribute.ARMOR, spirit.level(Passive.TENACITE), false));
     }
 
@@ -268,65 +278,42 @@ public final class SpiritModule implements Listener, TabExecutor {
 
     private void cast(Player player, Spell spell) {
         if (races.isProtected(player)) return;
+        if (!spell.usable(races.race(player))) {
+            ActionBar.show(player, messages().get("ame-autre-race", "race", spell.race().label()));
+            return;
+        }
         long wait = wait(player, spell);
         if (wait > 0) {
             ActionBar.show(player, messages().get("race-recharge", "secondes", (wait + 999) / 1000));
             return;
         }
-        if (!of(player).spend(spell.cost())) {
+        Spirit spirit = of(player);
+        if (spirit.souls() < spell.cost()) {
             ActionBar.show(player, messages().get("ame-insuffisante", "nombre", spell.cost()));
             return;
         }
+        // Rien n'est dépensé si le sort n'a pas de cible.
+        if (!casting.cast(player, spell, spirit.level(spell))) {
+            ActionBar.show(player, messages().get("ame-sans-cible"));
+            return;
+        }
+        spirit.spend(spell.cost());
         dirty.add(player.getUniqueId());
         ready.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>())
-                .put(spell, System.currentTimeMillis() + spell.cooldown() * 1000L);
-        var at = player.getLocation();
-        switch (spell) {
-            case SOIN -> {
-                player.heal(6);
-                at.getWorld().spawnParticle(Particle.HEART, at.clone().add(0, 1.5, 0), 8, 0.4, 0.4, 0.4);
-                at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
-            }
-            case BOND -> {
-                Vector leap = at.getDirection().multiply(1.5);
-                player.setVelocity(leap.setY(Math.clamp(leap.getY() + 0.4, 0.4, 1.1)));
-                leaping.put(player.getUniqueId(), System.currentTimeMillis() + 6000);
-                at.getWorld().spawnParticle(Particle.SOUL, at, 20, 0.3, 0.1, 0.3, 0.05);
-                at.getWorld().playSound(at, Sound.ENTITY_BREEZE_JUMP, 1, 1);
-            }
-            case ONDE -> {
-                at.getWorld().spawnParticle(Particle.SONIC_BOOM, at.clone().add(0, 1, 0), 1);
-                at.getWorld().playSound(at, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7f, 1.4f);
-                for (LivingEntity target : at.getWorld().getNearbyLivingEntities(at, 5)) {
-                    if (target.equals(player) || !(target instanceof Enemy) && !(target instanceof Player)) continue;
-                    double before = target.getHealth() + target.getAbsorptionAmount();
-                    // Passe par les protections habituelles : clan, spawn, débutants. Sans dégâts, pas de recul.
-                    target.damage(6, player);
-                    if (target.getHealth() + target.getAbsorptionAmount() >= before) continue;
-                    Vector away = target.getLocation().toVector().subtract(at.toVector()).setY(0);
-                    if (away.lengthSquared() < 0.01) away = at.getDirection().setY(0);
-                    if (away.lengthSquared() > 0) target.setVelocity(away.normalize().multiply(1.3).setY(0.5));
-                }
-            }
-            case BOUCLIER -> {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 200, 1));
-                at.getWorld().playSound(at, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 0.8f);
-            }
-        }
+                .put(spell, System.currentTimeMillis() + Math.round(spirit.cooldown(spell) * 1000));
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onFall(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
-        Long until = leaping.remove(player.getUniqueId());
-        if (until != null && until > System.currentTimeMillis()) event.setCancelled(true);
+        if (casting.landed(player)) event.setCancelled(true);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         lastUse.remove(id);
-        leaping.remove(id);
+        casting.forget(id);
         ActionBar.forget(id);
     }
 
@@ -344,7 +331,7 @@ public final class SpiritModule implements Listener, TabExecutor {
         menu.set(4, Menu.icon(Material.SOUL_LANTERN, "Âmes : " + spirit.souls() + " / " + Spirit.MAX,
                 Menu.bar(spirit.souls(), Spirit.MAX), "Tue des monstres et des joueurs", "Double sous la Lune de sang",
                 "La réserve est perdue à ta mort,", "mais pas les passifs ni les sorts"));
-        int slot = 11;
+        int slot = 10;
         for (Passive passive : Passive.values()) {
             int level = spirit.level(passive);
             List<String> lore = new ArrayList<>(List.of(Menu.bar(level, Passive.MAX)));
@@ -357,14 +344,18 @@ public final class SpiritModule implements Listener, TabExecutor {
             menu.set(slot++, Menu.icon(material(passive.icon()), passive.label() + " " + "I".repeat(level), lore.toArray(String[]::new)),
                     level == Passive.MAX ? null : p -> buy(p, of(p).level(passive) == level && of(p).raise(passive)));
         }
-        slot = 20;
+        slot = 19;
         for (Spell spell : Spell.values()) {
-            boolean known = spirit.knows(spell);
-            String equipped = spirit.slot(0) == spell ? "Équipé : clic droit" : spirit.slot(1) == spell ? "Équipé : accroupi + clic droit" : "Non équipé";
-            menu.set(slot++, Menu.icon(material(spell.icon()), spell.label(), spell.text(), "Coût : " + spell.cost() + " âmes",
-                    "Recharge : " + spell.cooldown() + " s", known ? equipped : "Prix : " + spell.price() + " âmes",
-                    known ? "Clique pour l'équiper" : "Clique pour l'apprendre"), known ? p -> equipMenu(p, spell) : p -> buy(p, of(p).learn(spell)));
-            if (slot == 22) slot++;
+            // Six sorts pour tous, puis celui de la race actuelle.
+            if (!spell.usable(races.race(player))) continue;
+            int level = spirit.level(spell);
+            List<String> lore = new ArrayList<>(List.of(spell.text(level), "Coût : " + spell.cost() + " âmes",
+                    "Recharge : " + Math.round(spirit.cooldown(spell)) + " s"));
+            if (spell.race() != null) lore.add("Réservé à la race " + spell.race().label());
+            lore.add(level == 0 ? "Prix : " + spell.price(0) + " âmes" : place(spirit, spell));
+            lore.add(level == 0 ? "Clique pour l'apprendre" : "Clique pour l'équiper ou l'améliorer");
+            menu.set(slot++, Menu.icon(material(spell.icon()), spell.label() + (level == 0 ? "" : " " + "I".repeat(level)), lore.toArray(String[]::new)),
+                    level > 0 ? p -> spellMenu(p, spell) : p -> buy(p, of(p).learn(spell)));
         }
         int price = Math.clamp(plugin().getConfig().getInt("ame.seconde-chance"), 1, Spirit.MAX);
         menu.set(31, switch (spirit.chance()) {
@@ -398,20 +389,53 @@ public final class SpiritModule implements Listener, TabExecutor {
         open(player);
     }
 
-    private void equipMenu(Player player, Spell spell) {
-        Menu menu = new Menu(27, "Équiper : " + spell.label());
+    private static String place(Spirit spirit, Spell spell) {
+        return spirit.slot(0) == spell ? "Équipé : clic droit" : spirit.slot(1) == spell ? "Équipé : accroupi + clic droit" : "Non équipé";
+    }
+
+    private void spellMenu(Player player, Spell spell) {
+        Spirit spirit = of(player);
+        int level = spirit.level(spell);
+        Menu menu = new Menu(27, spell.label() + " " + "I".repeat(level));
         for (int i = 0; i < 2; i++) {
             int index = i;
-            Spell current = of(player).slot(i);
-            menu.set(11 + 4 * i, Menu.icon(Material.AMETHYST_SHARD, i == 0 ? "Clic droit" : "Accroupi + clic droit",
-                    "Actuel : " + (current == null ? "aucun" : current.label()), "Clique pour choisir"), p -> {
+            Spell current = spirit.slot(i);
+            menu.set(10 + 2 * i, Menu.icon(Material.AMETHYST_SHARD, i == 0 ? "Clic droit" : "Accroupi + clic droit",
+                    "Actuel : " + (current == null ? "aucun" : current.label()), "Clique pour y mettre ce sort"), p -> {
                 of(p).equip(spell, index);
                 dirty.add(p.getUniqueId());
                 open(p);
             });
         }
+        if (level == Spell.MAX) menu.set(15, Menu.icon(Material.NETHER_STAR, "Niveau maximum", spell.text(level)));
+        else {
+            List<String> lore = new ArrayList<>(List.of("Maintenant : " + spell.text(level), "Ensuite : " + spell.text(level + 1),
+                    "Prix : " + spell.price(level) + " âmes"));
+            if (spell.shards(level) > 0) {
+                lore.add("et " + spell.shards(level) + " Éclats du Vide (tu en as " + shards.of(player.getUniqueId()) + ")");
+                lore.add("Les Éclats se gagnent après le dragon : /vide");
+            }
+            lore.add("Clique pour améliorer");
+            menu.set(15, Menu.icon(Material.ENCHANTED_BOOK, "Passer au niveau " + "I".repeat(level + 1), lore.toArray(String[]::new)),
+                    p -> improve(p, spell, level));
+        }
         menu.set(22, Menu.icon(Material.ARROW, "Retour"), this::open);
         menu.open(player);
+    }
+
+    private void improve(Player player, Spell spell, int shown) {
+        Spirit spirit = of(player);
+        if (spirit.level(spell) != shown) return;
+        // Les âmes d'abord vérifiées : des Éclats ne doivent pas partir pour rien.
+        if (spirit.souls() < spell.price(shown)) {
+            buy(player, false);
+            return;
+        }
+        if (!shards.spend(player.getUniqueId(), spell.shards(shown))) {
+            player.sendMessage(messages().get("vide-manque"));
+            return;
+        }
+        buy(player, spirit.improve(spell));
     }
 
     private void giveFocus(Player player) {

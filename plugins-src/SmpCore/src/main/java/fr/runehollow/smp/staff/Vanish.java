@@ -123,6 +123,6 @@ final class Vanish implements Listener {
     /** Frapper sans être vu serait de la triche. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onAttack(EntityDamageByEntityEvent event) {
-        stop(module.hardcore().combat().attacker(event.getDamager()), event);
+        stop(module.hardcore().combat().attacker(event), event);
     }
 }

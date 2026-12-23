@@ -1,5 +1,6 @@
 package fr.runehollow.smp;
 
+import fr.runehollow.smp.beyond.BeyondModule;
 import fr.runehollow.smp.board.BoardModule;
 import fr.runehollow.smp.claim.ClaimModule;
 import fr.runehollow.smp.clan.ClanModule;
@@ -58,6 +59,7 @@ public final class SmpCore extends JavaPlugin {
     private Perks perks;
     private WelcomeModule welcome;
     private CollectionModule collections;
+    private BeyondModule beyond;
     private SpiritModule spirit;
     private StaffModule staff;
 
@@ -99,12 +101,16 @@ public final class SmpCore extends JavaPlugin {
             wars = new WarModule(hardcore, economy, clans);
             wars.start();
             clans.levels().connect(teleport.warmup(), claims);
+            perks.source(clans.levels()::blessing);
             welcome = new WelcomeModule(hardcore, economy, teleport, races, claims);
             welcome.start();
             collections = new CollectionModule(hardcore, economy, perks);
             collections.start();
-            spirit = new SpiritModule(hardcore, economy, races, world, perks);
+            beyond = new BeyondModule(hardcore, economy, jobs);
+            beyond.start();
+            spirit = new SpiritModule(hardcore, economy, races, clans, world, beyond.shards(), perks);
             spirit.start();
+            beyond.souls(spirit::reward);
             deaths.snapshots().only(item -> !races.wings().is(item));
             deaths.snapshots().keep(Snapshots.Part.RACE, keeper(races::snapshot, races::restore));
             deaths.snapshots().keep(Snapshots.Part.AMES, keeper(spirit::snapshot, (player, saved) -> spirit.restore(player, saved)));
@@ -147,6 +153,7 @@ public final class SmpCore extends JavaPlugin {
     public void onDisable() {
         if (staff != null) staff.stop();
         if (spirit != null) spirit.stop();
+        if (beyond != null) beyond.stop();
         if (collections != null) collections.stop();
         if (welcome != null) welcome.stop();
         if (wars != null) wars.stop();

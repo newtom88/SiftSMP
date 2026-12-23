@@ -75,7 +75,7 @@ public final class Newcomers implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
-        Player attacker = module.combat().attacker(event.getDamager());
+        Player attacker = module.combat().attacker(event);
         if (attacker == null || attacker.equals(victim)) return;
         Component reason = is(attacker) ? module.messages().get("debutant-pvp-toi")
                 : is(victim) ? module.messages().get("debutant-pvp", "joueur", victim.getName()) : null;

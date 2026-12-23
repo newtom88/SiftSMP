@@ -1,5 +1,13 @@
 package fr.runehollow.smp.race;
 
+import java.util.List;
+import org.bukkit.potion.PotionEffectTypeCategory;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.attribute.Attribute;
 import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.teleport.SafeSpot;
 import fr.runehollow.smp.teleport.SpotFinder;
@@ -30,6 +38,10 @@ public final class RacePowers implements Listener {
     private final RaceModule module;
     private final Map<UUID, Long> ready = new HashMap<>();
     private final Map<UUID, Long> lastUse = new HashMap<>();
+    /** Fin de la frénésie de chaque Zombie. */
+    private final Map<UUID, Long> frenzy = new HashMap<>();
+    /** Un élan de Phantom protège de la chute jusqu'à cette heure. */
+    private final Map<UUID, Long> gusts = new HashMap<>();
 
     public RacePowers(RaceModule module) {
         this.module = module;
@@ -83,14 +95,82 @@ public final class RacePowers implements Listener {
             case CREEPER -> explode(player);
             case ENDER -> blink(player);
             case BLAZE -> fireball(player);
-            default -> false;
+            case HUMAIN -> breath(player);
+            case ZOMBIE -> rage(player);
+            case PHANTOM -> gust(player);
         };
         if (done) {
             int seconds = Math.max(1, module.plugin().getConfig().getInt("races.recharge." + race.key()));
             ready.put(id, now + seconds * 10L * module.skills().cooldown(player));
         } else {
-            ActionBar.show(player, module.messages().get("race-pouvoir-rate"));
+            ActionBar.show(player, module.messages().get(race == Race.HUMAIN ? "race-souffle-inutile" : "race-pouvoir-rate"));
         }
+    }
+
+    // ─── Humain ─────────────────────────────────────────────────────────
+
+    /** Refusé à pleine vie et sans mal à soigner : il ne sera pas gâché par un clic de trop. */
+    private boolean breath(Player player) {
+        List<PotionEffectType> bad = player.getActivePotionEffects().stream().map(PotionEffect::getType)
+                .filter(t -> t.getCategory() == PotionEffectTypeCategory.HARMFUL).toList();
+        var life = player.getAttribute(Attribute.MAX_HEALTH);
+        if (bad.isEmpty() && life != null && player.getHealth() >= life.getValue()) return false;
+        bad.forEach(player::removePotionEffect);
+        player.setFireTicks(0);
+        player.heal(6);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 0));
+        if (module.skills().mastered(player)) player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 200, 0));
+        player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1.8, 0), 6, 0.4, 0.3, 0.4);
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_BREATH, 1, 1);
+        return true;
+    }
+
+    // ─── Zombie ─────────────────────────────────────────────────────────
+
+    private boolean rage(Player player) {
+        int seconds = module.skills().mastered(player) ? 10 : 6;
+        frenzy.put(player.getUniqueId(), System.currentTimeMillis() + seconds * 1000L);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, seconds * 20, 0));
+        player.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, player.getLocation().add(0, 1.5, 0), 6, 0.4, 0.4, 0.4);
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 0.8f, 0.7f);
+        return true;
+    }
+
+    /** Un coup au corps à corps rend un quart de ses dégâts, 2 coeurs au plus. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBite(EntityDamageByEntityEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(event.getDamager() instanceof Player player)) return;
+        if (frenzy.getOrDefault(player.getUniqueId(), 0L) < System.currentTimeMillis() || module.race(player) != Race.ZOMBIE
+                || !(event.getEntity() instanceof LivingEntity)) return;
+        player.heal(Math.min(4, event.getFinalDamage() * 0.25));
+    }
+
+    // ─── Phantom ────────────────────────────────────────────────────────
+
+    /** Depuis le sol, il monte ; en vol, il accélère dans la direction regardée. */
+    private boolean gust(Player player) {
+        double force = module.skills().mastered(player) ? 1.6 : 1.2;
+        if (player.isGliding()) player.setVelocity(player.getVelocity().add(player.getLocation().getDirection().multiply(force)));
+        else player.setVelocity(player.getVelocity().setY(force * 0.9));
+        gusts.put(player.getUniqueId(), System.currentTimeMillis() + 6000);
+        player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation(), 15, 0.4, 0.1, 0.4, 0.05);
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1, 0.8f);
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
+        Long until = gusts.remove(player.getUniqueId());
+        if (until != null && until > System.currentTimeMillis()) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        lastUse.remove(id);
+        frenzy.remove(id);
+        gusts.remove(id);
     }
 
     private boolean terrain() {

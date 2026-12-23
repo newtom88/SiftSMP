@@ -162,7 +162,7 @@ public final class ClaimProtection implements Listener {
     public void onDamage(EntityDamageByEntityEvent event) {
         Entity victim = event.getEntity();
         if (victim instanceof Player || victim instanceof Enemy) return;
-        Player attacker = combat.attacker(event.getDamager());
+        Player attacker = combat.attacker(event);
         if (attacker == null) return;
         // Un golem ou un loup qui t'attaque : tu peux te défendre.
         if (victim instanceof Mob mob && attacker.equals(mob.getTarget())) return;

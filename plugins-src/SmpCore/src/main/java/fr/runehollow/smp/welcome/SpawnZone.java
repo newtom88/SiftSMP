@@ -57,6 +57,10 @@ final class SpawnZone implements Listener {
         return radius > 0 && covers(new Claim.Spot(at.getWorld().getName(), at.getBlockX() >> 4, at.getBlockZ() >> 4));
     }
 
+    boolean shelters(Player player) {
+        return safe(player);
+    }
+
     private boolean safe(Player player) {
         return covers(player.getLocation()) && !module.combat().inCombat(player.getUniqueId());
     }
@@ -72,7 +76,7 @@ final class SpawnZone implements Listener {
     public void onAttack(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
         CombatTracker combat = module.combat();
-        Player attacker = combat.attacker(event.getDamager());
+        Player attacker = combat.attacker(event);
         if (attacker == null || attacker.equals(victim) || !safe(attacker)) return;
         event.setCancelled(true);
         ActionBar.show(attacker, module.messages().get("spawn-paix"));

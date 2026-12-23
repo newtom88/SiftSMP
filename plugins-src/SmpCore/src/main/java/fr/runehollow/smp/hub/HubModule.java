@@ -43,6 +43,7 @@ public final class HubModule implements TabExecutor {
             new Button(23, Material.BOOKSHELF, "Collections", "Des bonus permanents à débloquer", "collections", false),
             new Button(24, Material.DRAGON_HEAD, "Ma race", "Pouvoir et arbre de compétences", "race", false),
             new Button(25, Material.OMINOUS_TRIAL_KEY, "Âmes", "Ramener un mort avec des totems", "ames", false),
+            new Button(49, Material.ECHO_SHARD, "Après le dragon", "Contrats, Héraut du Vide et Éclats", "vide", false),
             // Déplacements et clans
             new Button(28, Material.RED_BED, "Mes homes", "Aller, créer, supprimer", "homes", false),
             new Button(29, Material.ENDER_PEARL, "Téléportation aléatoire", "Overworld, Nether, End", "rtp", false),

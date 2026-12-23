@@ -74,6 +74,7 @@ public final class VillagerListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTrade(PlayerTradeEvent event) {
+        module.economy().boughtFromVillager(event.getPlayer(), event.getTrade().getResult());
         if (!(event.getVillager() instanceof Villager villager) || !module.traded(villager)) return;
         Player player = event.getPlayer();
         player.sendMessage(module.messages().get("villageois-pause", "temps", Travel.duration(module.pause(villager))));

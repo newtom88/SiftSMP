@@ -162,6 +162,13 @@ commands:
   esprit:
     description: Barre d'âme, passifs, sorts et seconde chance
     usage: /esprit
+  vide:
+    description: Après le dragon, contrats, Héraut du Vide et boutique
+    usage: /vide
+  carte:
+    description: Taille de la carte et sa création à l'avance
+    usage: /carte, /carte generer [overworld|nether|end], ou /carte pause
+    permission: smp.admin
   trade:
     description: Échanger avec un joueur à côté de toi
     usage: /trade [joueur]

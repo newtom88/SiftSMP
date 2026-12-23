@@ -88,6 +88,18 @@ public final class QuestConfig {
         return result;
     }
 
+    /** Quêtes sans chapitre, répétées chaque semaine. Seules les actions comptées sont possibles. */
+    public static Map<String, Quest> contracts(ConfigurationSection list, Predicate<String> countable, Consumer<String> say) {
+        Map<String, Quest> found = new LinkedHashMap<>();
+        for (String key : list == null ? List.<String>of() : List.copyOf(list.getKeys(false))) {
+            Quest quest = quest(key, list.getConfigurationSection(key), countable, say);
+            if (quest == null) continue;
+            if (quest.type().watched() || quest.type() == Type.LIVRAISON) say.accept("contrat " + key + " : type impossible");
+            else found.put(key, quest);
+        }
+        return found;
+    }
+
     private static Quest quest(String id, ConfigurationSection section, Predicate<String> countable, Consumer<String> say) {
         if (section == null) return null;
         Type type;

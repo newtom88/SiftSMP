@@ -1,5 +1,7 @@
 package fr.runehollow.smp.staff;
 
+import fr.runehollow.smp.util.Items;
+import fr.runehollow.smp.util.Hidden;
 import fr.runehollow.smp.death.DeathModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
@@ -75,6 +77,9 @@ public final class StaffModule implements TabExecutor {
         for (Listener listener : new Listener[]{ranks, sanctions, freeze, vanish, duty, luck}) {
             plugin().getServer().getPluginManager().registerEvents(listener, plugin());
         }
+        hardcore.combat().truce((attacker, victim) -> freeze.is(attacker) || Hidden.is(attacker));
+        economy.onSuspicion((player, material, count) -> alert("smp.staff.topluck", messages().get("staff-villageois",
+                "joueur", player.getName(), "nombre", count, "objet", Items.readable(material))));
         Commands.register(plugin(), this, "warn", "mute", "unmute", "expulser", "bannir", "debannir", "casier", "freeze", "invsee",
                 "vanish", "staff", "sc", "signaler", "signalements", "topluck", "grade");
     }
@@ -233,7 +238,7 @@ public final class StaffModule implements TabExecutor {
         Stream<String> options = switch (args.length) {
             case 1 -> Set.of("vanish", "staff", "sc", "signalements", "topluck").contains(command.getName()) ? Stream.empty()
                     : plugin().getServer().getOnlinePlayers().stream()
-                    .filter(p -> !(sender instanceof Player viewer) || !fr.runehollow.smp.util.Hidden.from(viewer, p)).map(Player::getName);
+                    .filter(p -> !(sender instanceof Player viewer) || !Hidden.from(viewer, p)).map(Player::getName);
             case 2 -> switch (command.getName()) {
                 case "grade" -> Stream.concat(ranks.all().stream().map(Rank::key), Stream.of("aucun"));
                 case "mute", "bannir" -> Stream.of("30m", "2h", "1j", "7j", "30j", "perm");

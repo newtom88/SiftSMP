@@ -37,6 +37,7 @@ public final class DeathModule implements Listener, TabExecutor {
     private final Memorial memorial;
     private final Snapshots snapshots;
     private Graves graves;
+    private final Bodies bodies = new Bodies(this);
     private Bounties bounties;
     private DeathStore store;
 
@@ -82,7 +83,8 @@ public final class DeathModule implements Listener, TabExecutor {
         hardcore.onReturn(snapshots::restore);
         hardcore.rez(snapshots::rez);
         var events = plugin().getServer().getPluginManager();
-        for (Listener listener : new Listener[]{this, ghosts, graves, snapshots}) events.registerEvents(listener, plugin());
+        for (Listener listener : new Listener[]{this, ghosts, graves, snapshots, bodies}) events.registerEvents(listener, plugin());
+        hardcore.combat().onFlee(bodies::leave);
         ghosts.start();
         memorial.start();
         hardcore.ghosts(ghosts::enter, ghosts::leave);
@@ -90,6 +92,7 @@ public final class DeathModule implements Listener, TabExecutor {
     }
 
     public void stop() {
+        bodies.stop();
         if (store != null) attempts.run(null, store::close);
     }
 

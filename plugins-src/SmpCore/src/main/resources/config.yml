@@ -9,7 +9,10 @@ hardcore:
 combat:
   # Secondes pendant lesquelles un joueur est "en combat" après un coup JcJ
   duree: 15
-  # Pendant ce temps : pas de téléportation, et une déconnexion est annoncée à tous.
+  # Secondes pendant lesquelles le corps d'un joueur parti en plein combat reste attaquable. 0 : jamais.
+  # Seulement s'il part de lui-même. Une connexion perdue ou une expulsion ne compte pas.
+  corps: 15
+  # Pendant ce temps, aucune téléportation
 
 # Textures des objets maison, proposées à la connexion. Bedrock les reçoit par Geyser.
 textures:
@@ -34,6 +37,9 @@ economie:
   argent-de-depart: 500
   # Argent maximum qu'un joueur peut gagner par heure en vendant au /shop. 0 = aucun plafond
   plafond-ventes-heure: 5000
+  # Le /shop ne rachète pas ce qui a été acheté à un villageois depuis 24 h, par le vendeur ou son clan.
+  # Le staff est prévenu à partir de ce nombre d'objets
+  alerte-villageois: 64
 
 # Le prix de vente de chaque objet du /shop bouge au début de chaque heure :
 # beaucoup vendu = il baisse, peu vendu = il monte. Le prix d'achat reste fixe.
@@ -92,6 +98,9 @@ races:
     creeper: 60
     ender: 180
     blaze: 25
+    humain: 90
+    zombie: 75
+    phantom: 30
   # Taille de l'explosion : 3 = creeper normal
   creeper-puissance: 3.0
   # true : l'explosion casse les blocs et la boule de feu allume des incendies
@@ -111,6 +120,8 @@ clans:
   prix-creation: 1000
   # Prix des niveaux 2 à 10, payés par la banque du clan
   prix-niveaux: [5000, 10000, 20000, 35000, 50000, 75000, 100000, 150000, 250000]
+  # Prix du niveau 11
+  prix-niveau-11: 400000
   # Membres vivants maximum
   membres-max: 10
   allies-max: 3
@@ -269,6 +280,30 @@ ame:
   boss: 200
   # Prix de la seconde chance, 1000 au maximum
   seconde-chance: 1000
+
+# Côté de la carte en blocs, centrée sur 0, 0. 0 = aucune limite
+# /carte generer la crée à l'avance : à lancer quand il n'y a personne, c'est long
+carte:
+  overworld: 10000
+  nether: 10000
+  end: 10000
+
+# Après le premier dragon (/vide). Contrats et boutique sont dans vide.yml
+vide:
+  eclats-contrat: 2
+  boss:
+    actif: true
+    # Jour (1 = lundi, 7 = dimanche) et heure de Paris
+    jour: 6
+    heure: 21
+    # Minutes avant qu'il reparte
+    duree: 30
+    # Points de vie, puis ceux ajoutés par joueur présent en plus du premier. 1024 au maximum
+    vie: 400
+    vie-par-joueur: 120
+    # Demi-coeurs, avant armure : un coup, puis l'onde annoncée par un cercle au sol
+    degats: 12
+    onde: 14
 
 # Grades du staff, donnés avec /grade <joueur> <grade>. Un opérateur (op) passe au-dessus de tous.
 # poids : on ne peut sanctionner que quelqu'un de moins haut que soi.
@@ -661,3 +696,20 @@ messages:
   staff-mode-mort: "<red>Impossible en étant mort ou gelé. Tes commandes de staff marchent quand même.</red>"
   staff-mode-commande: "<red>Quitte d'abord le mode staff.</red>"
   staff-mode-requis: "<red>Il faut être en mode staff : /staff</red>"
+  combat-fuite: "<yellow>⚠ <white><joueur></white> a fui en plein combat ! Son corps reste <white><secondes> s</white>.</yellow>"
+  combat-crash: "<gray>⚠ <white><joueur></white> a perdu la connexion en plein combat.</gray>"
+  shop-villageois: "<yellow><nombre> <objet> viennent de villageois (toi ou ton clan, depuis 24 h) : la boutique ne les rachète pas.</yellow>"
+  staff-villageois: "<red>[Villageois] <white><joueur></white> a voulu vendre <nombre> <objet> achetés à des villageois. Vente refusée.</red>"
+  ame-autre-race: "<red>Ce sort appartient à la race <race>.</red>"
+  ame-sans-cible: "<gray>Aucune cible.</gray>"
+  vide-manque: "<red>Pas assez d'Éclats du Vide (/vide).</red>"
+  vide-donne: "<green><white><joueur></white> a maintenant <nombre> Éclats du Vide.</green>"
+  contrat-fini: "<dark_purple>✦ Contrat terminé : <white><contrat></white> <gray>+<montant>, +<eclats> Éclats du Vide</gray></dark_purple>"
+  heraut-bientot: "<dark_purple>✦ Le Héraut du Vide arrive sur l'île du dragon dans moins de 10 minutes !</dark_purple>"
+  heraut-arrive: "<dark_purple><bold>✦ Le Héraut du Vide est apparu dans l'End !</bold></dark_purple>"
+  heraut-phase: "<dark_purple>✦ Le Héraut du Vide appelle ses ombres <gray>(phase <phase>)</gray></dark_purple>"
+  heraut-parti: "<gray>Le Héraut du Vide est reparti sans être vaincu.</gray>"
+  heraut-vaincu: "<light_purple><bold>✦ Le Héraut du Vide est vaincu !</bold> <white><joueurs></white></light_purple>"
+  heraut-butin: "<light_purple>Tu as fait <pourcent> % des dégâts : <white><montant></white> et <white><eclats></white> Éclats du Vide.</light_purple>"
+  heraut-deja: "<gray>Impossible : il est déjà là, ou l'End n'existe pas.</gray>"
+  race-souffle-inutile: "<gray>Tu es déjà en pleine forme.</gray>"

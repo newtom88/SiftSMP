@@ -1,5 +1,10 @@
 package fr.runehollow.smp.economy;
 
+import java.util.function.Function;
+import java.util.Collection;
+import java.util.Map;
+import java.util.HashMap;
+import org.bukkit.Material;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.hardcore.Soul;
 import fr.runehollow.smp.util.Attempts;
@@ -26,6 +31,10 @@ public final class EconomyModule implements Listener {
     private final Messages messages;
     private final Attempts attempts;
     private final List<SaleHook> saleHooks = new ArrayList<>();
+    private final VillagerGoods goods = new VillagerGoods();
+    private final Map<UUID, Long> warned = new HashMap<>();
+    private Function<UUID, Collection<UUID>> partners = List::of;
+    private Suspicion suspicion = (player, material, count) -> { };
     private EconomyStore store;
     private Shop shop;
     private Market market;
@@ -51,12 +60,53 @@ public final class EconomyModule implements Listener {
         saleHooks.forEach(hook -> hook.sold(player, place, count));
     }
 
+    /** Quelqu'un essaie de revendre des objets achetés à un villageois. */
+    @FunctionalInterface
+    public interface Suspicion {
+        void raise(Player player, Material material, int count);
+    }
+
+    public void onSuspicion(Suspicion action) {
+        suspicion = action;
+    }
+
+    /** Joueurs dont les achats comptent ensemble : le vendeur et son clan. */
+    public void partners(Function<UUID, Collection<UUID>> group) {
+        partners = group;
+    }
+
+    /** Un échange avec un villageois vient d'avoir lieu. */
+    public void boughtFromVillager(Player player, ItemStack item) {
+        // Seulement ce que la boutique rachète : le reste ne peut pas créer d'argent.
+        boolean sold = shop.categories().stream().flatMap(c -> c.offers().stream()).anyMatch(o -> o.sell() > 0 && o.material() == item.getType());
+        if (sold) goods.add(player.getUniqueId(), item.getType(), item.getAmount(), Market.currentHour());
+    }
+
+    /** Objets que la boutique ne rachète pas à ce joueur pour l'instant. */
+    int fromVillagers(Player player, Material material) {
+        return goods.recent(partners.apply(player.getUniqueId()), material, Market.currentHour());
+    }
+
+    /** Une alerte par joueur et par heure. */
+    void suspect(Player player, Material material, int count) {
+        long hour = Market.currentHour();
+        if (count >= plugin.getConfig().getInt("economie.alerte-villageois") && !Long.valueOf(hour).equals(warned.put(player.getUniqueId(), hour))) {
+            suspicion.raise(player, material, count);
+        }
+    }
+
+    private void flushGoods() {
+        attempt(null, () -> store.goods(goods.drain(Market.currentHour()), Market.currentHour()));
+    }
+
     public void start() throws Exception {
         store = new EconomyStore(plugin.getDataFolder().toPath().resolve("economie.db"));
         hardcore.onDeath(this::wipe);
         // Rattrape une coupure survenue entre l'enregistrement d'une mort et l'effacement.
         for (Soul soul : hardcore.registry().allDead()) store.wipe(soul.id());
         store.expire(System.currentTimeMillis());
+        goods.load(store.goods(Market.currentHour()));
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::flushGoods, 600, 600);
         shop = Shop.load(plugin);
         market = new Market(plugin, store);
 
@@ -78,6 +128,7 @@ public final class EconomyModule implements Listener {
 
     public void stop() {
         if (store == null) return;
+        flushGoods();
         attempt(null, store::close);
     }
 

@@ -102,7 +102,8 @@ public final class ShopMenu {
     }
 
     private void refresh(Menu menu, Player player, Shop.Offer offer) {
-        int owned = count(player, offer.material());
+        int owned = sellable(player, offer.material());
+        int held = count(player, offer.material()) - owned;
         if (offer.sell() > 0) {
             int rate = module.market().rate(offer);
             int slot = 23;
@@ -116,7 +117,8 @@ public final class ShopMenu {
         }
         module.attempt(player, () -> {
             List<String> lore = new ArrayList<>(List.of(prices(offer)));
-            lore.add("Tu en as : " + owned);
+            lore.add("Tu en as : " + (owned + held));
+            if (offer.sell() > 0 && held > 0) lore.add("Achetés à des villageois, non rachetés : " + held);
             menu.set(13, Menu.icon(offer.material(), null, lore.toArray(String[]::new)));
             menu.set(4, wallet(player));
         });
@@ -132,7 +134,7 @@ public final class ShopMenu {
             long total = 0;
             for (Shop.Offer offer : sellable(player)) {
                 if (slot == PER_PAGE) break;
-                int owned = count(player, offer.material());
+                int owned = sellable(player, offer.material());
                 int rate = module.market().rate(offer);
                 long price = Rarity.total(offer.sell(), rate, owned);
                 total += price;
@@ -143,7 +145,7 @@ public final class ShopMenu {
                 });
             }
             if (slot == 0) {
-                menu.set(22, Menu.icon(Material.BARRIER, "Rien à vendre", "Seuls les objets neufs sont rachetés"));
+                menu.set(22, Menu.icon(Material.BARRIER, "Rien à vendre", "Seuls les objets neufs sont rachetés", "Pas ceux achetés à des villageois"));
             } else {
                 menu.set(51, Menu.icon(Material.RED_WOOL, "Tout vendre", "Total : " + module.format(total), "Barre d'objets comprise"), p -> {
                     for (Shop.Offer offer : sellable(p)) if (!sell(p, offer, Integer.MAX_VALUE, module.market().rate(offer))) break;
@@ -161,7 +163,7 @@ public final class ShopMenu {
         Map<Material, Shop.Offer> found = new LinkedHashMap<>();
         for (Shop.Category category : module.shop().categories()) {
             for (Shop.Offer offer : category.offers()) {
-                if (offer.sell() > 0 && count(player, offer.material()) > 0) found.putIfAbsent(offer.material(), offer);
+                if (offer.sell() > 0 && sellable(player, offer.material()) > 0) found.putIfAbsent(offer.material(), offer);
             }
         }
         return List.copyOf(found.values());
@@ -215,7 +217,14 @@ public final class ShopMenu {
             player.sendMessage(module.messages().get("shop-cours-change"));
             return false;
         }
-        int owned = Math.min(wanted, count(player, offer.material()));
+        int free = sellable(player, offer.material());
+        int held = count(player, offer.material()) - free;
+        if (held > 0 && wanted > free) {
+            player.sendMessage(module.messages().get("shop-villageois", "nombre", held, "objet", name(offer.material())));
+            module.suspect(player, offer.material(), held);
+            if (free == 0) return true;
+        }
+        int owned = Math.min(wanted, free);
         long left;
         try {
             left = left(player);
@@ -263,6 +272,11 @@ public final class ShopMenu {
 
     private static Component name(Material material) {
         return Component.translatable(material.translationKey());
+    }
+
+    /** Ce que la boutique accepte de racheter : sans les quantités achetées à des villageois depuis 24 h. */
+    private int sellable(Player player, Material material) {
+        return Math.max(0, count(player, material) - module.fromVillagers(player, material));
     }
 
     /** Seuls les objets neufs comptent : ni nom, ni enchantement, ni usure. */

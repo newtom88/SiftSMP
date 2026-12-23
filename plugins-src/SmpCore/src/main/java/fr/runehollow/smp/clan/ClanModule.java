@@ -51,6 +51,8 @@ public final class ClanModule implements Listener {
 
         levels.start();
         plugin().getServer().getPluginManager().registerEvents(this, plugin());
+        hardcore.combat().truce(this::truce);
+        economy.partners(id -> registry.of(id).map(clan -> clan.members().stream().map(Clan.Member::id).toList()).orElse(List.of(id)));
         ClanCommands commands = new ClanCommands(this);
         for (String name : new String[]{"clan", "cc"}) {
             var command = plugin().getCommand(name);
@@ -162,9 +164,13 @@ public final class ClanModule implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim) || plugin().getConfig().getBoolean("clans.tir-allie")) return;
-        Player attacker = hardcore.combat().attacker(event.getDamager());
+        Player attacker = hardcore.combat().attacker(event);
         if (attacker != null && !attacker.equals(victim)
                 && registry.friends(attacker.getUniqueId(), victim.getUniqueId())) event.setCancelled(true);
+    }
+
+    private boolean truce(Player attacker, Player victim) {
+        return !plugin().getConfig().getBoolean("clans.tir-allie") && registry.friends(attacker.getUniqueId(), victim.getUniqueId());
     }
 
     // ─── Accès ──────────────────────────────────────────────────────────

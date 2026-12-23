@@ -63,4 +63,26 @@ public class SpiritTest {
         for (int level = 0; level < Passive.MAX; level++) assertTrue(Passive.price(level) <= Spirit.MAX);
         for (Passive passive : Passive.values()) assertFalse(passive.describe(1).isEmpty());
     }
+
+    @Test public void spellsHaveThreeLevels() {
+        // Sauvegarde d'avant les niveaux : un sort sans nombre est au niveau 1.
+        Spirit spirit = Spirit.read(1000, "AUCUNE", "", "SOIN,BOND:3,INCONNU:2", "SOIN,");
+        assertEquals(1, spirit.level(Spell.SOIN));
+        assertEquals(3, spirit.level(Spell.BOND));
+        assertFalse(spirit.improve(Spell.BOND));
+        assertFalse("pas appris", spirit.improve(Spell.GIVRE));
+        assertTrue(spirit.improve(Spell.SOIN));
+        assertEquals(700, spirit.souls());
+        assertEquals("SOIN:2,BOND:3", spirit.spellsText());
+        for (Spell spell : Spell.values()) for (int level = 0; level < Spell.MAX; level++) assertTrue(spell.price(level) <= Spirit.MAX);
+        assertEquals(0, Spell.SOIN.shards(1));
+        assertEquals(Spell.SHARDS, Spell.SOIN.shards(2));
+    }
+
+    @Test public void eachRaceHasItsOwnSpell() {
+        for (fr.runehollow.smp.race.Race race : fr.runehollow.smp.race.Race.values()) {
+            assertEquals(race.name(), 7, java.util.Arrays.stream(Spell.values()).filter(s -> s.usable(race)).count());
+            assertFalse(race.name(), race.power().isEmpty());
+        }
+    }
 }
