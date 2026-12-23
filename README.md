@@ -36,7 +36,7 @@ le serveur continue de tourner.
 | `cmd "say Salut"` | Envoie une commande |
 | `status` / `logs` | État / journal en direct |
 | `backup` | Sauvegarde dans `backups/` (garde les 7 dernières) |
-| `reset tout [graine]` | Nouveau monde et progression à zéro, après une sauvegarde vérifiée |
+| `reset tout [graine]` | Nouveau monde et progression à zéro, après une sauvegarde vérifiée. Grades et sanctions restent |
 | `reset joueurs` | Garde le monde, efface joueurs et progression |
 | `whitelist on` / `off` | Bêta fermée : seuls les joueurs ajoutés entrent |
 | `backup-auto on` / `off` | Sauvegarde chaque nuit (7 gardées, en plus des autres) |
@@ -57,7 +57,11 @@ le serveur continue de tourner.
 | Commande | Qui | Effet |
 |---|---|---|
 | `/ames` | tous | Liste des morts, résurrection |
-| `/rez <pseudo>` | admin | Résurrection gratuite |
+| `/rez <pseudo> [vie\|tout]` | staff | Résurrection gratuite ; un menu choisit ce qui est rendu (stuff, argent, race, lieu...) |
+| `/profil [joueur]` | tous | Fiche d'un joueur, même déconnecté |
+| `/trade [joueur]` | tous | Échange sécurisé avec un joueur à côté de soi |
+| `/signaler [joueur\|bug] [raison]` | tous | Prévenir le staff |
+| `/race effets` | tous | Cacher ou montrer ses particules |
 | `/smp totem [joueur] [nombre]` | admin | Donne des Totems d'âme |
 | `/smp reload` | admin | Recharge la config (sauf la recette) |
 | `/money [joueur]`, `/pay <joueur> <montant>`, `/baltop` | tous | Argent (`10k`, `2m` acceptés) |
@@ -112,7 +116,43 @@ le serveur continue de tourner.
 Réglages : `server/plugins/SmpCore/config.yml`, prix dans `shop.yml` à côté. Pour les versionner, copie le fichier
 dans `config/plugins/SmpCore/config.yml` : il sera appliqué à chaque démarrage.
 
+## Staff
+
+Trois grades de départ (`admin`, `moderateur`, `guide`), à régler dans `config.yml`, section `grades`. On ne peut agir que
+sur quelqu'un de moins haut que soi. Un opérateur passe au-dessus des grades.
+
+| Commande | Effet |
+|---|---|
+| `/grade <joueur> <grade\|aucun>` | Donner ou retirer un grade |
+| `/staff` | Mode staff : invisible, en vol, avec des outils. Ses affaires sont rendues en sortant |
+| `/vanish` | Invisible sans changer de mode |
+| `/warn <joueur> <motif>` | Avertir |
+| `/mute <joueur> <durée\|perm> <motif>`, `/unmute` | Rendre muet : chat, messages privés et panneaux |
+| `/expulser <joueur> <motif>` | Expulser |
+| `/bannir <joueur> <durée\|perm> <motif>`, `/debannir` | Bannir |
+| `/casier <joueur>` | Historique, et levée des sanctions en cours |
+| `/freeze <joueur>` | Geler ou libérer |
+| `/invsee <joueur>` | Inventaire en direct ; un admin peut confisquer en cliquant |
+| `/signalements` | Traiter les signalements |
+| `/topluck` | Qui trouve trop de minerais |
+| `/clearlag info`, `lancer`, `maintenant` | État du serveur, nettoyage dans 1 min ou tout de suite |
+| `/sc <message>` | Chat du staff |
+
 ## À tester avant d'ouvrir
+
+Staff, échanges, lag et interface :
+
+- [ ] Java avec le pack : fond des menus, barre d'âme, icônes du tableau, logo à la connexion et dans le Tab
+- [ ] Java en refusant le pack : des symboles ordinaires, aucun carré vide
+- [ ] Bedrock : icônes et barre d'âme lisibles, cadre des menus dessiné
+- [ ] `/staff` puis de nouveau `/staff` : même endroit, même inventaire, même vie. Pareil après une déconnexion
+- [ ] Un joueur sans grade ne voit pas un membre invisible (Tab, monde, liste des serveurs)
+- [ ] `/mute`, `/bannir` 1 minute, puis `/casier` ; un modérateur ne peut pas sanctionner un admin
+- [ ] Mourir, puis `/rez` : stuff à sa place, argent, race, compétences et lieu
+- [ ] `/rez` d'un mort déconnecté : il retrouve tout en revenant
+- [ ] `/trade` : changer une offre annule les validations ; s'éloigner annule l'échange
+- [ ] Couper sa connexion devant des monstres : la mort est annulée, deux fois par jour au plus
+- [ ] Une pile d'animaux : tuer, nourrir, tondre et attacher n'en concernent qu'un
 
 Une fois avec un compte Java, une fois avec un compte Bedrock.
 
@@ -250,9 +290,9 @@ Quêtes :
 
 Chaque mouvement d'argent est noté dans la table `journal` de `economie.db`.
 
-## Textures des objets
+## Textures
 
-Dessins dans `textures/dessin.py`. Après une modification : `python3 textures/fabrique.py` (il faut `pillow`), puis
+Objets dans `textures/dessin.py`, icônes, menus, barre d'âme et logo dans `textures/interface.py`. Après une modification : `python3 textures/fabrique.py` (il faut `pillow`), puis
 enregistrer dans git tous les fichiers produits. Le dépôt doit rester public : les joueurs Java y téléchargent le pack.
 
 ## Modules
@@ -272,3 +312,6 @@ enregistrer dans git tous les fichiers produits. Le dépôt doit rester public :
 - [x] Boutiques de joueurs, guerres de clans, tableau
 - [x] Spawn protégé, débutants, accueil, récompense quotidienne
 - [x] Collections, classements, barre d'âme, niveaux de clan, compétences de race
+- [x] Staff : grades, sanctions, mode staff, signalements, topluck
+- [x] Résurrection complète, mort par lag, nettoyage, empilement
+- [x] Profils, échanges, interface dessinée, effets de race

@@ -16,7 +16,10 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.TabCompleteEvent;
 import org.bukkit.persistence.PersistentDataType;
+
+import java.util.List;
 
 /** Invisible pour tous sauf le staff : ni dans le Tab, ni dans la liste des serveurs, ni pour les monstres. */
 final class Vanish implements Listener {
@@ -82,6 +85,14 @@ final class Vanish implements Listener {
             event.setNumPlayers(Math.max(0, event.getNumPlayers() - 1));
             event.getListedPlayers().removeIf(listed -> listed.id().equals(player.getUniqueId()));
         }
+    }
+
+    /** /tpa puis Tab ne doit pas donner son nom. */
+    @EventHandler
+    public void onSuggest(TabCompleteEvent event) {
+        if (!(event.getSender() instanceof Player viewer) || viewer.hasPermission("smp.staff")) return;
+        List<String> hidden = module.plugin().getServer().getOnlinePlayers().stream().filter(Hidden::is).map(Player::getName).toList();
+        if (!hidden.isEmpty()) event.setCompletions(event.getCompletions().stream().filter(c -> !hidden.contains(c)).toList());
     }
 
     private void stop(Object who, Cancellable event) {

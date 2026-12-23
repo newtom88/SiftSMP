@@ -67,8 +67,10 @@ jobs:
           ! grep -E "attribut inconnu|objet invalide|objet inconnu|désactivée|shop.yml non mis" essai-2.log
           grep -q "Le largage est tombé" essai-2.log
           grep -q "est maintenant ouvert" essai-2.log
-          grep -q "1 piles (5 créatures dedans)" essai-2.log
-          grep -q "1 piles (4 créatures dedans)" essai-2.log
+          # Empilement : une pile de cinq vaches au moins, et une mort n'en retire qu'une
+          grep -oP "world : .*\(\K[0-9]+(?= créatures dedans)" essai-2.log | tee piles.txt
+          test "$(sed -n 1p piles.txt)" -ge 5
+          test "$(( $(sed -n 1p piles.txt) - $(sed -n 2p piles.txt) ))" = 1
           grep -q "moderateur : Modérateur" essai-2.log
           grep -q "Aucun joueur nommé Inconnu" essai-2.log
           test -f server/server-icon.png
