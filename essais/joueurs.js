@@ -62,7 +62,7 @@ async function main () {
   await console_('forceload add 280 280 340 340', 6000)
   await console_('fill 295 149 295 315 149 315 stone')
   await console_('fill 295 150 295 315 155 315 air')
-  await console_('time set noon')
+  await console_('time set midnight')
 
   let alpha = await join('Alpha')
   const beta = await join('Beta')

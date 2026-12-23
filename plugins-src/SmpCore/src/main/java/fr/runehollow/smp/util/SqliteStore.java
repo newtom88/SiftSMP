@@ -40,7 +40,7 @@ public abstract class SqliteStore implements AutoCloseable {
     }
 
     /**
-     * Copie saine de toutes les bases ouvertes, pour la sauvegarde : copier un fichier pendant qu'on y écrit l'abîme.
+     * Copie saine des bases ouvertes du dossier parent, pour la sauvegarde : copier un fichier pendant qu'on y écrit l'abîme.
      * "folder" n'apparaît qu'une fois complet.
      */
     public static int copyAll(Path folder) throws SQLException, IOException {
@@ -48,13 +48,16 @@ public abstract class SqliteStore implements AutoCloseable {
         empty(work);
         empty(folder);
         Files.createDirectories(work);
+        int count = 0;
         for (SqliteStore store : OPEN) {
+            if (!folder.toAbsolutePath().getParent().equals(store.file.toAbsolutePath().getParent())) continue;
+            count++;
             synchronized (store) {
                 store.update("VACUUM INTO ?", work.resolve(store.file.getFileName() + ".copie").toAbsolutePath());
             }
         }
         Files.move(work, folder);
-        return OPEN.size();
+        return count;
     }
 
     private static void empty(Path folder) throws IOException {
