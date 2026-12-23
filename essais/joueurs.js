@@ -106,6 +106,8 @@ async function main () {
   check('/pay accepté après le combat', said.includes('Beta') && !said.includes('Impossible'), said)
 
   // ─── Objets ramassés par les monstres ───
+  // Les monstres de la nuit ne doivent pas les tuer avant leur tour.
+  await console_('effect give @a resistance infinite 4 true')
   await console_('clear Beta')
   await console_('give Beta netherite_sword')
   const mob = (tag, extra) => console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,BukkitValues:{${tag}},equipment:{mainhand:{id:"minecraft:diamond_block",count:32}},drop_chances:{mainhand:2.0f}${extra}}`)
