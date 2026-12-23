@@ -1,5 +1,6 @@
 package fr.runehollow.smp.teleport;
 
+import fr.runehollow.smp.util.Hidden;
 import fr.runehollow.smp.util.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -174,7 +175,7 @@ public final class TeleportCommands implements TabExecutor, Listener {
 
     private void ask(Player player, String name, boolean here) {
         Player target = module.plugin().getServer().getPlayerExact(name);
-        if (target == null || target.equals(player)) {
+        if (target == null || target.equals(player) || Hidden.from(player, target)) {
             player.sendMessage(module.messages().get("joueur-introuvable"));
             return;
         }

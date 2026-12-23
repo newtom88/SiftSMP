@@ -9,9 +9,9 @@ commands:
     description: Voir les morts et les ressusciter
     usage: /ames
   rez:
-    description: Ramener un joueur gratuitement (bug, lag)
-    usage: /rez <pseudo>
-    permission: smp.admin
+    description: Ramener un joueur gratuitement, avec ce qu'il avait (bug, lag)
+    usage: /rez <pseudo> [vie|tout]
+    permission: smp.staff.rez
   smp:
     description: Administration du plugin
     usage: /smp <reload|totem [joueur] [nombre]>
@@ -66,7 +66,7 @@ commands:
     usage: /tpdeny [joueur]
   race:
     description: Voir ta race ou celle d'un joueur
-    usage: /race [joueur], ou /race set <joueur> <race|aucune> (admin)
+    usage: /race [joueur], /race effets, ou /race set <joueur> <race|aucune> (admin)
     aliases: [races]
   pouvoir:
     description: Utiliser le pouvoir de ta race, épée en main
@@ -162,6 +162,116 @@ commands:
   esprit:
     description: Barre d'âme, passifs, sorts et seconde chance
     usage: /esprit
+  trade:
+    description: Échanger avec un joueur à côté de toi
+    usage: /trade [joueur]
+    aliases: [echange]
+  profil:
+    description: La fiche d'un joueur
+    usage: /profil [joueur]
+    aliases: [profile, stats]
+  signaler:
+    description: Signaler un joueur ou un bug
+    usage: /signaler [joueur|bug] [raison]
+    aliases: [report]
+  signalements:
+    description: Traiter les signalements
+    usage: /signalements
+    aliases: [reports]
+    permission: smp.staff
+  staff:
+    description: Entrer ou sortir du mode staff
+    usage: /staff
+    permission: smp.staff.mode
+  sc:
+    description: Parler au staff
+    usage: /sc <message>
+    permission: smp.staff
+  casier:
+    description: Sanctions d'un joueur
+    usage: /casier <joueur>
+    permission: smp.staff
+  warn:
+    description: Avertir un joueur
+    usage: /warn <joueur> <motif>
+    aliases: [avertir]
+    permission: smp.staff.warn
+  mute:
+    description: Rendre un joueur muet
+    usage: /mute <joueur> <durée, ex. 2h, ou perm> <motif>
+    permission: smp.staff.mute
+  unmute:
+    description: Rendre la parole à un joueur
+    usage: /unmute <joueur>
+    permission: smp.staff.mute
+  expulser:
+    description: Expulser un joueur, il peut revenir
+    usage: /expulser <joueur> <motif>
+    permission: smp.staff.kick
+  bannir:
+    description: Bannir un joueur pour un temps, ou définitivement
+    usage: /bannir <joueur> <durée, ex. 7j, ou perm> <motif>
+    aliases: [tempban]
+    permission: smp.staff.ban
+  debannir:
+    description: Lever un bannissement
+    usage: /debannir <joueur>
+    aliases: [unban]
+    permission: smp.staff.ban
+  freeze:
+    description: Geler ou libérer un joueur
+    usage: /freeze <joueur>
+    aliases: [gel]
+    permission: smp.staff.freeze
+  invsee:
+    description: Voir l'inventaire d'un joueur connecté
+    usage: /invsee <joueur>
+    permission: smp.staff.invsee
+  vanish:
+    description: Devenir invisible ou réapparaître
+    usage: /vanish
+    aliases: [v]
+    permission: smp.staff.vanish
+  topluck:
+    description: Qui trouve trop de minerais
+    usage: /topluck
+    permission: smp.staff.topluck
+  clearlag:
+    description: État du serveur et nettoyage des objets au sol
+    usage: /clearlag <info|lancer|maintenant>
+    permission: smp.staff.clearlag
+  grade:
+    description: Grades du staff
+    usage: /grade, ou /grade <joueur> <grade|aucun>
+    permission: smp.grade
 permissions:
   smp.admin:
+    default: op
+  smp.grade:
+    default: op
+  smp.staff:
+    default: op
+  smp.staff.warn:
+    default: op
+  smp.staff.mute:
+    default: op
+  smp.staff.kick:
+    default: op
+  smp.staff.ban:
+    default: op
+  smp.staff.freeze:
+    default: op
+  smp.staff.invsee:
+    default: op
+  smp.staff.confisquer:
+    default: op
+  smp.staff.vanish:
+    default: op
+  smp.staff.mode:
+    default: op
+  smp.staff.topluck:
+    default: op
+  smp.staff.clearlag:
+    default: op
+  smp.staff.rez:
     default: op

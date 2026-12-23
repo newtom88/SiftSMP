@@ -5,16 +5,21 @@ import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.death.DeathModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
+import fr.runehollow.smp.look.Glyph;
+import fr.runehollow.smp.look.PackFont;
 import fr.runehollow.smp.race.Race;
 import fr.runehollow.smp.race.RaceModule;
+import fr.runehollow.smp.staff.StaffModule;
 import fr.runehollow.smp.teleport.Travel;
 import fr.runehollow.smp.util.Commands;
+import fr.runehollow.smp.util.Hidden;
 import fr.runehollow.smp.war.WarModule;
 import fr.runehollow.smp.war.WarStore;
 import fr.runehollow.smp.welcome.WelcomeModule;
 import fr.runehollow.smp.world.WorldModule;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -38,6 +43,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Tableau à droite de l'écran, propre à chaque joueur. /tableau le cache. */
@@ -46,7 +52,7 @@ public final class BoardModule implements Listener, TabExecutor {
     private static final String NAME = "siftsmp";
 
     /** "shown" : lignes déjà affichées, pour n'envoyer que ce qui change. */
-    private record View(Scoreboard board, Objective side, List<Component> shown) {
+    private record View(Scoreboard board, Objective side, List<Component> shown, boolean pack) {
     }
 
     private final HardcoreModule hardcore;
@@ -57,11 +63,15 @@ public final class BoardModule implements Listener, TabExecutor {
     private final WorldModule world;
     private final WarModule wars;
     private final WelcomeModule welcome;
+    private final Names names;
+    private final Arrival arrival;
     private final NamespacedKey hidden;
     private final Map<UUID, View> views = new HashMap<>();
 
     public BoardModule(HardcoreModule hardcore, EconomyModule economy, RaceModule races, ClanModule clans,
-                       DeathModule deaths, WorldModule world, WarModule wars, WelcomeModule welcome) {
+                       DeathModule deaths, WorldModule world, WarModule wars, WelcomeModule welcome, StaffModule staff) {
+        this.names = new Names(races, clans, deaths, staff);
+        this.arrival = new Arrival(hardcore, races);
         this.welcome = welcome;
         this.hardcore = hardcore;
         this.economy = economy;
@@ -75,21 +85,25 @@ public final class BoardModule implements Listener, TabExecutor {
 
     public void start() {
         JavaPlugin plugin = hardcore.plugin();
-        clans.onTags(() -> views.values().forEach(view -> clans.paint(view.board())));
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        for (Listener listener : new Listener[]{this, names, arrival}) plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::refresh, 40, 20);
         Commands.register(plugin, this, "tableau");
     }
 
-    /** Un tableau par joueur : les tags de clan doivent donc être recopiés sur chacun. */
+    /** Un tableau par joueur : les pseudos doivent donc être habillés sur chacun. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         Scoreboard board = hardcore.plugin().getServer().getScoreboardManager().getNewScoreboard();
         Objective side = board.registerNewObjective(NAME, Criteria.DUMMY, hardcore.messages().get("tableau-titre"));
         side.numberFormat(NumberFormat.blank());
-        clans.paint(board);
-        views.put(player.getUniqueId(), new View(board, side, new ArrayList<>()));
+        views.put(player.getUniqueId(), new View(board, side, new ArrayList<>(), PackFont.has(player.getUniqueId())));
+        names.refresh(player);
+        for (Player other : hardcore.plugin().getServer().getOnlinePlayers()) {
+            names.paint(board, player, other);
+            View view = views.get(other.getUniqueId());
+            if (view != null) names.paint(view.board(), other, player);
+        }
         player.setScoreboard(board);
         show(player);
     }
@@ -97,6 +111,7 @@ public final class BoardModule implements Listener, TabExecutor {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         views.remove(event.getPlayer().getUniqueId());
+        views.values().forEach(view -> Names.erase(view.board(), event.getPlayer()));
     }
 
     private boolean hides(Player player) {
@@ -108,7 +123,29 @@ public final class BoardModule implements Listener, TabExecutor {
         if (view != null) view.side().setDisplaySlot(hides(player) ? null : DisplaySlot.SIDEBAR);
     }
 
+    /** Repeint un pseudo seulement quand son grade, sa race ou son clan change. */
+    private void dress() {
+        var players = hardcore.plugin().getServer().getOnlinePlayers();
+        for (Player player : players) {
+            if (names.refresh(player)) {
+                for (Player viewer : players) {
+                    View view = views.get(viewer.getUniqueId());
+                    if (view != null) names.paint(view.board(), viewer, player);
+                }
+            }
+            View own = views.get(player.getUniqueId());
+            // Textures arrivées après la connexion : tout ce qu'il voit change.
+            if (own != null && own.pack() != PackFont.has(player.getUniqueId())) {
+                own.shown().clear();
+                views.put(player.getUniqueId(), new View(own.board(), own.side(), own.shown(), !own.pack()));
+                for (Player other : players) names.paint(own.board(), player, other);
+            }
+            arrival.dress(player);
+        }
+    }
+
     private void refresh() {
+        dress();
         if (!hardcore.plugin().getConfig().getBoolean("tableau.actif")) {
             views.values().forEach(view -> view.side().setDisplaySlot(null));
             return;
@@ -139,8 +176,9 @@ public final class BoardModule implements Listener, TabExecutor {
         return "ligne" + line;
     }
 
-    private Component line(String key, Object value) {
-        return hardcore.messages().get("tableau-" + key, "valeur", value);
+    private Component line(Player viewer, Glyph icon, String key, Object... values) {
+        return PackFont.icon(viewer.getUniqueId(), icon, NamedTextColor.GRAY).append(Component.space())
+                .append(hardcore.messages().get("tableau-" + key, values));
     }
 
     private List<Component> lines(Player player) {
@@ -151,35 +189,35 @@ public final class BoardModule implements Listener, TabExecutor {
             lines.add(hardcore.messages().get("tableau-fantome"));
         } else {
             try {
-                lines.add(line("argent", economy.format(economy.store().balance(id))));
+                lines.add(line(player, Glyph.ARGENT, "argent", "valeur", economy.format(economy.store().balance(id))));
             } catch (SQLException e) {
-                lines.add(line("argent", "?"));
+                lines.add(line(player, Glyph.ARGENT, "argent", "valeur", "?"));
             }
             Race race = races.race(player);
-            if (race != null) lines.add(line("race", race.label()));
+            if (race != null) lines.add(line(player, Objects.requireNonNullElse(Glyph.find(race.name()), Glyph.HUMAIN), "race", "valeur", race.label()));
         }
-        lines.add(line("clan", clan == null ? "aucun" : clan.name()));
+        lines.add(line(player, Glyph.CLAN, "clan", "valeur", clan == null ? "aucun" : clan.name()));
         long alive = hardcore.plugin().getServer().getOnlinePlayers().stream()
-                .filter(p -> hardcore.registry().dead(p.getUniqueId()).isEmpty()).count();
-        lines.add(line("vivants", alive));
-        lines.add(line("morts", hardcore.registry().allDead().size()));
+                .filter(p -> !Hidden.from(player, p) && hardcore.registry().dead(p.getUniqueId()).isEmpty()).count();
+        lines.add(line(player, Glyph.COEUR, "vivants", "valeur", alive));
+        lines.add(line(player, Glyph.CRANE, "morts", "valeur", hardcore.registry().allDead().size()));
 
         List<Component> events = new ArrayList<>();
         if (races.race(player) != null && welcome.newcomers().is(player)) {
-            events.add(line("debutant", Travel.duration(welcome.newcomers().left(player) * 1000)));
+            events.add(line(player, Glyph.BOUCLIER, "protege", "valeur", Travel.duration(welcome.newcomers().left(player) * 1000)));
         }
         long bounty = deaths.bounties().on(id);
-        if (bounty > 0) events.add(line("prime", economy.format(bounty)));
-        if (world.bloodMoon()) events.add(hardcore.messages().get("tableau-lune"));
-        if (world.airdrop() != null) events.add(line("largage", world.airdrop()));
+        if (bounty > 0) events.add(line(player, Glyph.PRIME, "prime", "valeur", economy.format(bounty)));
+        if (world.bloodMoon()) events.add(line(player, Glyph.LUNE, "nuit"));
+        if (world.airdrop() != null) events.add(line(player, Glyph.LARGAGE, "largage", "valeur", world.airdrop()));
         WarStore.War war = clan == null ? null : wars.of(clan.id());
         if (war != null) {
             long now = System.currentTimeMillis();
             UUID enemy = war.enemy(clan.id());
             events.add(war.running(now)
-                    ? hardcore.messages().get("tableau-guerre", "clan", wars.name(enemy), "nous", war.kills(clan.id()),
+                    ? line(player, Glyph.EPEE, "bataille", "clan", wars.name(enemy), "nous", war.kills(clan.id()),
                             "eux", war.kills(enemy), "temps", Travel.duration(Math.max(0, war.end() - now)))
-                    : hardcore.messages().get("tableau-guerre-prevue", "clan", wars.name(enemy),
+                    : line(player, Glyph.EPEE, "bataille-prevue", "clan", wars.name(enemy),
                             "temps", Travel.duration(Math.max(0, war.start() - now))));
         }
         if (!events.isEmpty()) {

@@ -25,6 +25,10 @@ public final class DeathStore extends SqliteStore {
     public record Death(UUID id, String name, String cause, long at, long lived) {
     }
 
+    /** Ce qu'un joueur avait juste avant de mourir. pending : ce qui lui sera rendu, vide si rien. */
+    public record Snapshot(long id, String pending, Map<String, String> parts) {
+    }
+
     public record Bounty(UUID target, String name, long amount) {
     }
 
@@ -33,6 +37,8 @@ public final class DeathStore extends SqliteStore {
                 "graves (id INTEGER PRIMARY KEY AUTOINCREMENT, world TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, "
                         + "owner TEXT NOT NULL, name TEXT NOT NULL, clan TEXT NOT NULL, killer TEXT NOT NULL, at INTEGER NOT NULL, items BLOB NOT NULL, UNIQUE (world, x, y, z))",
                 "deaths (id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL, name TEXT NOT NULL, cause TEXT NOT NULL, at INTEGER NOT NULL, lived INTEGER NOT NULL)",
+                "snapshots (id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL, at INTEGER NOT NULL, pending TEXT NOT NULL DEFAULT '')",
+                "snapshot_parts (snapshot INTEGER NOT NULL, part TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (snapshot, part))",
                 "bounties (target TEXT PRIMARY KEY, name TEXT NOT NULL, amount INTEGER NOT NULL CHECK (amount > 0))");
     }
 
@@ -69,6 +75,50 @@ public final class DeathStore extends SqliteStore {
 
     public synchronized void unbury(long grave) throws SQLException {
         update("DELETE FROM graves WHERE id = ?", grave);
+    }
+
+    // ─── Photos avant la mort ───────────────────────────────────────────
+
+    /** Garde les cinq dernières de chaque joueur. */
+    public synchronized void snapshot(UUID player, long at, Map<String, String> parts) throws SQLException {
+        transaction(() -> {
+            update("INSERT INTO snapshots (uuid, at) VALUES (?, ?)", player, at);
+            long id = number("SELECT last_insert_rowid()");
+            for (Map.Entry<String, String> part : parts.entrySet()) {
+                update("INSERT INTO snapshot_parts (snapshot, part, value) VALUES (?, ?, ?)", id, part.getKey(), part.getValue());
+            }
+            update("DELETE FROM snapshots WHERE uuid = ? AND id NOT IN (SELECT id FROM snapshots WHERE uuid = ? ORDER BY id DESC LIMIT 5)", player, player);
+            return update("DELETE FROM snapshot_parts WHERE snapshot NOT IN (SELECT id FROM snapshots)");
+        });
+    }
+
+    /** La photo prise au moment de cette mort. */
+    public synchronized Optional<Snapshot> snapshot(UUID player, long diedAt) throws SQLException {
+        return snapshots("SELECT * FROM snapshots WHERE uuid = ? AND ABS(at - ?) < 10000 ORDER BY id DESC LIMIT 1", player, diedAt);
+    }
+
+    public synchronized Optional<Snapshot> pendingOf(UUID player) throws SQLException {
+        return snapshots("SELECT * FROM snapshots WHERE uuid = ? AND pending <> '' ORDER BY id DESC LIMIT 1", player);
+    }
+
+    /** Ce qu'il faudra rendre à son retour, séparé par des virgules. */
+    public synchronized void pending(long snapshot, String parts) throws SQLException {
+        update("UPDATE snapshots SET pending = ? WHERE id = ?", parts, snapshot);
+    }
+
+    private Optional<Snapshot> snapshots(String sql, Object... values) throws SQLException {
+        long id;
+        String pending;
+        try (PreparedStatement ps = prepare(sql, values); ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) return Optional.empty();
+            id = rs.getLong("id");
+            pending = rs.getString("pending");
+        }
+        Map<String, String> parts = new HashMap<>();
+        try (PreparedStatement ps = prepare("SELECT part, value FROM snapshot_parts WHERE snapshot = ?", id); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) parts.put(rs.getString(1), rs.getString(2));
+        }
+        return Optional.of(new Snapshot(id, pending, parts));
     }
 
     // ─── Mémorial ───────────────────────────────────────────────────────

@@ -45,12 +45,12 @@ public final class HardcoreCommands implements TabExecutor {
     private boolean rez(CommandSender sender, String[] args) {
         // Un pseudo Bedrock peut contenir des espaces.
         if (args.length == 0) return false;
-        Soul soul = module.registry().deadByName(String.join(" ", args)).orElse(null);
-        if (soul == null) {
-            sender.sendMessage(module.messages().get("plus-mort"));
-        } else if (!module.revive(soul, sender.getName(), false)) {
-            sender.sendMessage(module.messages().get("erreur"));
-        }
+        String last = args[args.length - 1].toLowerCase(Locale.ROOT);
+        boolean mode = args.length > 1 && (last.equals("vie") || last.equals("tout"));
+        String name = String.join(" ", List.of(args).subList(0, mode ? args.length - 1 : args.length));
+        Soul soul = module.registry().deadByName(name).orElse(null);
+        if (soul == null) sender.sendMessage(module.messages().get("plus-mort"));
+        else module.rez().run(sender, soul, mode ? last : "");
         return true;
     }
 
@@ -87,6 +87,8 @@ public final class HardcoreCommands implements TabExecutor {
         Stream<String> options = Stream.empty();
         if (command.getName().equals("rez") && args.length == 1) {
             options = module.registry().allDead().stream().map(Soul::name);
+        } else if (command.getName().equals("rez") && args.length == 2) {
+            options = Stream.of("vie", "tout");
         } else if (command.getName().equals("smp") && args.length == 1) {
             options = Stream.of("reload", "totem");
         } else if (command.getName().equals("smp") && args.length == 2 && args[0].equalsIgnoreCase("totem")) {

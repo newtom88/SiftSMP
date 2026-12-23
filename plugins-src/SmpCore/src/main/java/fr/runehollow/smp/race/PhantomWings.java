@@ -38,7 +38,7 @@ public final class PhantomWings implements Listener {
         return wings;
     }
 
-    private boolean is(ItemStack item) {
+    public boolean is(ItemStack item) {
         return item != null && item.getType() == Material.ELYTRA && item.hasItemMeta()
                 && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }

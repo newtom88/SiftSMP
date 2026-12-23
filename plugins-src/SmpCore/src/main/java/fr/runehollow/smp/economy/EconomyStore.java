@@ -85,6 +85,16 @@ public final class EconomyStore extends SqliteStore {
         }
     }
 
+    /** Objets en vente et à récupérer. */
+    public synchronized List<byte[]> belongings(UUID id) throws SQLException {
+        try (PreparedStatement ps = prepare("SELECT item FROM listings WHERE seller = ? UNION ALL SELECT item FROM mailbox WHERE owner = ?", id, id);
+             ResultSet rs = ps.executeQuery()) {
+            List<byte[]> items = new ArrayList<>();
+            while (rs.next()) items.add(rs.getBytes(1));
+            return items;
+        }
+    }
+
     /** Mort définitive : argent, annonces et objets à récupérer disparaissent. */
     public synchronized void wipe(UUID id) throws SQLException {
         transaction(() -> {

@@ -107,6 +107,11 @@ public final class CollectionModule implements TabExecutor {
         return collections.stream().filter(c -> c.bonus() != null && complete(player.getUniqueId(), c)).map(Collection::bonus).toList();
     }
 
+    /** Objets terminés par ce joueur, toutes collections confondues. */
+    public long score(UUID player) {
+        return collections.stream().mapToLong(c -> done(player, c)).sum();
+    }
+
     /** Joueur -> nombre d'objets terminés, du meilleur au moins bon. */
     public List<Map.Entry<UUID, Long>> top(int limit) {
         Map<UUID, Long> totals = new HashMap<>();

@@ -59,6 +59,17 @@ public final class RaceSkills {
         dirty.add(player.getUniqueId());
     }
 
+    String write(Player player) {
+        Skills s = of(player);
+        return s.xp() + ";" + s.power() + ";" + s.body() + ";" + s.will();
+    }
+
+    void read(Player player, String saved) {
+        String[] s = saved.split(";");
+        set(player, new Skills(Long.parseLong(s[0]), Integer.parseInt(s[1]), Integer.parseInt(s[2]), Integer.parseInt(s[3])));
+        flush();
+    }
+
     int level(Player player, Branch branch) {
         return of(player).level(branch);
     }

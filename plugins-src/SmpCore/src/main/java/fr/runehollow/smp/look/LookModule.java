@@ -7,10 +7,12 @@ import fr.runehollow.smp.job.JobModule;
 import io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.resource.ResourcePackStatus;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -60,15 +62,22 @@ public final class LookModule implements Listener {
         if (!plugin.getConfig().getBoolean("textures.java")) return;
         UUID id = event.getConnection().getProfile().getId();
         // Floodgate : les identifiants Bedrock commencent par des zéros.
-        if (id != null && id.getMostSignificantBits() == 0) return;
+        if (id == null || PackFont.bedrock(id)) return;
         CompletableFuture<Void> done = new CompletableFuture<>();
         event.getConnection().getAudience().sendResourcePacks(ResourcePackRequest.resourcePackRequest()
                 .packs(pack).required(false).replace(true)
                 .prompt(hardcore.messages().get("textures-demande"))
                 .callback((pack, status, audience) -> {
-                    if (!status.intermediate()) done.complete(null);
+                    if (status.intermediate()) return;
+                    PackFont.loaded(id, status == ResourcePackStatus.SUCCESSFULLY_LOADED);
+                    done.complete(null);
                 }).build());
         done.completeOnTimeout(null, 40, TimeUnit.SECONDS).join();
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        PackFont.loaded(event.getPlayer().getUniqueId(), false);
     }
 
     // ─── Objets fabriqués avant les textures ────────────────────────────

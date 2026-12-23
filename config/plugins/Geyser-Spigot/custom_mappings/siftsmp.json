@@ -420,6 +420,24 @@
           "allow_offhand": true
         }
       }
+    ],
+    "minecraft:purple_stained_glass_pane": [
+      {
+        "type": "definition",
+        "model": "minecraft:purple_stained_glass_pane",
+        "bedrock_identifier": "siftsmp:cadre",
+        "display_name": "Cadre",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "cadre"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_cadre",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      }
     ]
   }
 }

@@ -42,6 +42,13 @@ jobs:
               for commande in "time set midnight" "lunedesang" "largage lancer" "dimensions bloquer nether 1h" "dimensions ouvrir nether" "dimensions"; do
                 ./siftsmp.sh cmd "$commande"; sleep 2
               done
+              ./siftsmp.sh cmd "forceload add 0 0"; sleep 3
+              for vache in 1 2 3 4 5; do ./siftsmp.sh cmd "summon cow 0 200 0 {NoGravity:1b,NoAI:1b}"; done
+              sleep 12; ./siftsmp.sh cmd "clearlag info"; sleep 1
+              ./siftsmp.sh cmd "damage @e[type=cow,limit=1] 100"; sleep 2; ./siftsmp.sh cmd "clearlag info"
+              for commande in "clearlag maintenant" "topluck" "grade" "casier Inconnu" "bannir Inconnu 1h essai" "rez Inconnu tout"; do
+                ./siftsmp.sh cmd "$commande"; sleep 1
+              done
               sleep 80
               ./siftsmp.sh cmd "largage"; sleep 2
               ./siftsmp.sh cmd "lunedesang fin"; sleep 2
@@ -60,6 +67,11 @@ jobs:
           ! grep -E "attribut inconnu|objet invalide|objet inconnu|désactivée|shop.yml non mis" essai-2.log
           grep -q "Le largage est tombé" essai-2.log
           grep -q "est maintenant ouvert" essai-2.log
+          grep -q "1 piles (5 créatures dedans)" essai-2.log
+          grep -q "1 piles (4 créatures dedans)" essai-2.log
+          grep -q "moderateur : Modérateur" essai-2.log
+          grep -q "Aucun joueur nommé Inconnu" essai-2.log
+          test -f server/server-icon.png
           grep -q "nether-roof-workaround: true" server/plugins/Geyser-Spigot/config.yml
           grep -q "update-equipment-on-player-actions: false" server/config/paper-global.yml
       - name: Remise à zéro
@@ -75,10 +87,10 @@ jobs:
           printf 'RESET\nnon\n' | ./siftsmp.sh reset joueurs
           test ! -e server/world/players && test -f server/world/level.dat && test ! -e $data/ames.db
           grep -q marque $data/shop.yml
-          touch server/world/ancien; touch $data/economie.db
+          touch server/world/ancien; touch $data/economie.db; test -f $data/staff.db
           # Tout, avec une graine et les réglages d'origine
           sleep 1; printf 'RESET\noui\n' | ./siftsmp.sh reset tout 12345
-          test ! -e server/world/ancien && test ! -e $data/economie.db && test ! -e $data/config.yml
+          test ! -e server/world/ancien && test ! -e $data/economie.db && test -f $data/staff.db && test ! -e $data/config.yml
           test -d server/world/datapacks/essai && grep -q marque server/ops.json
           test "$(ls backups/avant-reset-*.tar.gz | wc -l)" = 2
           echo '[]' > server/ops.json

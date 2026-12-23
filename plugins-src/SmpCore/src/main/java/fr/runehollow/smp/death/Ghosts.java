@@ -2,6 +2,7 @@ package fr.runehollow.smp.death;
 
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.hardcore.Soul;
+import fr.runehollow.smp.staff.StaffModule;
 import fr.runehollow.smp.util.Menu;
 import io.papermc.paper.event.player.PlayerPickItemEvent;
 import org.bukkit.GameMode;
@@ -61,7 +62,7 @@ import java.util.UUID;
 public final class Ghosts implements Listener {
 
     private static final Set<String> COMMANDS = Set.of("fantome", "ames", "memorial", "prime", "primes", "cc",
-            "msg", "tell", "w", "r", "reply", "baltop", "money", "tableau", "guerre");
+            "msg", "tell", "w", "r", "reply", "baltop", "money", "tableau", "guerre", "signaler", "profil", "sc");
 
     private final DeathModule module;
     private final NamespacedKey key;
@@ -406,7 +407,7 @@ public final class Ghosts implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
-        if (!is(player) || player.hasPermission("smp.admin")) return;
+        if (!is(player) || player.hasPermission("smp.admin") || StaffModule.working(player, event.getMessage())) return;
         String name = event.getMessage().substring(1).split(" ")[0].toLowerCase(Locale.ROOT);
         if (COMMANDS.contains(name)) return;
         event.setCancelled(true);

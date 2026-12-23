@@ -33,6 +33,10 @@ public final class RaceCommands implements TabExecutor {
             return set(sender, args[1], args[2]);
         }
         if (!(sender instanceof Player viewer) || args.length > 1) return false;
+        if (args.length == 1 && args[0].equalsIgnoreCase("effets")) {
+            module.aura().toggle(viewer);
+            return true;
+        }
         Player target = args.length == 0 ? viewer : module.plugin().getServer().getPlayerExact(args[0]);
         Race race = target == null ? null : module.race(target);
         if (race == null) viewer.sendMessage(module.messages().get("joueur-introuvable"));
@@ -63,7 +67,7 @@ public final class RaceCommands implements TabExecutor {
         Stream<String> players = module.plugin().getServer().getOnlinePlayers().stream().map(Player::getName);
         boolean set = admin && args[0].equalsIgnoreCase("set");
         Stream<String> options = Stream.empty();
-        if (args.length == 1) options = admin ? Stream.concat(Stream.of("set"), players) : players;
+        if (args.length == 1) options = Stream.concat(admin ? Stream.of("set", "effets") : Stream.of("effets"), players);
         else if (args.length == 2 && set) options = players;
         else if (args.length == 3 && set) {
             options = Stream.concat(Arrays.stream(Race.values()).map(Race::key), Stream.of("aucune"));

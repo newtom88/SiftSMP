@@ -7,6 +7,7 @@ import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.race.Race;
 import fr.runehollow.smp.race.RaceModule;
 import fr.runehollow.smp.util.Commands;
+import fr.runehollow.smp.util.Hidden;
 import fr.runehollow.smp.util.Menu;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
@@ -56,6 +57,8 @@ public final class HubModule implements TabExecutor {
             new Button(40, Material.KNOWLEDGE_BOOK, "Guide", "Comprendre le serveur", "guide", false),
             new Button(41, Material.PAPER, "Règles", "À relire si besoin", "regles", false),
             new Button(42, Material.OAK_FENCE, "Claims", "Ceux du clan, et le contour de ce chunk", "claims", true),
+            new Button(47, Material.HOPPER, "Échanger", "Avec un joueur à côté de toi", "trade", false),
+            new Button(51, Material.REDSTONE_TORCH, "Signaler", "Un joueur ou un bug, au staff", "signaler", false),
             new Button(43, Material.PAINTING, "Tableau", "L'afficher ou le cacher", "tableau", true));
 
     private final HardcoreModule hardcore;
@@ -77,7 +80,7 @@ public final class HubModule implements TabExecutor {
     }
 
     private boolean allowed(Player player) {
-        return races.race(player) != null && hardcore.registry().dead(player.getUniqueId()).isEmpty();
+        return !Hidden.onDuty(player) && races.race(player) != null && hardcore.registry().dead(player.getUniqueId()).isEmpty();
     }
 
     private void open(Player player) {
@@ -92,7 +95,9 @@ public final class HubModule implements TabExecutor {
             Clan clan = clans.registry().of(player.getUniqueId()).orElse(null);
             Menu menu = new Menu(54, "SiftSMP");
             menu.set(4, portrait(player, "Ton argent : " + economy.format(economy.store().balance(player.getUniqueId())),
-                    "Race : " + race.label(), "Clan : " + (clan == null ? "aucun" : clan.name())));
+                    "Race : " + race.label(), "Clan : " + (clan == null ? "aucun" : clan.name()), "Clique pour voir ton profil"), p -> {
+                if (allowed(p)) p.performCommand("profil");
+            });
             for (Button button : BUTTONS) {
                 menu.set(button.slot(), Menu.icon(button.icon(), button.name(), button.text(), "/" + button.command()),
                         p -> run(p, button));
@@ -125,7 +130,7 @@ public final class HubModule implements TabExecutor {
         Menu menu = new Menu(54, "Joueurs en ligne");
         int slot = 0;
         for (Player other : hardcore.plugin().getServer().getOnlinePlayers()) {
-            if (other.equals(player) || !allowed(other) || slot >= 45) continue;
+            if (other.equals(player) || Hidden.from(player, other) || !allowed(other) || slot >= 45) continue;
             menu.set(slot++, portrait(other, "Clique pour choisir"), p -> ask(p, other.getName()));
         }
         if (slot == 0) menu.set(22, Menu.icon(Material.BARRIER, "Personne d'autre en ligne"));

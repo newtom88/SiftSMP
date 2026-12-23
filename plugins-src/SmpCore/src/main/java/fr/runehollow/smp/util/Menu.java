@@ -1,5 +1,7 @@
 package fr.runehollow.smp.util;
 
+import fr.runehollow.smp.look.Looks;
+import fr.runehollow.smp.look.PackFont;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -11,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -22,6 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -37,36 +41,57 @@ public final class Menu implements InventoryHolder {
     private static Predicate<Player> homeAllowed = player -> false;
     private static Consumer<Player> home = player -> { };
 
-    private final Inventory inventory;
+    private final int size;
+    private final String title;
+    private final Map<Integer, ItemStack> items = new HashMap<>();
     private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
+    private BiConsumer<Player, Integer> bottom;
+    private Consumer<Player> closed;
+    /** Créé à l'ouverture : le titre dépend du joueur, selon qu'il a les textures ou non. */
+    private Inventory inventory;
 
     public Menu(int size, String title) {
-        inventory = Bukkit.createInventory(this, size, Component.text(title, TITLE, TextDecoration.BOLD));
+        this.size = size;
+        this.title = title;
     }
 
     @Override
     public Inventory getInventory() {
+        if (inventory == null) inventory = Bukkit.createInventory(this, size);
         return inventory;
+    }
+
+    /** Appelé avec la case de l'inventaire du joueur sur laquelle il clique. */
+    public void onBottom(BiConsumer<Player, Integer> action) {
+        bottom = action;
+    }
+
+    public void onClose(Consumer<Player> action) {
+        closed = action;
     }
 
     public void set(int slot, ItemStack item) {
         set(slot, item, null);
     }
 
+    /** Utilisable aussi quand le menu est déjà ouvert. */
     public void set(int slot, ItemStack item, Consumer<Player> action) {
-        inventory.setItem(slot, item);
+        items.put(slot, item);
+        if (inventory != null) inventory.setItem(slot, item);
         if (action == null) actions.remove(slot);
         else actions.put(slot, action);
     }
 
     public void open(Player player) {
-        int corner = inventory.getSize() - 9;
-        if (inventory.getItem(corner) == null && homeAllowed.test(player)) {
+        int corner = size - 9;
+        if (items.get(corner) == null && homeAllowed.test(player)) {
             set(corner, icon(Material.NETHER_STAR, "Menu principal"), p -> {
                 if (homeAllowed.test(p)) home.accept(p);
             });
         }
         frame();
+        inventory = Bukkit.createInventory(this, size, PackFont.menuTitle(player, size / 9, title, TITLE));
+        items.forEach(inventory::setItem);
         player.openInventory(inventory);
     }
 
@@ -77,17 +102,17 @@ public final class Menu implements InventoryHolder {
 
     /** Cadre violet. Une liste, qui commence à la première case, n'en a que sur la dernière ligne. */
     private void frame() {
-        int size = inventory.getSize();
-        boolean list = inventory.getItem(0) != null;
+        boolean list = items.get(0) != null;
         ItemStack pane = new ItemStack(Material.PURPLE_STAINED_GLASS_PANE);
         ItemMeta meta = pane.getItemMeta();
         meta.customName(Component.space());
         meta.setHideTooltip(true);
+        Looks.apply(meta, "cadre");
         pane.setItemMeta(meta);
         for (int slot = 0; slot < size; slot++) {
-            boolean bottom = slot >= size - 9;
+            boolean last = slot >= size - 9;
             boolean border = slot < 9 || slot % 9 == 0 || slot % 9 == 8;
-            if ((bottom || border && !list) && inventory.getItem(slot) == null) inventory.setItem(slot, pane);
+            if ((last || border && !list) && items.get(slot) == null) items.put(slot, pane);
         }
     }
 
@@ -162,8 +187,12 @@ public final class Menu implements InventoryHolder {
         public void onClick(InventoryClickEvent event) {
             if (!(event.getView().getTopInventory().getHolder() instanceof Menu menu)) return;
             event.setCancelled(true);
-            Consumer<Player> action = menu.actions.get(event.getRawSlot());
-            if (action == null || !(event.getWhoClicked() instanceof Player player)) return;
+            if (!(event.getWhoClicked() instanceof Player player)) return;
+            boolean own = event.getClickedInventory() != null && event.getClickedInventory().equals(event.getView().getBottomInventory());
+            int slot = event.getSlot();
+            BiConsumer<Player, Integer> below = menu.bottom;
+            Consumer<Player> action = own ? below == null ? null : p -> below.accept(p, slot) : menu.actions.get(event.getRawSlot());
+            if (action == null) return;
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.3f, 1.2f);
             // Changer d'inventaire pendant l'événement est interdit : on attend un tick.
             plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -172,6 +201,12 @@ public final class Menu implements InventoryHolder {
                     action.accept(player);
                 }
             });
+        }
+
+        @EventHandler
+        public void onClose(InventoryCloseEvent event) {
+            if (event.getInventory().getHolder() instanceof Menu menu && menu.closed != null
+                    && event.getPlayer() instanceof Player player) menu.closed.accept(player);
         }
 
         @EventHandler

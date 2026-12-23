@@ -116,6 +116,7 @@ public final class HardcoreListener implements Listener {
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Retour de " + player.getName() + " non enregistré", e);
         }
+        module.fireReturn(player);
     }
 
     // Pas de ignoreCancelled : un clic dans le vide arrive toujours "annulé".

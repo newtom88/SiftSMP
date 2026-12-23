@@ -43,4 +43,19 @@ public class DeathStoreTest {
             assertTrue(store.bounties().isEmpty());
         }
     }
+
+    @Test public void aSnapshotIsGivenBackOnce() throws Exception {
+        try (DeathStore store = new DeathStore(folder.getRoot().toPath().resolve("photo.db"))) {
+            for (int i = 1; i <= 7; i++) store.snapshot(tom, i * 100_000L, java.util.Map.of("ARGENT", String.valueOf(i)));
+            assertTrue("seules les cinq dernières restent", store.snapshot(tom, 200_000).isEmpty());
+            DeathStore.Snapshot last = store.snapshot(tom, 700_050).orElseThrow();
+            assertEquals("7", last.parts().get("ARGENT"));
+            assertTrue(store.pendingOf(tom).isEmpty());
+            store.pending(last.id(), "ARGENT,STUFF");
+            assertEquals("ARGENT,STUFF", store.pendingOf(tom).orElseThrow().pending());
+            store.pending(last.id(), "");
+            assertTrue(store.pendingOf(tom).isEmpty());
+            assertTrue(store.snapshot(lea, 700_050).isEmpty());
+        }
+    }
 }

@@ -81,6 +81,8 @@ rtp:
     sift: { nom: "Sift", icone: SCULK, monde: sift, rayon-min: 0, rayon: 3000, attente: 60, visite: true }
 
 races:
+  # Particules autour des joueurs. Chacun peut cacher les siennes avec /race effets
+  effets: true
   # Niveaux d'XP Minecraft pour récupérer tous ses points de compétence
   reapprendre: 15
   # Secondes d'invulnérabilité après le choix (sans pouvoir blesser de joueur)
@@ -267,6 +269,65 @@ ame:
   boss: 200
   # Prix de la seconde chance, 1000 au maximum
   seconde-chance: 1000
+
+# Grades du staff, donnés avec /grade <joueur> <grade>. Un opérateur (op) passe au-dessus de tous.
+# poids : on ne peut sanctionner que quelqu'un de moins haut que soi.
+# droits : "*" les donne tous, sauf les commandes de Minecraft (/op, /stop...)
+grades:
+  admin:
+    nom: "Admin"
+    icone: ADMIN
+    couleur: "#ff5c6c"
+    poids: 100
+    droits: ["*"]
+  moderateur:
+    nom: "Modérateur"
+    icone: MODERATEUR
+    couleur: "#5be3df"
+    poids: 50
+    droits: [smp.staff, smp.staff.warn, smp.staff.mute, smp.staff.kick, smp.staff.ban, smp.staff.freeze, smp.staff.invsee, smp.staff.vanish, smp.staff.mode, smp.staff.topluck, smp.staff.clearlag]
+  guide:
+    nom: "Guide"
+    icone: GUIDE
+    couleur: "#6aa9ff"
+    poids: 10
+    droits: [smp.staff, smp.staff.warn, smp.staff.mute]
+
+# Alerte au staff quand un joueur trouve, en une heure, au moins "minimum" minerais
+# et au moins "pour-cent" % de minerais parmi les blocs profonds qu'il casse.
+# Une grotte pleine de diamants peut aussi déclencher une alerte : va observer avant de sanctionner.
+alertes:
+  diamants: { minimum: 16, pour-cent: 5.0 }
+  debris: { minimum: 8, pour-cent: 2.5 }
+
+# Une mort causée par le lag ne compte pas : le joueur est soigné sur place avec tout son stuff
+mort-lag:
+  actif: true
+  # Serveur en dessous de ce nombre de ticks par seconde (20 = normal), ou figé plus de 1,5 s
+  tps: 10
+  # Secondes sans nouvelles du joueur (connexion coupée). Jamais pendant un combat entre joueurs
+  silence: 3
+  # Morts annulées par joueur et par 24 h pour une connexion coupée
+  par-jour: 2
+
+# Efface les objets ordinaires au sol depuis plus d'une minute, quand il y en a trop
+clearlag:
+  actif: true
+  # Minutes entre deux vérifications
+  intervalle: 15
+  # En dessous de ce nombre d'objets, rien n'est effacé
+  minimum: 300
+  # Jamais effacés : tout objet dont le nom contient un de ces mots, et tout objet enchanté ou renommé
+  garder: [DIAMOND, NETHERITE, ANCIENT_DEBRIS, EMERALD, TOTEM, ELYTRA, SHULKER, BEACON, NETHER_STAR, SPAWNER, ENCHANTED, TRIDENT, MACE, HEAD, SKULL]
+
+# Regroupe les animaux adultes et les monstres de spawner identiques : « Vache x8 »
+empilement:
+  actif: true
+  maximum: 16
+
+echange:
+  # Distance maximum entre les deux joueurs, en blocs
+  distance: 10
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -543,3 +604,60 @@ messages:
   ame-donnee: "<green><white><joueur></white> a maintenant <nombre> âmes.</green>"
   ame-chance-utilisee: "<light_purple>✚ L'âme de <white><joueur></white> a refusé de partir. Sa seconde chance est utilisée !</light_purple>"
   tableau-debutant: "<aqua>🛡 Protégé <valeur></aqua>"
+  tableau-nuit: "<dark_red>Lune de sang</dark_red>"
+  tableau-protege: "<aqua>Protégé <valeur></aqua>"
+  tableau-bataille: "<red><clan> <white><nous> - <eux></white> <temps></red>"
+  tableau-bataille-prevue: "<gold><clan> dans <temps></gold>"
+  accueil-liste-1: "<gradient:#5be3df:#a874e8><bold>SiftSMP</bold></gradient> <dark_gray>|</dark_gray> <red>Hardcore</red> <dark_gray>|</dark_gray> <gray>Java et Bedrock</gray>"
+  accueil-liste-2: "<gray>Une seule vie.</gray> <red><morts></red> <gray>tombés jusqu'ici</gray>"
+  accueil-sous-titre: "<gray>Bon retour, <white><joueur></white></gray>"
+  accueil-tab: "<newline><gray>En ligne <white><connectes></white>   En vie <green><vivants></green>   Tombés <red><morts></red></gray><newline><dark_gray>Ping <ping> ms   /menu</dark_gray>"
+  race-effets-actifs: "<green>Les effets de ta race sont visibles.</green>"
+  race-effets-caches: "<gray>Les effets de ta race sont cachés.</gray>"
+  rez-rendu: "<light_purple>Le staff t'a rendu ce que tu avais perdu.</light_purple>"
+  rez-lieu-dangereux: "<yellow>Le lieu de ta mort est trop dangereux : tu restes au spawn.</yellow>"
+  mort-lag-serveur: "<aqua>⚡ <white><joueur></white> est sauvé : le serveur ramait au moment de sa mort.</aqua>"
+  mort-lag-connexion: "<aqua>⚡ <white><joueur></white> est sauvé : sa connexion était coupée au moment de sa mort.</aqua>"
+  clearlag-annonce: "<yellow>Les objets au sol seront effacés dans <white><secondes> s</white>. Les objets précieux ou enchantés restent.</yellow>"
+  clearlag-fait: "<gray><nombre> objet(s) au sol effacé(s).</gray>"
+  echange-impossible: "<red>Échange impossible pour le moment.</red>"
+  echange-loin: "<red>Rapproche-toi : il faut être à moins de <blocs> blocs l'un de l'autre.</red>"
+  echange-envoye: "<gray>Échange proposé à <white><joueur></white> (1 min pour répondre).</gray>"
+  echange-recu: "<gold><white><joueur></white> te propose un échange. <bouton></gold>"
+  echange-bouton: "<green>[/trade <joueur>]</green>"
+  echange-place: "<red><white><joueur></white> n'a pas assez de place dans son inventaire.</red>"
+  echange-fait: "<green>Échange terminé avec <white><joueur></white>.</green>"
+  echange-annule: "<gray>Échange annulé, rien n'a changé de main.</gray>"
+  signalement-bug: "<gray>Décris le bug : <white>/signaler bug [ta description]</white></gray>"
+  signalement-attente: "<red>Attends une minute entre deux signalements.</red>"
+  signalement-envoye: "<green>Merci, le staff a reçu ton signalement.</green>"
+  signalement-resolu: "<green>Ton signalement (<white><joueur></white>) a été traité. Merci !</green>"
+  signalement-sans-suite: "<gray>Ton signalement (<white><joueur></white>) a été examiné, sans suite.</gray>"
+  sanction-warn: "<red><bold>Avertissement</bold> : <white><motif></white></red>"
+  sanction-mute: "<red>Tu es muet, <duree>. Motif : <white><motif></white></red>"
+  sanction-kick: "<red><bold>Tu as été expulsé</bold></red><newline><newline><white><motif></white>"
+  sanction-ban: "<dark_red><bold>Tu es banni</bold></dark_red><newline><gray><duree></gray><newline><newline><white><motif></white>"
+  sanction-levee: "<green>Ta sanction est levée.</green>"
+  sanction-aucune: "<gray>Aucune sanction en cours pour <white><joueur></white>.</gray>"
+  gel-debut: "<aqua><bold>Tu es gelé par le staff.</bold> Tu ne risques rien. Réponds avec /msg, et ne te déconnecte pas.</aqua>"
+  gel-fin: "<green>Tu peux de nouveau bouger.</green>"
+  vanish-actif: "<gray>Tu es <white>invisible</white> pour les joueurs.</gray>"
+  vanish-inactif: "<gray>Tu es de nouveau <white>visible</white>.</gray>"
+  staff-inconnu: "<red>Aucun joueur nommé <white><joueur></white> n'est venu ici.</red>"
+  staff-grade: "<red>Ton grade ne permet pas d'agir sur ce joueur.</red>"
+  staff-grade-donne: "<aqua>[Staff] <white><auteur></white> donne le grade <white><grade></white> à <white><joueur></white>.</aqua>"
+  staff-chat: "<aqua>[Staff] <white><joueur></white> : <message></aqua>"
+  staff-sanction: "<aqua>[Staff] <white><auteur></white> : <type> pour <white><joueur></white> <duree>. Motif : <white><motif></white></aqua>"
+  staff-levee: "<aqua>[Staff] <white><auteur></white> lève la sanction de <white><joueur></white> (<type>).</aqua>"
+  staff-gel: "<aqua>[Staff] <white><auteur></white> gèle <white><joueur></white>.</aqua>"
+  staff-degel: "<aqua>[Staff] <white><auteur></white> libère <white><joueur></white>.</aqua>"
+  staff-gel-depart: "<red>[Staff] <white><joueur></white> s'est déconnecté alors qu'il était gelé !</red>"
+  staff-gel-retour: "<aqua>[Staff] <white><joueur></white> est revenu, toujours gelé.</aqua>"
+  staff-confisque: "<aqua>[Staff] <white><auteur></white> confisque <white><objet></white> à <white><joueur></white> (à récupérer dans /hdv).</aqua>"
+  staff-signalement: "<gold>[Signalement] <white><auteur></white> signale <white><joueur></white> : <motif>  <gray>/signalements</gray></gold>"
+  staff-alerte: "<red>[Topluck] <white><joueur></white> : <nombre> <minerai> en une heure, <pourcent> % de ses blocs profonds. <gray>/topluck</gray></red>"
+  staff-mode-debut: "<aqua>Mode staff activé. Tes affaires sont en sécurité, tu les retrouveras ici en quittant.</aqua>"
+  staff-mode-fin: "<gray>Mode staff quitté, tu as retrouvé tes affaires.</gray>"
+  staff-mode-mort: "<red>Impossible en étant mort ou gelé. Tes commandes de staff marchent quand même.</red>"
+  staff-mode-commande: "<red>Quitte d'abord le mode staff.</red>"
+  staff-mode-requis: "<red>Il faut être en mode staff : /staff</red>"

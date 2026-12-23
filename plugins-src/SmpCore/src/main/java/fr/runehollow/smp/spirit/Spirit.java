@@ -80,6 +80,11 @@ public final class Spirit {
         souls = Math.min(MAX, souls + Math.max(0, amount) * (100 + Passive.MOISSON.value(level(Passive.MOISSON))) / 100);
     }
 
+    /** Résurrection par le staff : la réserve telle qu'elle était, sans le bonus de Moisson. */
+    public void restore(int amount) {
+        souls = Math.clamp(amount, 0, MAX);
+    }
+
     public boolean spend(int amount) {
         if (souls < amount) return false;
         souls -= amount;

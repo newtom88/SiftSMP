@@ -376,7 +376,8 @@ cmd_reset() {
     || die "Sauvegarde illisible : rien n'a été effacé"
   c_ok "Sauvegarde vérifiée ($(du -h "$out" | cut -f1))"
 
-  rm -f "$data"/*.db "$data"/*.db-journal "$data"/*.db-wal "$data"/*.db-shm
+  # staff.db reste : grades, bannissements et signalements ne sont pas de la progression
+  find "$data" -maxdepth 1 -name '*.db*' ! -name 'staff.db*' -delete
   if [[ "$mode" == tout ]]; then
     # Les datapacks sont dans le monde : on les remet dans le nouveau
     local packs=""

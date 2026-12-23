@@ -4,8 +4,6 @@ import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.util.Attempts;
 import fr.runehollow.smp.util.Messages;
-import io.papermc.paper.chat.ChatRenderer;
-import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -15,8 +13,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scoreboard.Scoreboard;
-import org.bukkit.scoreboard.Team;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -26,10 +22,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
-/** Clans : rôles, banque, alliances, tag au-dessus de la tête et dans le chat. */
+/** Clans : rôles, banque, alliances, tags. */
 public final class ClanModule implements Listener {
-
-    private static final String TEAM = "smpclan_";
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
@@ -37,7 +31,6 @@ public final class ClanModule implements Listener {
     /** Copie des tags lisible depuis le thread du chat. */
     private final Map<UUID, String> tags = new ConcurrentHashMap<>();
     private final List<Consumer<UUID>> goneHooks = new ArrayList<>();
-    private Runnable tagsChanged = () -> { };
     private final ClanLevels levels = new ClanLevels(this);
     private ClanStore store;
     private ClanRegistry registry;
@@ -145,28 +138,14 @@ public final class ClanModule implements Listener {
 
     // ─── Affichage ──────────────────────────────────────────────────────
 
-    /** Une équipe de scoreboard par clan : le tag s'affiche au-dessus de la tête et dans le Tab. */
     void refreshTags() {
         tags.clear();
         for (Clan clan : registry.all()) clan.members().forEach(m -> tags.put(m.id(), clan.tag()));
-        paint(plugin().getServer().getScoreboardManager().getMainScoreboard());
-        tagsChanged.run();
     }
 
-    /** Appelé après chaque changement de membres : chaque joueur a son propre tableau à repeindre. */
-    public void onTags(Runnable hook) {
-        tagsChanged = hook;
-    }
-
-    public void paint(Scoreboard board) {
-        for (Team team : new ArrayList<>(board.getTeams())) {
-            if (team.getName().startsWith(TEAM)) team.unregister();
-        }
-        for (Clan clan : registry.all()) {
-            Team team = board.registerNewTeam(TEAM + clan.id());
-            team.prefix(Component.text("[" + clan.tag() + "] ", NamedTextColor.GOLD));
-            for (Clan.Member member : clan.members()) team.addEntry(member.name());
-        }
+    /** null sans clan. Lisible depuis n'importe quel thread. */
+    public String tag(UUID player) {
+        return tags.get(player);
     }
 
     @EventHandler
@@ -177,16 +156,6 @@ public final class ClanModule implements Listener {
                     registry.rename(player.getUniqueId(), player.getName());
                     refreshTags();
                 }));
-    }
-
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onChat(AsyncChatEvent event) {
-        String tag = tags.get(event.getPlayer().getUniqueId());
-        if (tag == null) return;
-        event.renderer(ChatRenderer.viewerUnaware((source, name, message) ->
-                Component.text("[" + tag + "] ", NamedTextColor.GOLD)
-                        .append(Component.text("<", NamedTextColor.WHITE)).append(name.colorIfAbsent(NamedTextColor.WHITE))
-                        .append(Component.text("> ", NamedTextColor.WHITE)).append(message.colorIfAbsent(NamedTextColor.WHITE))));
     }
 
     /** En hardcore, un coup perdu tuerait un allié pour de bon. */

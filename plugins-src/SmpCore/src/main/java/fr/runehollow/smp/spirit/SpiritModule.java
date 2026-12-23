@@ -3,7 +3,9 @@ package fr.runehollow.smp.spirit;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.job.JobListener;
+import fr.runehollow.smp.look.Glyph;
 import fr.runehollow.smp.look.Looks;
+import fr.runehollow.smp.look.PackFont;
 import fr.runehollow.smp.race.RaceModule;
 import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.util.Attempts;
@@ -54,8 +56,6 @@ import java.util.UUID;
 
 /** Barre d'âme au-dessus de la barre d'objets : remplie par les combats, dépensée en passifs, sorts et seconde chance. */
 public final class SpiritModule implements Listener, TabExecutor {
-
-    private static final int BARS = 30;
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
@@ -121,6 +121,17 @@ public final class SpiritModule implements Listener, TabExecutor {
         return spirits.computeIfAbsent(player.getUniqueId(), id -> new Spirit());
     }
 
+    public String snapshot(Player player) {
+        Spirit spirit = spirits.get(player.getUniqueId());
+        return spirit == null || spirit.souls() == 0 ? null : String.valueOf(spirit.souls());
+    }
+
+    public void restore(Player player, String saved) {
+        of(player).restore(Integer.parseInt(saved));
+        dirty.add(player.getUniqueId());
+        flush();
+    }
+
     private boolean active(Player player) {
         return !player.isDead() && races.race(player) != null && hardcore.registry().dead(player.getUniqueId()).isEmpty()
                 && player.getGameMode() != GameMode.SPECTATOR;
@@ -138,20 +149,17 @@ public final class SpiritModule implements Listener, TabExecutor {
 
     private Component bar(Player player) {
         Spirit spirit = of(player);
-        int full = spirit.souls() * BARS / Spirit.MAX;
-        boolean max = spirit.souls() == Spirit.MAX;
-        Component bar = Component.text("❖ ", max ? NamedTextColor.GOLD : NamedTextColor.LIGHT_PURPLE)
-                .append(Component.text("|".repeat(full), max ? NamedTextColor.GOLD : NamedTextColor.DARK_PURPLE))
-                .append(Component.text("|".repeat(BARS - full), NamedTextColor.DARK_GRAY))
-                .append(Component.text(" " + spirit.souls(), NamedTextColor.LIGHT_PURPLE));
+        UUID id = player.getUniqueId();
+        Component bar = PackFont.soulBar(id, spirit.souls(), Spirit.MAX)
+                .append(Component.text(" " + spirit.souls(), spirit.souls() == Spirit.MAX ? NamedTextColor.GOLD : NamedTextColor.AQUA));
         for (int i = 0; i < 2; i++) {
             Spell spell = spirit.slot(i);
             if (spell == null) continue;
             long wait = wait(player, spell);
-            bar = bar.append(Component.text("  " + spell.label() + (wait > 0 ? " " + (wait + 999) / 1000 + "s" : ""),
-                    wait > 0 || spirit.souls() < spell.cost() ? NamedTextColor.DARK_GRAY : NamedTextColor.AQUA));
+            NamedTextColor color = wait > 0 || spirit.souls() < spell.cost() ? NamedTextColor.DARK_GRAY : NamedTextColor.AQUA;
+            bar = bar.append(Component.text("  ")).append(PackFont.icon(id, Glyph.ECLAIR, color)).append(Component.text(" " + spell.label() + (wait > 0 ? " " + (wait + 999) / 1000 + "s" : ""), color));
         }
-        return spirit.chance() == Spirit.Chance.PRETE ? bar.append(Component.text("  ✚", NamedTextColor.GREEN)) : bar;
+        return spirit.chance() == Spirit.Chance.PRETE ? bar.append(Component.text("  ")).append(PackFont.icon(id, Glyph.CHANCE, NamedTextColor.GREEN)) : bar;
     }
 
     // ─── Gagner ─────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ package fr.runehollow.smp.race;
 
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.hardcore.Soul;
+import fr.runehollow.smp.staff.StaffModule;
 import fr.runehollow.smp.teleport.SafeSpot;
 import fr.runehollow.smp.teleport.SpotFinder;
 import fr.runehollow.smp.teleport.TeleportModule;
@@ -52,6 +53,7 @@ public final class RaceModule implements Listener {
     private final RacePowers powers = new RacePowers(this);
     private final RaceMenu menu = new RaceMenu(this);
     private final RaceSkills skills = new RaceSkills(this);
+    private RaceAura aura;
     private final Map<UUID, Long> protectedUntil = new HashMap<>();
     /** Race choisie, lieu de départ en cours de recherche. */
     private final Set<UUID> arriving = new HashSet<>();
@@ -81,6 +83,8 @@ public final class RaceModule implements Listener {
         var events = plugin().getServer().getPluginManager();
         for (Listener listener : new Listener[]{this, wings, passives, powers}) events.registerEvents(listener, plugin());
         plugin().getServer().getScheduler().runTaskTimer(plugin(), this::tick, 20, 20);
+        aura = new RaceAura(this);
+        aura.start();
 
         RaceCommands commands = new RaceCommands(this, menu, powers);
         for (String name : new String[]{"race", "pouvoir"}) {
@@ -152,6 +156,26 @@ public final class RaceModule implements Listener {
         protectedUntil.remove(id);
         exile(id, false);
         attempts.run(null, () -> store.set(id, null));
+    }
+
+    /** "BLAZE;xp;pouvoir;corps;volonté", null sans race. */
+    public String snapshot(Player player) {
+        Race race = race(player);
+        return race == null ? null : race.name() + ";" + skills.write(player);
+    }
+
+    public void restore(Player player, String saved) throws java.sql.SQLException {
+        String[] parts = saved.split(";", 2);
+        Race race = Race.parse(parts[0]).orElse(null);
+        if (race == null) return;
+        assign(player, race);
+        skills.read(player, parts[1]);
+        hardcore.applyHealth(player);
+    }
+
+    /** Lisible pour un joueur déconnecté. */
+    public Race race(UUID player) {
+        return races.get(player);
     }
 
     private void depart(Player player, Race race) {
@@ -281,7 +305,8 @@ public final class RaceModule implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(PlayerCommandPreprocessEvent event) {
-        if (!frozen(event.getPlayer()) || event.getPlayer().hasPermission("smp.admin")) return;
+        if (!frozen(event.getPlayer()) || event.getPlayer().hasPermission("smp.admin")
+                || StaffModule.working(event.getPlayer(), event.getMessage())) return;
         event.setCancelled(true);
         event.getPlayer().sendMessage(messages().get("race-dabord"));
     }
@@ -312,6 +337,10 @@ public final class RaceModule implements Listener {
     /** null tant que le joueur n'a pas choisi. */
     public Race race(Player player) {
         return races.get(player.getUniqueId());
+    }
+
+    RaceAura aura() {
+        return aura;
     }
 
     public RaceSkills skills() {

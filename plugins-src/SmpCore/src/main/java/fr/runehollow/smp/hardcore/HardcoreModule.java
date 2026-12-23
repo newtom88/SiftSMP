@@ -5,6 +5,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -31,6 +32,8 @@ public final class HardcoreModule {
     private final CombatTracker combat;
     private final List<Consumer<UUID>> deathHooks = new ArrayList<>();
     private final List<Consumer<Player>> reviveHooks = new ArrayList<>();
+    private final List<Consumer<Player>> returnHooks = new ArrayList<>();
+    private Rez rez = (sender, soul, mode) -> { };
     private ToIntFunction<UUID> healthBonus = id -> 0;
     /** null : les morts ne peuvent pas se connecter. */
     private Consumer<Player> haunt;
@@ -38,6 +41,12 @@ public final class HardcoreModule {
     private HardcoreListener listener;
     private SoulStore store;
     private SoulRegistry registry;
+
+    /** Résurrection gratuite par le staff. mode : "vie", "tout", ou vide pour choisir dans un menu. */
+    @FunctionalInterface
+    public interface Rez {
+        void run(CommandSender sender, Soul soul, String mode);
+    }
 
     public HardcoreModule(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -121,6 +130,23 @@ public final class HardcoreModule {
         if (attribute != null && !player.isDead() && player.getHealth() > attribute.getValue()) {
             player.setHealth(attribute.getValue());
         }
+    }
+
+    /** Appelé quand un ressuscité est de retour en jeu, soigné et au spawn. */
+    public void onReturn(Consumer<Player> hook) {
+        returnHooks.add(hook);
+    }
+
+    void fireReturn(Player player) {
+        returnHooks.forEach(hook -> hook.accept(player));
+    }
+
+    public void rez(Rez action) {
+        rez = action;
+    }
+
+    Rez rez() {
+        return rez;
     }
 
     /** Appelé quand un joueur en ressuscite un autre avec un totem. */

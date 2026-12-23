@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 /** Une tête posée à l'endroit de la mort garde le stuff. Elle ne peut être ni cassée, ni noyée, ni explosée. */
@@ -169,6 +170,24 @@ final class Graves implements Listener {
             player.sendMessage(module.messages().get(rest.isEmpty() ? "tombe-recuperee" : "tombe-reste",
                     "joueur", grave.name(), "nombre", rest.size()));
         });
+    }
+
+    /** La tombe de cette mort-là, null si elle n'existe pas ou plus. */
+    private DeathStore.Grave of(UUID owner, long diedAt) {
+        return graves.values().stream().filter(g -> g.owner().equals(owner) && Math.abs(g.at() - diedAt) < 10_000).findFirst().orElse(null);
+    }
+
+    /** Pour le staff, avant de rendre les affaires d'un mort. */
+    String describe(UUID owner, long diedAt) {
+        DeathStore.Grave grave = of(owner, diedAt);
+        if (grave == null) return "aucune";
+        if (grave.items().length == 0) return "vide, ses affaires ont été prises";
+        return "contient " + ItemStack.deserializeItemsFromBytes(grave.items()).length + " objet(s)";
+    }
+
+    void empty(UUID owner, long diedAt) throws SQLException {
+        DeathStore.Grave grave = of(owner, diedAt);
+        if (grave != null) keep(grave, EMPTY);
     }
 
     private void keep(DeathStore.Grave grave, byte[] items) throws SQLException {

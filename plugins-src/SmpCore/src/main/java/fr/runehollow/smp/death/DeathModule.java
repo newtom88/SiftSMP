@@ -35,6 +35,8 @@ public final class DeathModule implements Listener, TabExecutor {
     private final Attempts attempts;
     private final Ghosts ghosts;
     private final Memorial memorial;
+    private final Snapshots snapshots;
+    private Graves graves;
     private Bounties bounties;
     private DeathStore store;
 
@@ -45,13 +47,42 @@ public final class DeathModule implements Listener, TabExecutor {
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
         this.ghosts = new Ghosts(this);
         this.memorial = new Memorial(this);
+        this.snapshots = new Snapshots(this);
+        snapshots.keep(Snapshots.Part.ARGENT, new Snapshots.Keeper() {
+            @Override
+            public String save(Player player) throws java.sql.SQLException {
+                long balance = economy.store().balance(player.getUniqueId());
+                return balance == 0 ? null : String.valueOf(balance);
+            }
+
+            @Override
+            public void restore(Player player, String saved) throws java.sql.SQLException {
+                economy.store().change(player.getUniqueId(), Long.parseLong(saved), "rez");
+            }
+        });
+        snapshots.keep(Snapshots.Part.VENTES, new Snapshots.Keeper() {
+            @Override
+            public String save(Player player) throws java.sql.SQLException {
+                List<byte[]> items = economy.store().belongings(player.getUniqueId());
+                return items.isEmpty() ? null : items.stream().map(java.util.Base64.getEncoder()::encodeToString)
+                        .collect(java.util.stream.Collectors.joining(";"));
+            }
+
+            @Override
+            public void restore(Player player, String saved) throws java.sql.SQLException {
+                for (String item : saved.split(";")) economy.store().sendMail(player.getUniqueId(), java.util.Base64.getDecoder().decode(item));
+            }
+        });
     }
 
     public void start() throws Exception {
         store = new DeathStore(plugin().getDataFolder().toPath().resolve("mort.db"));
         bounties = new Bounties(this);
+        graves = new Graves(this);
+        hardcore.onReturn(snapshots::restore);
+        hardcore.rez(snapshots::rez);
         var events = plugin().getServer().getPluginManager();
-        for (Listener listener : new Listener[]{this, ghosts, new Graves(this)}) events.registerEvents(listener, plugin());
+        for (Listener listener : new Listener[]{this, ghosts, graves, snapshots}) events.registerEvents(listener, plugin());
         ghosts.start();
         memorial.start();
         hardcore.ghosts(ghosts::enter, ghosts::leave);
@@ -126,6 +157,14 @@ public final class DeathModule implements Listener, TabExecutor {
     }
 
     // ─── Accès ──────────────────────────────────────────────────────────
+
+    public Snapshots snapshots() {
+        return snapshots;
+    }
+
+    Graves graves() {
+        return graves;
+    }
 
     public Ghosts ghosts() {
         return ghosts;
