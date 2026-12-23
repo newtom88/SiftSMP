@@ -55,6 +55,18 @@ jobs:
               ./siftsmp.sh cmd "evenement lancer meteorites"; sleep 6; ./siftsmp.sh cmd "evenement"; sleep 150; ./siftsmp.sh cmd "evenement"; sleep 1
               ./siftsmp.sh cmd "evenement lancer invasion"; sleep 6; ./siftsmp.sh cmd "evenement"; sleep 122
               ./siftsmp.sh cmd "execute as @e[type=pillager] run data get entity @s Health"; sleep 1; ./siftsmp.sh cmd "evenement fin"; sleep 1
+              c() { ./siftsmp.sh cmd "$1"; sleep "${2:-1}"; }
+              c "forceload add 990 990 1010 1010" 4
+              c "fill 995 198 995 1005 198 1005 minecraft:stone"
+              c "time set midnight"
+              c "summon minecraft:zombie 1000 199 1000 {CanPickUpLoot:1b,PersistenceRequired:1b,IsBaby:0b,BukkitValues:{\"smpcore:pile\":5}}" 2
+              c "summon minecraft:item 1000 199 1000 {Item:{id:\"minecraft:diamond_block\",count:64}}" 6
+              for tour in 1 2 3 4 5 6; do
+                c "say TOUR $tour"
+                c "execute as @e[type=zombie,x=1000,y=200,z=1000,distance=..12] run data get entity @s equipment"
+                c "execute as @e[type=item,x=1000,y=200,z=1000,distance=..12] run data get entity @s Item"
+                c "kill @e[type=zombie,x=1000,y=200,z=1000,distance=..12]" 2
+              done
               for commande in "clearlag maintenant" "topluck" "grade" "casier Inconnu" "bannir Inconnu 1h essai" "rez Inconnu tout"; do
                 ./siftsmp.sh cmd "$commande"; sleep 1
               done
