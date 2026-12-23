@@ -128,8 +128,11 @@ async function main () {
   await hit(beta, near(beta, 'zombie'))
   blocks = await loot()
   check('pile : la première mort rend l\'objet', blocks === 32, blocks + ' blocs au lieu de 32')
+  const others = await console_('execute if entity @e[type=zombie,x=300,y=150,z=300,distance=..15]')
+  check('pile : les autres monstres sont toujours là', /passed/i.test(others), others)
+  // Sans équipement, la console ne répond rien.
   const rest = await console_('execute as @e[type=zombie,x=300,y=150,z=300,distance=..15] run data get entity @s equipment')
-  check('pile : le reste n\'en garde pas de copie', /Zombie|entity data|Found no elements|No elements/i.test(rest) && !rest.includes('diamond_block'), rest)
+  check('pile : le reste n\'en garde pas de copie', !rest.includes('diamond_block'), rest)
   await console_('kill @e[type=zombie,x=300,y=150,z=300,distance=..15]')
 
   // ─── Départ de race interrompu ───
