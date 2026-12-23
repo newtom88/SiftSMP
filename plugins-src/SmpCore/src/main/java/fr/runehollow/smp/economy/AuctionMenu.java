@@ -60,6 +60,8 @@ public final class AuctionMenu {
     }
 
     private void buy(Player player, EconomyStore.Listing sale) {
+        // Acheter cher à un ami serait une façon de lui confier son argent.
+        if (module.fighting(player)) return;
         if (player.getInventory().firstEmpty() == -1) {
             player.sendMessage(module.messages().get("inventaire-plein"));
             return;
@@ -149,7 +151,7 @@ public final class AuctionMenu {
 
     /** Met en vente toute la pile tenue en main. */
     public void sellHand(Player player, long price) {
-        if (module.blockedCreative(player)) return;
+        if (module.blockedCreative(player) || module.fighting(player)) return;
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item.isEmpty()) {
             player.sendMessage(module.messages().get("hdv-main-vide"));

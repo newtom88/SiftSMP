@@ -1,5 +1,6 @@
 package fr.runehollow.smp.death;
 
+import fr.runehollow.smp.util.Hidden;
 import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.economy.Money;
@@ -136,7 +137,7 @@ public final class DeathModule implements Listener, TabExecutor {
     private void bounty(Player player, String[] args) {
         Player target = plugin().getServer().getPlayerExact(args[0]);
         OptionalLong amount = Money.parse(args[1]);
-        if (target == null || hardcore.registry().dead(target.getUniqueId()).isPresent()) {
+        if (target == null || Hidden.from(player, target) || hardcore.registry().dead(target.getUniqueId()).isPresent()) {
             player.sendMessage(messages().get("joueur-introuvable"));
         } else if (ghosts.is(player)) {
             player.sendMessage(messages().get("fantome-commande"));

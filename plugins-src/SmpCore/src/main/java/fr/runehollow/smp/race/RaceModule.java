@@ -1,5 +1,8 @@
 package fr.runehollow.smp.race;
 
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.NamespacedKey;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.hardcore.Soul;
 import fr.runehollow.smp.staff.StaffModule;
@@ -49,6 +52,8 @@ public final class RaceModule implements Listener {
     private final TeleportModule teleport;
     private final Attempts attempts;
     private final PhantomWings wings;
+    /** Voyage de départ pas encore terminé. */
+    private final NamespacedKey pending;
     private final RacePassives passives = new RacePassives(this);
     private final RacePowers powers = new RacePowers(this);
     private final RaceMenu menu = new RaceMenu(this);
@@ -67,6 +72,7 @@ public final class RaceModule implements Listener {
         this.hardcore = hardcore;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
         this.wings = new PhantomWings(hardcore.plugin());
+        this.pending = new NamespacedKey(hardcore.plugin(), "depart_race");
     }
 
     public void start() throws Exception {
@@ -205,6 +211,22 @@ public final class RaceModule implements Listener {
         return SpotFinder.locked(SpotFinder.world(type)) == 0;
     }
 
+    /** Se déconnecter pendant la recherche ne doit pas éviter le départ : il reprend au retour. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        String trip = player.getPersistentDataContainer().get(pending, PersistentDataType.STRING);
+        if (trip == null) return;
+        plugin().getServer().getScheduler().runTaskLater(plugin(), () -> {
+            if (!player.isOnline() || race(player) == null || hardcore.registry().dead(player.getUniqueId()).isPresent()) {
+                player.getPersistentDataContainer().remove(pending);
+                return;
+            }
+            String[] parts = trip.split(";");
+            travel(player, World.Environment.valueOf(parts[0]), Boolean.parseBoolean(parts[1]));
+        }, 2);
+    }
+
     private void travel(Player player, World.Environment type, boolean cave) {
         World world = SpotFinder.world(type);
         if (world == null) {
@@ -213,10 +235,13 @@ public final class RaceModule implements Listener {
         }
         UUID id = player.getUniqueId();
         arriving.add(id);
+        player.getPersistentDataContainer().set(pending, PersistentDataType.STRING, type + ";" + cave);
         player.sendMessage(messages().get("race-voyage"));
         Consumer<Location> arrive = spot -> {
+            // Parti entre-temps, ou déjà revenu avec une nouvelle recherche.
+            if (plugin().getServer().getPlayer(id) != player) return;
             arriving.remove(id);
-            if (!player.isOnline()) return;
+            player.getPersistentDataContainer().remove(pending);
             if (spot == null || !player.teleport(spot)) player.sendMessage(messages().get("race-voyage-rate"));
             else if (type != World.Environment.NORMAL) exile(id, true);
             player.setFallDistance(0);

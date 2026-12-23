@@ -1,5 +1,12 @@
 package fr.runehollow.smp.death;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.block.BlockCanBuildEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import fr.runehollow.smp.util.ActionBar;
+import fr.runehollow.smp.teleport.SpotFinder;
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.hardcore.Soul;
 import fr.runehollow.smp.staff.StaffModule;
@@ -97,6 +104,7 @@ public final class Ghosts implements Listener {
         player.setFoodLevel(20);
         player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false, false));
         player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, PotionEffect.INFINITE_DURATION, 0, false, false, false));
+        if (SpotFinder.forbidden(player, player.getLocation())) player.teleport(spawn());
         player.getInventory().setItem(4, compass());
         player.getInventory().setHeldItemSlot(4);
         player.sendMessage(module.messages().get("fantome-debut"));
@@ -192,6 +200,10 @@ public final class Ghosts implements Listener {
 
     private void travel(Player player, Location to) {
         if (!is(player)) return;
+        if (SpotFinder.forbidden(player, to)) {
+            player.sendMessage(module.messages().get("fantome-territoire"));
+            return;
+        }
         player.closeInventory();
         player.setFallDistance(0);
         player.teleportAsync(to);
@@ -247,6 +259,7 @@ public final class Ghosts implements Listener {
                 if (wall(target)) continue;
                 if (!open(target) || !open(target.getRelative(0, 1, 0))) break;
                 Location to = target.getLocation().add(0.5, at.getY() - feet.getY(), 0.5);
+                if (SpotFinder.forbidden(player, to)) break;
                 to.setYaw(at.getYaw());
                 to.setPitch(at.getPitch());
                 crossed.put(id, now + 400);
@@ -266,6 +279,23 @@ public final class Ghosts implements Listener {
 
     private static boolean open(Block block) {
         return block.isPassable();
+    }
+
+    /** Un mort n'espionne pas les bases ennemies. Il peut toujours en sortir. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        if (ghosts.isEmpty() || !event.hasChangedBlock() || !is(event.getPlayer())) return;
+        if (!SpotFinder.forbidden(event.getPlayer(), event.getTo()) || SpotFinder.forbidden(event.getPlayer(), event.getFrom())) return;
+        event.setTo(event.getFrom());
+        ActionBar.show(event.getPlayer(), module.messages().get("fantome-territoire"));
+    }
+
+    /** Invisible, il ne doit pas non plus empêcher les vivants de construire là où il se tient. */
+    @EventHandler
+    public void onBuild(BlockCanBuildEvent event) {
+        if (ghosts.isEmpty() || event.isBuildable() || !event.getBlockData().isSupported(event.getBlock())) return;
+        List<LivingEntity> inside = new ArrayList<>(event.getBlock().getWorld().getNearbyLivingEntities(event.getBlock().getLocation().add(0.5, 0.5, 0.5), 0.5));
+        if (!inside.isEmpty() && inside.stream().allMatch(e -> e instanceof Player player && is(player))) event.setBuildable(true);
     }
 
     // ─── Ne rien toucher ────────────────────────────────────────────────

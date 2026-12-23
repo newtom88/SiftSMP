@@ -1,5 +1,10 @@
 package fr.runehollow.smp.world;
 
+import java.util.ArrayList;
+import org.bukkit.Material;
+import org.bukkit.entity.Enderman;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.race.Race;
@@ -130,11 +135,34 @@ final class BloodMoon implements Listener {
         if (monster.getKiller() == null || !monster.getPersistentDataContainer().has(marked, PersistentDataType.BYTE)) return;
         int times = Math.clamp(hardcore.plugin().getConfig().getInt("lune-de-sang.butin"), 1, 10);
         event.setDroppedExp(event.getDroppedExp() * times);
+        List<ItemStack> carried = carried(monster);
         for (ItemStack drop : List.copyOf(event.getDrops())) {
             // Une arme ou une armure portée ne se multiplie pas.
-            if (drop.getMaxStackSize() == 1) continue;
+            if (drop.getMaxStackSize() == 1 || carried.stream().anyMatch(drop::isSimilar)) continue;
             for (int i = 1; i < times; i++) event.getDrops().add(drop.clone());
         }
+    }
+
+    /** Ce qu'il portait n'est pas du butin : le multiplier copierait les objets des joueurs. */
+    private static List<ItemStack> carried(LivingEntity monster) {
+        List<ItemStack> found = new ArrayList<>();
+        EntityEquipment worn = monster.getEquipment();
+        if (worn != null) {
+            found.add(worn.getItemInMainHand());
+            found.add(worn.getItemInOffHand());
+            for (ItemStack armor : worn.getArmorContents()) if (armor != null) found.add(armor);
+        }
+        if (monster instanceof Enderman enderman && enderman.getCarriedBlock() != null) {
+            Material block = enderman.getCarriedBlock().getMaterial();
+            if (block.isItem()) found.add(new ItemStack(block));
+        }
+        found.removeIf(ItemStack::isEmpty);
+        return found;
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        if (event.getEntity().getPersistentDataContainer().has(marked, PersistentDataType.BYTE)) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

@@ -42,6 +42,7 @@ public final class ClanMenu {
                     module.levels().home(p, clan);
                 });
                 menu.set(15, Menu.icon(Material.CHEST, "Coffre commun", "Clique pour ouvrir"), p -> module.levels().chest(p, clan));
+                menu.set(16, Menu.icon(Material.WRITABLE_BOOK, "Historique du coffre", "Qui a pris ou déposé quoi", "Clique pour voir"), p -> module.levels().history(p, clan));
             }
             int slot = 18;
             for (Clan.Member m : clan.ranked()) {
@@ -97,7 +98,7 @@ public final class ClanMenu {
     /** Dépôt pour tous, retrait à partir d'officier. Les droits sont revérifiés ici. */
     void move(Player player, UUID id, long amount, boolean deposit) {
         Clan clan = module.registry().of(player.getUniqueId()).filter(c -> c.id().equals(id)).orElse(null);
-        if (clan == null) return;
+        if (clan == null || module.fighting(player)) return;
         if (!deposit && !clan.member(player.getUniqueId()).orElseThrow().role().atLeast(Role.OFFICIER)) {
             player.sendMessage(module.messages().get("clan-grade"));
             return;

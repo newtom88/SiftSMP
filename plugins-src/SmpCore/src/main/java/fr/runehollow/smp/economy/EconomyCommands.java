@@ -1,5 +1,6 @@
 package fr.runehollow.smp.economy;
 
+import fr.runehollow.smp.util.Hidden;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -55,8 +56,13 @@ public final class EconomyCommands implements TabExecutor {
     private boolean pay(Player player, String[] args) {
         if (args.length != 2) return false;
         Player target = online(player, args[0]);
-        if (target == null) return true;
+        if (target == null || module.fighting(player)) return true;
         if (target.equals(player)) return false;
+        // Son compte est effacé : l'argent serait perdu.
+        if (module.dead(target)) {
+            player.sendMessage(module.messages().get("pay-mort", "joueur", target.getName()));
+            return true;
+        }
         OptionalLong amount = amount(player, args[1]);
         if (amount.isEmpty()) return true;
         String text = module.format(amount.getAsLong());
@@ -125,8 +131,9 @@ public final class EconomyCommands implements TabExecutor {
 
     private Player online(CommandSender sender, String name) {
         Player player = module.plugin().getServer().getPlayerExact(name);
-        if (player == null) sender.sendMessage(module.messages().get("joueur-introuvable"));
-        return player;
+        if (player != null && !(sender instanceof Player viewer && Hidden.from(viewer, player))) return player;
+        sender.sendMessage(module.messages().get("joueur-introuvable"));
+        return null;
     }
 
     private OptionalLong amount(CommandSender sender, String text) {

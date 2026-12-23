@@ -107,6 +107,12 @@ final class Graves implements Listener {
 
     /** Le bloc d'air le plus proche, en montant d'abord : au-dessus de la lave plutôt que dedans. */
     private Block place(Location death) {
+        Block air = place(death, Block::isEmpty);
+        // Au fond de l'océan ou d'un lac de lave : la tête remplace le liquide.
+        return air != null ? air : place(death, Block::isReplaceable);
+    }
+
+    private Block place(Location death, java.util.function.Predicate<Block> fits) {
         World world = death.getWorld();
         int bottom = world.getMinHeight() + 1;
         if (death.getY() < world.getMinHeight()) return null;
@@ -118,7 +124,7 @@ final class Graves implements Listener {
                         int y = Math.max(bottom, death.getBlockY()) + up;
                         if (y >= world.getMaxHeight()) return null;
                         Block block = world.getBlockAt(death.getBlockX() + dx, y, death.getBlockZ() + dz);
-                        if (block.isEmpty() && !graves.containsKey(Spot.of(block))) return block;
+                        if (fits.test(block) && !graves.containsKey(Spot.of(block))) return block;
                     }
                 }
             }

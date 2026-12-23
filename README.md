@@ -65,6 +65,7 @@ le serveur continue de tourner.
 | `/avantpostes definir <nom>`, `retirer <nom>` | admin | Placer un avant-poste là où l'on est, en retirer un |
 | `/evenement` | tous | Événement surprise en cours |
 | `/evenement lancer <meteorites\|marchand\|invasion>`, `fin` | admin | En lancer un, l'arrêter |
+| `/clan historique` | membres | Qui a pris ou déposé quoi dans le coffre ; le chef peut le réserver aux officiers |
 | `/masses` | tous | Qui possède les deux masses du serveur |
 | `/masses liberer <densite\|breche>` | admin | Permettre d'en forger une autre |
 | `/profil [joueur]` | tous | Fiche d'un joueur, même déconnecté |
@@ -351,4 +352,5 @@ enregistrer dans git tous les fichiers produits. Le dépôt doit rester public :
 - [x] Fuite en combat, carte limitée, détection des reventes de villageois
 - [x] Après le dragon : contrats, Héraut du Vide, Éclats
 - [x] Anti-triche, anti-xray, suivi de l'argent, masses uniques
+- [x] Contrôle avec de faux joueurs à chaque modification (`essais/joueurs.js`)
 - [x] Zones de guerre, avant-postes, largage gardé, événements surprises

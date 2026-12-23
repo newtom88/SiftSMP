@@ -1,5 +1,6 @@
 package fr.runehollow.smp.clan;
 
+import fr.runehollow.smp.util.Hidden;
 import fr.runehollow.smp.economy.Money;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -17,7 +18,7 @@ public final class ClanCommands implements TabExecutor {
 
     private static final List<String> ACTIONS = List.of("creer", "inviter", "accepter", "refuser", "quitter", "exclure",
             "promouvoir", "retrograder", "chef", "dissoudre", "info", "liste", "depot", "retrait", "allier", "rompre",
-            "niveau", "home", "sethome", "coffre", "aide");
+            "niveau", "home", "sethome", "coffre", "historique", "aide");
 
     private final ClanModule module;
     private final ClanMenu menu;
@@ -103,7 +104,7 @@ public final class ClanCommands implements TabExecutor {
             return;
         }
         Clan clan = inviter(player, name);
-        if (clan == null) return;
+        if (clan == null || frozen(player, clan)) return;
         if (clan.living(module::alive) >= limit("membres-max") + ClanLevel.members(module.levels().level(clan.id()))) {
             say(player, "clan-plein");
             return;
@@ -139,7 +140,7 @@ public final class ClanCommands implements TabExecutor {
     private void member(Player player, Clan clan, String action, String arg) {
         Clan.Member self = clan.member(player.getUniqueId()).orElseThrow();
         Role required = switch (action) {
-            case "quitter", "depot", "niveau", "home", "coffre" -> Role.MEMBRE;
+            case "quitter", "depot", "niveau", "home", "coffre", "historique" -> Role.MEMBRE;
             case "inviter", "exclure", "retrait", "sethome" -> Role.OFFICIER;
             default -> Role.CHEF;
         };
@@ -155,6 +156,7 @@ public final class ClanCommands implements TabExecutor {
             case "home" -> module.levels().home(player, clan);
             case "sethome" -> module.levels().setHome(player, clan);
             case "coffre" -> module.levels().chest(player, clan);
+            case "historique" -> module.levels().history(player, clan);
             case "depot", "retrait" -> {
                 OptionalLong amount = Money.parse(arg);
                 if (amount.isEmpty()) say(player, "montant-invalide");
@@ -174,6 +176,7 @@ public final class ClanCommands implements TabExecutor {
             say(player, "clan-chef-quitte");
             return;
         }
+        if (frozen(player, clan) || module.fighting(player)) return;
         module.attempts().run(player, () -> {
             module.registry().leave(clan, player.getUniqueId());
             module.refreshTags();
@@ -184,7 +187,7 @@ public final class ClanCommands implements TabExecutor {
 
     private void invite(Player player, Clan clan, String name) {
         Player target = module.plugin().getServer().getPlayerExact(name);
-        if (target == null || target.equals(player)) say(player, "joueur-introuvable");
+        if (target == null || target.equals(player) || Hidden.from(player, target)) say(player, "joueur-introuvable");
         else if (module.registry().of(target.getUniqueId()).isPresent()) say(player, "clan-deja-pris", "joueur", target.getName());
         else if (clan.living(module::alive) >= limit("membres-max") + ClanLevel.members(module.levels().level(clan.id()))) say(player, "clan-plein");
         else {
@@ -194,7 +197,15 @@ public final class ClanCommands implements TabExecutor {
         }
     }
 
+    /** Pendant une guerre, les équipes ne changent pas : partir juste avant de mourir ne sauve pas les points. */
+    private boolean frozen(Player player, Clan clan) {
+        if (!module.atWar(clan.id())) return false;
+        say(player, "guerre-clan-fige");
+        return true;
+    }
+
     private void manage(Player player, Clan clan, Clan.Member self, Clan.Member target, String action) {
+        if (action.equals("exclure") && frozen(player, clan)) return;
         module.attempts().run(player, () -> {
             switch (action) {
                 case "exclure" -> {
@@ -233,6 +244,7 @@ public final class ClanCommands implements TabExecutor {
             say(player, "clan-inconnu");
             return;
         }
+        if (ally && (frozen(player, clan) || frozen(player, other))) return;
         boolean allied = clan.allies().contains(other.id());
         if (allied == ally) {
             say(player, ally ? "clan-deja-allies" : "clan-pas-allies", "clan", other.name());

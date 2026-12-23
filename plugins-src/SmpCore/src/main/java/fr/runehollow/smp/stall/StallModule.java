@@ -246,6 +246,7 @@ public final class StallModule implements Listener, TabExecutor {
     }
 
     private void buy(Player player, StallStore.Stall stall, int lots) {
+        if (economy.fighting(player)) return;
         Inventory chest = stock(stall);
         if (chest == null || !player.getWorld().getName().equals(stall.world())) {
             open(player, stall);

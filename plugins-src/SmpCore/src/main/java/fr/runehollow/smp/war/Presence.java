@@ -1,5 +1,6 @@
 package fr.runehollow.smp.war;
 
+import fr.runehollow.smp.util.Sheltered;
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
@@ -27,7 +28,7 @@ final class Presence {
             double dx = at.getX() - center.getX();
             double dz = at.getZ() - center.getZ();
             if (dx * dx + dz * dz > radius * radius || Math.abs(at.getY() - center.getY()) > 12) continue;
-            if (player.isDead() || player.getGameMode() != GameMode.SURVIVAL || Hidden.is(player)
+            if (player.isDead() || player.getGameMode() != GameMode.SURVIVAL || Hidden.is(player) || Sheltered.is(player)
                     || hardcore.registry().dead(player.getUniqueId()).isPresent()) continue;
             clans.registry().of(player.getUniqueId()).map(Clan::id).ifPresent(found::add);
         }

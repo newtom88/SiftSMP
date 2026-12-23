@@ -1,0 +1,164 @@
+// De faux joueurs sur un vrai serveur : ils cliquent, se battent, meurent et reviennent.
+// Lancé par GitHub Actions seulement, sur un serveur jetable en mode hors ligne.
+const mineflayer = require('mineflayer')
+const { execFileSync } = require('child_process')
+const fs = require('fs')
+
+const LOG = 'server/logs/latest.log'
+const sleep = ms => new Promise(done => setTimeout(done, ms))
+const results = []
+
+function check (name, ok, detail = '') {
+  results.push(ok)
+  console.log(`${ok ? 'OK    ' : 'ERREUR'} ${name}${ok ? '' : ' : ' + detail}`)
+}
+
+/** Tape une commande dans la console et rend ce qu'elle a affiché. */
+async function console_ (command, wait = 1200) {
+  const from = fs.statSync(LOG).size
+  execFileSync('./siftsmp.sh', ['cmd', command])
+  await sleep(wait)
+  return fs.readFileSync(LOG).subarray(from).toString()
+}
+
+async function join (name) {
+  const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25567, username: name, auth: 'offline', version: '26.1' })
+  bot.heard = []
+  bot.on('messagestr', text => bot.heard.push(text))
+  bot.on('error', error => console.log(name, 'erreur', error.message))
+  bot.on('kicked', reason => console.log(name, 'expulsé', JSON.stringify(reason)))
+  bot.on('resourcePack', () => bot.acceptResourcePack())
+  await new Promise((done, fail) => {
+    bot.once('spawn', done)
+    setTimeout(() => fail(new Error(name + " n'est pas entré")), 60000)
+  })
+  await sleep(4500)
+  return bot
+}
+
+/** Envoie une commande et rend les messages reçus ensuite. */
+async function says (bot, command, wait = 1500) {
+  bot.heard = []
+  bot.chat(command)
+  await sleep(wait)
+  return bot.heard.join(' | ')
+}
+
+async function click (bot, slot) {
+  if (!bot.currentWindow) throw new Error(bot.username + " n'a pas de menu ouvert")
+  bot.clickWindow(slot, 0, 0).catch(() => {})
+  await sleep(1200)
+}
+
+async function hit (bot, target) {
+  await bot.lookAt(target.position.offset(0, 1, 0), true)
+  bot.attack(target)
+  await sleep(700)
+}
+
+const near = (bot, name) => bot.nearestEntity(e => e.name === name && e.position.distanceTo(bot.entity.position) < 6)
+
+async function main () {
+  await console_('forceload add 280 280 340 340', 6000)
+  await console_('fill 295 149 295 315 149 315 stone')
+  await console_('fill 295 150 295 315 155 315 air')
+  await console_('time set noon')
+
+  let alpha = await join('Alpha')
+  const beta = await join('Beta')
+  for (const name of ['Alpha', 'Beta']) {
+    await console_(`race set ${name} humain`)
+    await console_(`eco give ${name} 20000`)
+  }
+  await sleep(3000)
+  for (const bot of [alpha, beta]) if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
+  await console_('tp Alpha 300 150 300')
+  await console_('tp Beta 302 150 300', 3000)
+
+  // ─── Menus et coeurs bonus ───
+  await console_('esprit donner Alpha 1000')
+  await says(alpha, '/esprit')
+  await click(alpha, 10)
+  if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
+  await sleep(2500)
+  await console_('effect give Alpha instant_health 1 5')
+  let health = await console_('data get entity Alpha Health')
+  check('un passif acheté au menu donne un coeur', health.includes('22.0f'), health)
+  alpha.quit()
+  await sleep(5000)
+  alpha = await join('Alpha')
+  health = await console_('data get entity Alpha Health')
+  check('les coeurs bonus restent pleins après une reconnexion', health.includes('22.0f'), health)
+
+  // ─── Clan et combat ───
+  let said = await says(alpha, '/clan creer Loups LP')
+  check('création du clan', said.includes('Loups'), said)
+  said = await says(alpha, '/clan depot 5000')
+  check('dépôt hors combat', said.includes('5 000'), said)
+  await hit(beta, beta.players.Alpha.entity)
+  for (const command of ['/pay Beta 100', '/clan depot 100', '/clan quitter', '/hdv vendre 10']) {
+    said = await says(alpha, command)
+    if (command === '/clan quitter') continue
+    check(`${command} refusé en combat`, said.includes('Impossible en combat'), said)
+  }
+  await sleep(16000)
+  said = await says(alpha, '/pay Beta 100')
+  check('/pay accepté après le combat', said.includes('Beta') && !said.includes('Impossible'), said)
+
+  // ─── Objets ramassés par les monstres ───
+  await console_('clear Beta')
+  await console_('give Beta netherite_sword')
+  const mob = (tag, extra) => console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,BukkitValues:{${tag}},equipment:{mainhand:{id:"minecraft:diamond_block",count:32}},drop_chances:{mainhand:2.0f}${extra}}`)
+  const loot = async () => {
+    await sleep(1500)
+    await console_('execute as @e[type=item,x=300,y=150,z=300,distance=..15] run tp @s Beta', 2500)
+    const text = await console_('clear Beta diamond_block 0')
+    return Number((text.match(/Found (\d+) matching/) || [0, 0])[1])
+  }
+  await mob('"smpcore:lune_de_sang":1b', '')
+  await sleep(500)
+  await hit(beta, near(beta, 'zombie'))
+  let blocks = await loot()
+  check('Lune de Sang : un objet porté n\'est pas doublé', blocks === 32, blocks + ' blocs au lieu de 32')
+  await console_('clear Beta diamond_block')
+  await mob('"smpcore:pile":4', '')
+  await sleep(500)
+  await hit(beta, near(beta, 'zombie'))
+  blocks = await loot()
+  check('pile : la première mort rend l\'objet', blocks === 32, blocks + ' blocs au lieu de 32')
+  const rest = await console_('execute as @e[type=zombie,x=300,y=150,z=300,distance=..15] run data get entity @s equipment')
+  check('pile : le reste n\'en garde pas de copie', /Zombie|entity data|Found no elements|No elements/i.test(rest) && !rest.includes('diamond_block'), rest)
+  await console_('kill @e[type=zombie,x=300,y=150,z=300,distance=..15]')
+
+  // ─── Départ de race interrompu ───
+  let delta = await join('Delta')
+  for (let i = 0; i < 10 && !delta.currentWindow; i++) await sleep(1000)
+  await click(delta, 21)
+  await sleep(3000)
+  await click(delta, 15)
+  await click(delta, 11).catch(() => {})
+  delta.quit()
+  await sleep(4000)
+  delta = await join('Delta')
+  await sleep(25000)
+  const where = await console_('data get entity Delta Dimension')
+  check('se déconnecter n\'évite pas le départ dans le Nether', where.includes('the_nether'), where)
+  delta.quit()
+
+  // ─── Mort au fond de l'eau ───
+  await console_('fill 320 100 320 332 100 332 stone')
+  await console_('fill 320 101 320 332 149 332 glass hollow')
+  await console_('fill 321 101 321 331 148 331 water', 3000)
+  await console_('tp Alpha 326 102 326', 1500)
+  await console_('kill Alpha', 3000)
+  const head = await console_('fill 321 101 321 331 148 331 water replace player_head')
+  check('une tombe est créée en eau profonde', /filled 1 block/.test(head), head)
+  said = await says(beta, '/pay Alpha 10')
+  check('/pay à un mort est refusé', said.includes('est mort'), said)
+
+  const failed = results.filter(ok => !ok).length
+  console.log(`${results.length - failed} contrôles réussis sur ${results.length}`)
+  process.exit(failed ? 1 : 0)
+}
+
+main().catch(error => { console.log('ERREUR', error); process.exit(1) })

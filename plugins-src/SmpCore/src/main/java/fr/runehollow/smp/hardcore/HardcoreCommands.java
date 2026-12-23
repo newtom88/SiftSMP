@@ -1,5 +1,9 @@
 package fr.runehollow.smp.hardcore;
 
+import java.util.logging.Level;
+import java.io.IOException;
+import java.sql.SQLException;
+import fr.runehollow.smp.util.SqliteStore;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
@@ -59,6 +63,16 @@ public final class HardcoreCommands implements TabExecutor {
         if (args[0].equalsIgnoreCase("reload")) {
             module.plugin().reloadConfig();
             sender.sendMessage(Component.text("Configuration rechargée.", NamedTextColor.GREEN));
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("bases")) {
+            try {
+                int count = SqliteStore.copyAll(module.plugin().getDataFolder().toPath().resolve("sauvegarde"));
+                sender.sendMessage(Component.text(count + " bases copiées pour la sauvegarde.", NamedTextColor.GREEN));
+            } catch (SQLException | IOException e) {
+                module.plugin().getLogger().log(Level.SEVERE, "Copie des bases ratée", e);
+                sender.sendMessage(Component.text("Copie des bases ratée, voir la console.", NamedTextColor.RED));
+            }
             return true;
         }
         if (!args[0].equalsIgnoreCase("totem")) return false;

@@ -1,5 +1,7 @@
 package fr.runehollow.smp.lag;
 
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -167,7 +169,9 @@ final class MobStacks implements Listener {
         if (life != null && copy != null) copy.setBaseValue(life.getBaseValue());
         if (to.getEquipment() != null && from.getEquipment() != null) {
             to.getEquipment().clear();
-            to.getEquipment().setItemInMainHand(from.getEquipment().getItemInMainHand());
+            // Seulement l'arc d'origine : un objet ramassé serait copié à chaque mort.
+            ItemStack held = from.getEquipment().getItemInMainHand();
+            if (held.getType() == Material.BOW && !held.hasItemMeta()) to.getEquipment().setItemInMainHand(held.clone());
         }
         if (from instanceof Sheep a && to instanceof Sheep b) {
             b.setColor(a.getColor());
@@ -176,6 +180,12 @@ final class MobStacks implements Listener {
         else if (from instanceof Pig a && to instanceof Pig b) b.setVariant(a.getVariant());
         else if (from instanceof Chicken a && to instanceof Chicken b) b.setVariant(a.getVariant());
         else if (from instanceof Rabbit a && to instanceof Rabbit b) b.setRabbitType(a.getRabbitType());
+    }
+
+    /** Une pile ne ramasse rien : l'objet appartiendrait à tous ses membres à la fois. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player) && count(event.getEntity()) > 1) event.setCancelled(true);
     }
 
     /** Un nom sur un mort remplit la console, et « tué par Zombie x5 » n'aurait pas de sens. */

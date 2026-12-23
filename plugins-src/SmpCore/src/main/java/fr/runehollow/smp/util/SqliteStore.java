@@ -1,5 +1,10 @@
 package fr.runehollow.smp.util;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.List;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -16,14 +21,48 @@ public abstract class SqliteStore implements AutoCloseable {
         T run() throws SQLException;
     }
 
+    private static final List<SqliteStore> OPEN = new CopyOnWriteArrayList<>();
+
+    private final Path file;
     private final Connection db;
 
     protected SqliteStore(Path file, String... tables) throws SQLException, ClassNotFoundException {
+        this.file = file;
         Class.forName("org.sqlite.JDBC");
         db = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
         try (Statement st = db.createStatement()) {
+            // Un journal à part : chaque écriture n'attend plus le disque plusieurs fois.
+            st.execute("PRAGMA journal_mode = WAL");
+            st.execute("PRAGMA synchronous = NORMAL");
             for (String table : tables) st.execute("CREATE TABLE IF NOT EXISTS " + table);
         }
+        OPEN.add(this);
+    }
+
+    /**
+     * Copie saine de toutes les bases ouvertes, pour la sauvegarde : copier un fichier pendant qu'on y écrit l'abîme.
+     * "folder" n'apparaît qu'une fois complet.
+     */
+    public static int copyAll(Path folder) throws SQLException, IOException {
+        Path work = folder.resolveSibling(folder.getFileName() + ".en-cours");
+        empty(work);
+        empty(folder);
+        Files.createDirectories(work);
+        for (SqliteStore store : OPEN) {
+            synchronized (store) {
+                store.update("VACUUM INTO ?", work.resolve(store.file.getFileName() + ".copie").toAbsolutePath());
+            }
+        }
+        Files.move(work, folder);
+        return OPEN.size();
+    }
+
+    private static void empty(Path folder) throws IOException {
+        if (!Files.isDirectory(folder)) return;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(folder)) {
+            for (Path each : files) Files.delete(each);
+        }
+        Files.delete(folder);
     }
 
     /** Tout est enregistré, ou rien. */
@@ -67,6 +106,7 @@ public abstract class SqliteStore implements AutoCloseable {
 
     @Override
     public synchronized void close() throws SQLException {
+        OPEN.remove(this);
         db.close();
     }
 }

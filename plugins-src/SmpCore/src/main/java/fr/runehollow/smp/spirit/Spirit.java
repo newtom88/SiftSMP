@@ -81,8 +81,10 @@ public final class Spirit {
     }
 
     /** Résurrection par le staff : la réserve telle qu'elle était, sans le bonus de Moisson. */
-    public void restore(int amount) {
+    public void restore(int amount, String saved) {
         souls = Math.clamp(amount, 0, MAX);
+        // Les passifs perdus à cette mort reviennent ; ceux gagnés depuis restent.
+        for (Map.Entry<Passive, Integer> each : read(0, "", saved, "", "").passives.entrySet()) passives.merge(each.getKey(), each.getValue(), Math::max);
     }
 
     public boolean spend(int amount) {
@@ -146,7 +148,9 @@ public final class Spirit {
     }
 
     /** Vraie mort : la réserve est perdue, et une nouvelle vie donne droit à une nouvelle seconde chance. */
-    public void die() {
+    public void die(int lost) {
+        passives.replaceAll((passive, level) -> Math.max(0, level - Math.max(0, lost)));
+        passives.values().removeIf(level -> level == 0);
         souls = 0;
         chance = Chance.AUCUNE;
     }

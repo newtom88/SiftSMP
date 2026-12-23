@@ -1,5 +1,6 @@
 package fr.runehollow.smp.clan;
 
+import java.util.function.Predicate;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.util.Attempts;
@@ -32,6 +33,7 @@ public final class ClanModule implements Listener {
     private final Map<UUID, String> tags = new ConcurrentHashMap<>();
     private final List<Consumer<UUID>> goneHooks = new ArrayList<>();
     private final ClanLevels levels = new ClanLevels(this);
+    private Predicate<UUID> war = clan -> false;
     private ClanStore store;
     private ClanRegistry registry;
 
@@ -44,7 +46,10 @@ public final class ClanModule implements Listener {
     public void start() throws Exception {
         store = new ClanStore(plugin().getDataFolder().toPath().resolve("clans.db"));
         registry = new ClanRegistry(store);
-        hardcore.onDeath(id -> registry.of(id).ifPresent(this::settle));
+        hardcore.onDeath(id -> registry.of(id).ifPresent(clan -> {
+            settle(clan);
+            if (registry.get(clan.id()).isPresent()) mourn(clan);
+        }));
         // Rattrape une coupure survenue juste après une mort.
         for (Clan clan : new ArrayList<>(registry.all())) settle(clan);
         refreshTags();
@@ -90,6 +95,30 @@ public final class ClanModule implements Listener {
                 tell(clan, messages().get("clan-nouveau-chef", "joueur", fate.leader().name()));
             }
         });
+    }
+
+    /** Tout confier à la banque ne doit pas annuler la perte d'argent d'une mort. */
+    private void mourn(Clan clan) {
+        int percent = Math.clamp(plugin().getConfig().getInt("clans.perte-mort"), 0, 100);
+        attempts.run(null, () -> {
+            long lost = economy.store().balance(clan.id()) * percent / 100;
+            if (lost > 0 && economy.store().change(clan.id(), -lost, "mort d'un membre")) {
+                tell(clan, messages().get("clan-perte-mort", "montant", economy.format(lost), "pourcent", percent));
+            }
+        });
+    }
+
+    /** Clans en pleine guerre : personne n'y entre ni n'en sort. */
+    public void war(Predicate<UUID> running) {
+        war = running;
+    }
+
+    boolean atWar(UUID clan) {
+        return war.test(clan);
+    }
+
+    boolean fighting(Player player) {
+        return hardcore.combat().refuses(player);
     }
 
     /** Débite le prix, puis crée le clan. Remboursé si la création échoue. */

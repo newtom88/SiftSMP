@@ -1,5 +1,6 @@
 package fr.runehollow.smp.claim;
 
+import org.bukkit.block.TileState;
 import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.claim.ClaimModule.Access;
 import fr.runehollow.smp.clan.Clan;
@@ -200,7 +201,12 @@ public final class ClaimProtection implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent event) {
-        event.blockList().removeIf(block -> owner(block) != null);
+        Player author = combat.attacker(event.getEntity());
+        event.blockList().removeIf(block -> {
+            UUID owner = owner(block);
+            // Même assiégés, coffres et machines tiennent : on ouvre un mur, on ne vole pas à distance.
+            return owner != null && (!module.besieged(owner, author) || block.getState(false) instanceof TileState);
+        });
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

@@ -1,5 +1,11 @@
 package fr.runehollow.smp.util;
 
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.Listener;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.EventHandler;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
@@ -17,20 +23,45 @@ import java.util.Map;
 import java.util.function.Function;
 
 /** Bonus permanents venant de plusieurs modules, recalculés régulièrement : rien à nettoyer quand l'un d'eux cesse. */
-public final class Perks {
+public final class Perks implements Listener {
 
     /** "percent" : 0.05 = +5 % ; sinon la valeur est ajoutée telle quelle. */
     public record Perk(String key, Attribute attribute, double amount, boolean percent) {
     }
 
     private final JavaPlugin plugin;
+    private final NamespacedKey life;
     private final List<Function<Player, List<Perk>>> sources = new ArrayList<>();
 
     public Perks(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.life = new NamespacedKey(plugin, "vie_au_depart");
+    }
+
+    /** Les bonus ne sont pas enregistrés par Minecraft : il ramène la vie à 10 coeurs avant qu'on les remette. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isDead()) player.getPersistentDataContainer().set(life, PersistentDataType.DOUBLE, player.getHealth());
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            Double before = player.getPersistentDataContainer().get(life, PersistentDataType.DOUBLE);
+            AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);
+            if (before == null || health == null || !player.isOnline() || player.isDead()) return;
+            player.getPersistentDataContainer().remove(life);
+            // Seulement si sa vie a été coupée au maximum sans bonus : un blessé reste blessé.
+            boolean cut = player.getHealth() >= health.getValue() && before > player.getHealth();
+            refresh(player);
+            if (cut) player.setHealth(Math.min(before, health.getValue()));
+        }, 2);
     }
 
     public void start() {
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin,
                 () -> plugin.getServer().getOnlinePlayers().forEach(this::refresh), 40, 40);
     }

@@ -88,6 +88,18 @@ public final class WarModule implements Listener, TabExecutor {
         return wars.stream().filter(w -> w.involves(clan)).findFirst().orElse(null);
     }
 
+    public boolean fighting(UUID clan) {
+        WarStore.War war = of(clan);
+        return war != null && war.running(System.currentTimeMillis());
+    }
+
+    /** Le TNT de "attacker" peut-il casser chez "owner" ? */
+    public boolean siege(UUID owner, UUID attacker) {
+        WarStore.War war = of(owner);
+        return war != null && plugin().getConfig().getBoolean("guerres.siege") && war.running(System.currentTimeMillis())
+                && war.enemy(owner).equals(attacker);
+    }
+
     public String name(UUID clan) {
         return clans.registry().get(clan).map(Clan::name).orElse("?");
     }

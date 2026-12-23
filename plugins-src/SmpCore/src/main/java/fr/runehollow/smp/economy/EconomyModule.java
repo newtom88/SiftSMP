@@ -158,6 +158,15 @@ public final class EconomyModule implements Listener {
         return true;
     }
 
+    boolean dead(Player player) {
+        return hardcore.registry().dead(player.getUniqueId()).isPresent();
+    }
+
+    /** true, avec un message, si le joueur est en combat. */
+    public boolean fighting(Player player) {
+        return hardcore.combat().refuses(player);
+    }
+
     /** Donne un objet ; ce qui ne rentre pas tombe aux pieds du joueur plutôt que de disparaître. */
     public void give(Player player, ItemStack item) {
         for (ItemStack rest : player.getInventory().addItem(item).values()) {

@@ -320,17 +320,32 @@ cmd_backup() {
   [[ -d "$SERVER_DIR" ]] || { c_warn "Rien à sauvegarder pour l'instant"; return; }
   mkdir -p "$BACKUP_DIR"
   local out; out="$BACKUP_DIR/$prefix-$(date +%Y%m%d-%H%M%S).tar.gz"
-  if running; then send "save-off"; send "save-all flush"; sleep 10; fi
+  local copies="$PLUGINS_DIR/SmpCore/sauvegarde" bases=()
+  if running; then
+    send "save-off"; send "save-all flush"
+    # SmpCore copie lui-même ses bases : prises en pleine écriture, elles seraient abîmées
+    rm -rf "$copies"; send "smp bases"; sleep 10
+    for _ in {1..20}; do [[ -d "$copies" ]] && break; sleep 1; done
+    if [[ -d "$copies" ]]; then
+      bases=(--exclude='server/plugins/SmpCore/*.db' --exclude='server/plugins/SmpCore/*.db-wal' --exclude='server/plugins/SmpCore/*.db-shm'
+             --transform='s|^server/plugins/SmpCore/sauvegarde/\(.*\)\.copie$|server/plugins/SmpCore/\1|')
+    else c_warn "SmpCore n'a pas copié ses bases : elles sont prises telles quelles"; fi
+  fi
   c_info "Sauvegarde vers $out…"
   tar -czf "$out" -C "$ROOT" \
       --exclude='server/*.jar' --exclude='server/plugins/*.jar' \
       --exclude='server/logs' --exclude='server/cache' \
       --exclude='server/libraries' --exclude='server/versions' \
-      server || c_warn "tar a signalé un avertissement (fichier modifié pendant la copie ?)"
+      ${bases[@]+"${bases[@]}"} server || c_warn "tar a signalé un avertissement (fichier modifié pendant la copie ?)"
   if running; then send "save-on"; fi
+  rm -rf "$copies"
   # Rotation : on garde les plus récentes
   ls -1t "$BACKUP_DIR/$prefix"-*.tar.gz 2>/dev/null | tail -n +$((keep + 1)) | xargs -r rm -f
   c_ok "Sauvegarde terminée ($(du -h "$out" | cut -f1))"
+  if [[ -n "${BACKUP_DEST:-}" ]]; then
+    if scp -q -B "$out" "$BACKUP_DEST"; then c_ok "Copie envoyée vers $BACKUP_DEST"
+    else c_warn "Copie vers $BACKUP_DEST ratée : elle demande une clé SSH sans mot de passe"; fi
+  fi
 }
 
 NIGHT_MARK="# siftsmp-nuit"

@@ -53,8 +53,17 @@ public class SpiritTest {
         assertFalse(spirit.useChance());
         spirit.gain(1000);
         assertFalse(spirit.prepareChance(1000));
-        spirit.die();
+        spirit.raise(Passive.VITALITE);
+        spirit.raise(Passive.PLUME);
+        spirit.raise(Passive.PLUME);
+        String before = spirit.passivesText();
+        spirit.die(1);
         assertEquals(0, spirit.souls());
+        assertEquals("chaque passif perd un niveau", 0, spirit.level(Passive.VITALITE));
+        assertEquals(1, spirit.level(Passive.PLUME));
+        spirit.restore(120, before);
+        assertEquals("rendus par le staff", 2, spirit.level(Passive.PLUME));
+        assertEquals(120, spirit.souls());
         spirit.gain(1000);
         assertTrue(spirit.prepareChance(1000));
     }

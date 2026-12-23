@@ -1,5 +1,6 @@
 package fr.runehollow.smp.race;
 
+import fr.runehollow.smp.util.Hidden;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -38,7 +39,7 @@ public final class RaceCommands implements TabExecutor {
             return true;
         }
         Player target = args.length == 0 ? viewer : module.plugin().getServer().getPlayerExact(args[0]);
-        Race race = target == null ? null : module.race(target);
+        Race race = target == null || Hidden.from(viewer, target) ? null : module.race(target);
         if (race == null) viewer.sendMessage(module.messages().get("joueur-introuvable"));
         else menu.show(viewer, target.getName(), race);
         return true;

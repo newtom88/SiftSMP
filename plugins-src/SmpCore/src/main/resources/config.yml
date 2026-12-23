@@ -1,3 +1,6 @@
+# Ne pas changer : sert à compléter ce fichier après une mise à jour
+version-reglages: 2
+
 hardcore:
   # Demi-coeurs maximum au départ (20 = 10 coeurs)
   vie-de-base: 20
@@ -127,6 +130,8 @@ clans:
   allies-max: 3
   # false : on ne peut pas blesser les membres de son clan ni ses alliés
   tir-allie: false
+  # Part de la banque perdue à chaque mort définitive d'un membre, en %
+  perte-mort: 10
 
 claims:
   # Un claim = un chunk (16 x 16 blocs, toute la hauteur).
@@ -240,6 +245,8 @@ guerres:
   zone-rayon: 8
   # Distance maximum du spawn
   zone-distance: 1500
+  # true : pendant une guerre, le TNT d'un clan casse les blocs de l'autre, sauf coffres et machines
+  siege: false
 
 # Zone sûre autour du spawn de l'Overworld : ni casse, ni PvP, ni monstres. 0 = aucune
 # /spawn definir déplace le spawn, /spawn rayon <blocs> remplace cette valeur
@@ -289,6 +296,8 @@ ame:
   boss: 200
   # Prix de la seconde chance, 1000 au maximum
   seconde-chance: 1000
+  # Niveaux que perd chaque passif à une mort définitive. 0 : aucun
+  passifs-perdus: 1
 
 # Côté de la carte en blocs, centrée sur 0, 0. 0 = aucune limite
 # /carte generer la crée à l'avance : à lancer quand il n'y a personne, c'est long
@@ -809,3 +818,9 @@ messages:
   invasion-gagnee: "<green>⚔ L'invasion est repoussée par <nombre> joueur(s) !</green>"
   invasion-perdue: "<gray>⚔ Les pillards sont repartis avec leur butin.</gray>"
   invasion-butin: "<green>Tu as abattu <nombre> pillard(s) : <white><montant></white>, des émeraudes et des âmes.</green>"
+  combat-abri: "<red>Impossible en combat : ni coffre de clan, ni argent, ni vente.</red>"
+  pay-mort: "<red><joueur> est mort : l'argent serait perdu.</red>"
+  guerre-clan-fige: "<red>Impossible pendant une guerre.</red>"
+  debutant-zone: "<red>Pas pendant ta protection de débutant : personne ne peut t'attaquer</red>"
+  fantome-territoire: "<red>Un fantôme n'entre pas chez un autre clan.</red>"
+  clan-perte-mort: "<red>La mort d'un membre coûte <pourcent> % de la banque : -<montant>.</red>"

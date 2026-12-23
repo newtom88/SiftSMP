@@ -1,5 +1,7 @@
 package fr.runehollow.smp;
 
+import fr.runehollow.smp.util.Sheltered;
+import fr.runehollow.smp.util.ConfigFile;
 import fr.runehollow.smp.surprise.SurpriseModule;
 import fr.runehollow.smp.war.OutpostModule;
 import fr.runehollow.smp.guard.GuardModule;
@@ -72,6 +74,7 @@ public final class SmpCore extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        ConfigFile.update(this);
         try {
             getServer().getPluginManager().registerEvents(new Menu.Clicks(this), this);
             hardcore = new HardcoreModule(this);
@@ -106,6 +109,8 @@ public final class SmpCore extends JavaPlugin {
             stalls.start();
             wars = new WarModule(hardcore, economy, clans);
             wars.start();
+            clans.war(wars::fighting);
+            claims.siege(wars::siege);
             clans.levels().connect(teleport.warmup(), claims);
             perks.source(clans.levels()::blessing);
             welcome = new WelcomeModule(hardcore, economy, teleport, races, claims);
@@ -122,6 +127,7 @@ public final class SmpCore extends JavaPlugin {
             deaths.snapshots().keep(Snapshots.Part.AMES, keeper(spirit::snapshot, (player, saved) -> spirit.restore(player, saved)));
             staff = new StaffModule(hardcore, economy, deaths);
             staff.start();
+            Sheltered.rule(player -> welcome.newcomers().is(player) || races.isProtected(player) || staff.freeze().is(player));
             maces = new MaceModule(hardcore, economy, staff);
             maces.start();
             new GuardModule(hardcore, staff).start();

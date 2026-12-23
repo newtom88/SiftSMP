@@ -94,7 +94,7 @@ public final class SpiritModule implements Listener, TabExecutor {
         spirits = store.all();
         hardcore.onDeath(id -> {
             if (!spirits.containsKey(id)) return;
-            spirits.get(id).die();
+            spirits.get(id).die(plugin().getConfig().getInt("ame.passifs-perdus"));
             dirty.add(id);
             flush();
         });
@@ -128,11 +128,13 @@ public final class SpiritModule implements Listener, TabExecutor {
 
     public String snapshot(Player player) {
         Spirit spirit = spirits.get(player.getUniqueId());
-        return spirit == null || spirit.souls() == 0 ? null : String.valueOf(spirit.souls());
+        return spirit == null || spirit.souls() == 0 && spirit.passivesText().isEmpty() ? null : spirit.souls() + ";" + spirit.passivesText();
     }
 
     public void restore(Player player, String saved) {
-        of(player).restore(Integer.parseInt(saved));
+        // "120;VITALITE:2", ou "120" pour une mort d'avant cette version.
+        String[] parts = saved.split(";", 2);
+        of(player).restore(Integer.parseInt(parts[0]), parts.length > 1 ? parts[1] : "");
         dirty.add(player.getUniqueId());
         flush();
     }
@@ -330,7 +332,7 @@ public final class SpiritModule implements Listener, TabExecutor {
         Menu menu = new Menu(54, "Barre d'âme");
         menu.set(4, Menu.icon(Material.SOUL_LANTERN, "Âmes : " + spirit.souls() + " / " + Spirit.MAX,
                 Menu.bar(spirit.souls(), Spirit.MAX), "Tue des monstres et des joueurs", "Double sous la Lune de sang",
-                "La réserve est perdue à ta mort,", "mais pas les passifs ni les sorts"));
+                "À ta mort, la réserve est perdue et", "chaque passif perd un niveau. Les sorts restent"));
         int slot = 10;
         for (Passive passive : Passive.values()) {
             int level = spirit.level(passive);

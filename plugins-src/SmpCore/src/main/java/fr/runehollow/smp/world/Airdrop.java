@@ -1,5 +1,6 @@
 package fr.runehollow.smp.world;
 
+import fr.runehollow.smp.util.Sheltered;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -166,6 +167,15 @@ final class Airdrop implements Listener {
         if (guards.size() == 0) guards = null;
     }
 
+    /** Le premier arrivé se sert, mais seulement s'il risque quelque chose. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onSheltered(PlayerInteractEvent event) {
+        if (event.getClickedBlock() == null || spot == null || gone == 0 || !event.getClickedBlock().getLocation().equals(spot)
+                || !Sheltered.is(event.getPlayer())) return;
+        event.setCancelled(true);
+        ActionBar.show(event.getPlayer(), hardcore.messages().get("debutant-zone"));
+    }
+
     private boolean locked(Block block) {
         return guards != null && spot != null && gone > 0 && block.getLocation().equals(spot);
     }
@@ -179,6 +189,10 @@ final class Airdrop implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
+        if (spot != null && gone > 0 && event.getBlock().getLocation().equals(spot) && Sheltered.is(event.getPlayer())) {
+            event.setCancelled(true);
+            return;
+        }
         if (!locked(event.getBlock())) return;
         event.setCancelled(true);
         ActionBar.show(event.getPlayer(), hardcore.messages().get("largage-garde", "nombre", guards.size()));

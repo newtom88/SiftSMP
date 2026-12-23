@@ -51,4 +51,22 @@ public class OldConfigTest {
         assertEquals(Set.of("overworld"), Keys.of(own, "rtp.dimensions"));
         assertEquals(100, own.getInt("rtp.dimensions.overworld.rayon"));
     }
+
+    @Test public void newSettingsAreAddedWithoutTouchingTheOthers() throws Exception {
+        YamlConfiguration fresh = config("");
+        fresh = (YamlConfiguration) fresh.getDefaults();
+        YamlConfiguration own = new YamlConfiguration();
+        own.loadFromString("# Mon commentaire\ncombat:\n  duree: 42\nspawners:\n  boutique: { COW: 1 }\ngrades:\n  moderateur: { droits: [smp.staff.topluck] }\n");
+        assertFalse(ConfigFile.merge(own, fresh).isEmpty());
+        assertEquals(42, own.getInt("combat.duree"));
+        assertEquals(10, own.getInt("clans.perte-mort"));
+        assertEquals("un choix retiré ne revient pas", Set.of("COW"), own.getConfigurationSection("spawners.boutique").getKeys(false));
+        assertEquals(List.of("smp.staff.topluck", "smp.staff.suivi"), own.getStringList("grades.moderateur.droits"));
+        YamlConfiguration again = new YamlConfiguration();
+        again.loadFromString(own.saveToString());
+        assertTrue(own.saveToString().contains("# Mon commentaire"));
+        assertTrue(own.saveToString().contains("Part de la banque perdue"));
+        assertEquals("rien à refaire au démarrage suivant", List.of(), ConfigFile.merge(again, fresh));
+        assertEquals(fresh.getString("messages.clan-aide"), again.getString("messages.clan-aide"));
+    }
 }

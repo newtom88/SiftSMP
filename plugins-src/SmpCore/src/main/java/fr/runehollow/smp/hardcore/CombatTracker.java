@@ -1,5 +1,8 @@
 package fr.runehollow.smp.hardcore;
 
+import java.util.HashSet;
+import java.util.Set;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.block.Action;
@@ -38,6 +41,9 @@ public final class CombatTracker implements Listener {
     private final Map<UUID, Long> until = new HashMap<>();
     /** Règles des autres modules : clan, débutants, spawn... Une seule suffit à protéger la victime. */
     private final List<BiPredicate<Player, Player>> truces = new ArrayList<>();
+    /** Expulsions qu'un joueur peut provoquer lui-même : elles comptent comme un départ. */
+    private static final Set<String> OWN_FAULT = Set.of("SPAM", "ILLEGAL_CHARACTERS", "SELF_INTERACTION", "ILLEGAL_ACTION", "INVALID_PAYLOAD");
+    private final Set<UUID> provoked = new HashSet<>();
     private Blast blast;
     private BiConsumer<Player, Player> fled = (player, enemy) -> { };
     /** Dernier adversaire de chacun, à qui revient la mort de celui qui fuit. */
@@ -65,6 +71,13 @@ public final class CombatTracker implements Listener {
 
     public boolean inCombat(UUID id) {
         return until.getOrDefault(id, 0L) > System.currentTimeMillis();
+    }
+
+    /** true, avec un message : en plein combat, on ne met ni ses affaires ni son argent à l'abri. */
+    public boolean refuses(Player player) {
+        if (!inCombat(player.getUniqueId())) return false;
+        player.sendMessage(messages.get("combat-abri"));
+        return true;
     }
 
     public void clear(UUID id) {
@@ -166,14 +179,20 @@ public final class CombatTracker implements Listener {
         Player player = event.getPlayer();
         Long end = until.remove(player.getUniqueId());
         UUID enemy = enemies.remove(player.getUniqueId());
+        boolean own = provoked.remove(player.getUniqueId());
         if (end == null || end <= System.currentTimeMillis() || player.isDead()) return;
         plugin.getLogger().info(player.getName() + " a quitté en plein combat, raison : " + event.getReason());
-        if (event.getReason() != PlayerQuitEvent.QuitReason.DISCONNECTED) {
+        if (event.getReason() != PlayerQuitEvent.QuitReason.DISCONNECTED && !own) {
             plugin.getServer().broadcast(messages.get("combat-crash", "joueur", player.getName()));
             return;
         }
         plugin.getServer().broadcast(messages.get("combat-fuite", "joueur", player.getName(),
                 "secondes", plugin.getConfig().getInt("combat.corps")));
         fled.accept(player, enemy == null ? null : plugin.getServer().getPlayer(enemy));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onKick(PlayerKickEvent event) {
+        if (OWN_FAULT.contains(event.getCause().name())) provoked.add(event.getPlayer().getUniqueId());
     }
 }

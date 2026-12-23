@@ -29,6 +29,7 @@ public final class ClaimModule {
     private final Attempts attempts;
     /** Admins qui ignorent les protections (/claim admin). Remis à zéro au redémarrage. */
     private final Set<UUID> bypass = new HashSet<>();
+    private java.util.function.BiPredicate<UUID, UUID> siege = (owner, attacker) -> false;
     private ClaimStore store;
     private ClaimRegistry registry;
 
@@ -117,6 +118,15 @@ public final class ClaimModule {
         if (clan == null) return Access.NONE;
         if (clan.id().equals(owner)) return Access.MEMBER;
         return clan.allies().contains(owner) ? Access.ALLY : Access.NONE;
+    }
+
+    /** Pendant une guerre, un clan peut avoir le droit de faire sauter les murs de l'autre. */
+    public void siege(java.util.function.BiPredicate<UUID, UUID> rule) {
+        siege = rule;
+    }
+
+    boolean besieged(UUID owner, Player attacker) {
+        return attacker != null && clans.registry().of(attacker.getUniqueId()).filter(c -> siege.test(owner, c.id())).isPresent();
     }
 
     /** Zone protégée du spawn : personne n'en est membre. */
