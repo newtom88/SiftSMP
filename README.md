@@ -64,6 +64,15 @@ le serveur continue de tourner.
 | `/menu` | tous | Tout le serveur dans un menu, pratique sur Bedrock |
 | `/shop` | tous | Boutique du serveur, et vente de tout l'inventaire |
 | `/hdv`, `/hdv vendre <prix>` | tous | Hôtel de vente ; vend la pile tenue en main |
+| `/spawn` | tous | Aller au spawn |
+| `/spawn definir`, `/spawn rayon <blocs>` | admin | Déplacer le spawn, taille de la zone sûre (`/claim admin` pour y construire) |
+| `/guide`, `/regles` | tous | Comprendre le serveur, relire les règles |
+| `/recompense` | tous | Récompense quotidienne |
+| `/collections` | tous | Livrer des objets contre des bonus permanents |
+| `/classements` | tous | Les dix meilleurs de chaque domaine |
+| `/esprit` | tous | Barre d'âme : passifs, sorts, seconde chance |
+| `/esprit donner <joueur> <âmes>` | admin | Donner des âmes |
+| `/clan niveau`, `coffre`, `home`, `sethome` | membres, officiers | Niveau de clan et ses avantages |
 | `/homes` | tous | Menu des homes : aller, créer, supprimer |
 | `/home [nom]`, `/sethome [nom]`, `/delhome <nom>` | tous | Homes, 5 max |
 | `/rtp` | tous | Téléportation aléatoire : Overworld, Nether, End, Sift (à venir) |
@@ -177,6 +186,20 @@ Enchantements (`/metier set` niveau 17, `/eco give`, `/xp add <pseudo> 200 level
 - [ ] Passage en netherite et réparation à l'enclume : l'enchantement reste
 - [ ] Un effet par métier au moins, sur Java et Bedrock
 
+Arrivée (compte neuf) :
+
+- [ ] Règles à accepter, puis race, puis kit et message d'arrivée
+- [ ] Débutant : mourir garde le stuff et ramène au spawn ; PvP refusé dans les deux sens ; annonce de fin
+- [ ] Spawn : ni casse, ni PvP, ni monstres ; un joueur en combat reste vulnérable
+- [ ] `/recompense` : une seule fois par jour
+
+Progression :
+
+- [ ] Barre d'âme au-dessus de la barre d'objets, Java et Bedrock ; Focus et 4 sorts
+- [ ] Seconde chance, y compris dans le vide et la lave
+- [ ] `/race` : point gagné, compétence apprise, effet réel, perte à la mort
+- [ ] Clan : niveau, coffre ouvert à deux, home ; `/collections`, `/classements`
+
 Mort et fantômes, à deux joueurs :
 
 - [ ] Mourir : tombe avec la tête, le stuff dedans, message au clan avec les coordonnées
@@ -247,3 +270,5 @@ enregistrer dans git tous les fichiers produits. Le dépôt doit rester public :
 - [x] Tombes, fantômes, mémorial, primes
 - [x] Dimensions fermées, Lune de sang, largage, spawners
 - [x] Boutiques de joueurs, guerres de clans, tableau
+- [x] Spawn protégé, débutants, accueil, récompense quotidienne
+- [x] Collections, classements, barre d'âme, niveaux de clan, compétences de race
