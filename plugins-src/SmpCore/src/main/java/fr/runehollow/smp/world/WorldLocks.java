@@ -1,5 +1,6 @@
 package fr.runehollow.smp.world;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.teleport.SpotFinder;
 import fr.runehollow.smp.teleport.Travel;
@@ -112,7 +113,7 @@ final class WorldLocks implements Listener, TabExecutor {
                 || !blocked(event.getPlayer(), event.getTo().getWorld())) return;
         event.setCancelled(true);
         World.Environment type = event.getTo().getWorld().getEnvironment();
-        event.getPlayer().sendActionBar(hardcore.messages().get("dimension-fermee", "dimension", label(type),
+        ActionBar.show(event.getPlayer(), hardcore.messages().get("dimension-fermee", "dimension", label(type),
                 "temps", Travel.duration(left(type))));
     }
 

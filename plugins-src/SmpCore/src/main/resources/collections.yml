@@ -1,0 +1,52 @@
+# Collections (/collections). Livrer tous les objets donne l'argent et un bonus permanent, gardé après la mort.
+# bonus : attribut de Minecraft, valeur, et pourcent: true si 0.05 veut dire +5 %.
+# Après une modification : redémarrer le serveur.
+collections:
+  mines:
+    nom: Trésors des mines
+    icone: DIAMOND
+    argent: 3000
+    objets: { COAL: 256, RAW_COPPER: 256, RAW_IRON: 192, RAW_GOLD: 96, REDSTONE: 256, LAPIS_LAZULI: 192, DIAMOND: 32, EMERALD: 64, AMETHYST_SHARD: 64, FLINT: 64 }
+    bonus: { attribut: block_break_speed, valeur: 0.05, pourcent: true, texte: "minage 5 % plus rapide" }
+  recoltes:
+    nom: Panier du fermier
+    icone: WHEAT
+    argent: 2500
+    objets: { WHEAT: 256, CARROT: 256, POTATO: 256, BEETROOT: 128, PUMPKIN: 64, MELON_SLICE: 256, SUGAR_CANE: 256, CACTUS: 64, COCOA_BEANS: 128, SWEET_BERRIES: 128, GLOW_BERRIES: 64, NETHER_WART: 128, HONEYCOMB: 32 }
+    bonus: { attribut: movement_speed, valeur: 0.03, pourcent: true, texte: "vitesse +3 %" }
+  peche:
+    nom: Aquarium
+    icone: COD
+    argent: 3000
+    objets: { COD: 128, SALMON: 96, PUFFERFISH: 24, TROPICAL_FISH: 16, INK_SAC: 64, GLOW_INK_SAC: 32, NAUTILUS_SHELL: 3, LILY_PAD: 16, KELP: 128, SEA_PICKLE: 16 }
+    bonus: { attribut: luck, valeur: 1, pourcent: false, texte: "chance +1, pour la pêche et les coffres" }
+  bois:
+    nom: Forêts du monde
+    icone: OAK_LOG
+    argent: 2500
+    objets: { OAK_LOG: 128, SPRUCE_LOG: 128, BIRCH_LOG: 128, JUNGLE_LOG: 64, ACACIA_LOG: 64, DARK_OAK_LOG: 64, MANGROVE_LOG: 64, CHERRY_LOG: 64, PALE_OAK_LOG: 64, CRIMSON_STEM: 64, WARPED_STEM: 64 }
+    bonus: { attribut: block_interaction_range, valeur: 0.5, pourcent: false, texte: "portée de construction +0,5 bloc" }
+  fleurs:
+    nom: Herbier
+    icone: POPPY
+    argent: 2000
+    objets: { DANDELION: 16, POPPY: 16, BLUE_ORCHID: 16, ALLIUM: 16, AZURE_BLUET: 16, RED_TULIP: 16, ORANGE_TULIP: 16, WHITE_TULIP: 16, PINK_TULIP: 16, OXEYE_DAISY: 16, CORNFLOWER: 16, LILY_OF_THE_VALLEY: 16, SUNFLOWER: 8, LILAC: 8, ROSE_BUSH: 8, PEONY: 8 }
+    bonus: { attribut: safe_fall_distance, valeur: 2, pourcent: false, texte: "chute sans dégâts +2 blocs" }
+  monstres:
+    nom: Trophées de chasse
+    icone: BONE
+    argent: 3500
+    objets: { ROTTEN_FLESH: 256, BONE: 192, STRING: 192, SPIDER_EYE: 64, GUNPOWDER: 128, SLIME_BALL: 64, ENDER_PEARL: 48, PHANTOM_MEMBRANE: 16, LEATHER: 128, FEATHER: 128, RABBIT_FOOT: 4 }
+    bonus: { attribut: attack_damage, valeur: 0.03, pourcent: true, texte: "dégâts au corps à corps +3 %" }
+  nether:
+    nom: Souvenirs du Nether
+    icone: BLAZE_ROD
+    argent: 4000
+    objets: { NETHERRACK: 256, SOUL_SAND: 128, GLOWSTONE_DUST: 192, QUARTZ: 192, MAGMA_CREAM: 32, BLAZE_ROD: 32, GHAST_TEAR: 8, WITHER_SKELETON_SKULL: 1, ANCIENT_DEBRIS: 2 }
+    bonus: { attribut: burning_time, valeur: -0.25, pourcent: true, texte: "tu brûles 25 % moins longtemps" }
+  end:
+    nom: Reliques de l'End
+    icone: SHULKER_SHELL
+    argent: 5000
+    objets: { END_STONE: 256, CHORUS_FRUIT: 128, POPPED_CHORUS_FRUIT: 64, PURPUR_BLOCK: 64, SHULKER_SHELL: 8, DRAGON_BREATH: 8, END_CRYSTAL: 2 }
+    bonus: { attribut: max_health, valeur: 2, pourcent: false, texte: "un coeur de plus" }

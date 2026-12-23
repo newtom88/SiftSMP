@@ -1,5 +1,6 @@
 package fr.runehollow.smp.job;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.race.Race;
@@ -132,7 +133,7 @@ public final class JobModule implements Listener {
 
     /** Bonus en % : assiduité aux quêtes, plus 10 pour un Humain. */
     int bonus(Player player) {
-        return today(player).bonus() + (races.race(player) == Race.HUMAIN ? 10 : 0);
+        return today(player).bonus() + (races.race(player) == Race.HUMAIN ? 10 : 0) + races.skills().jobBonus(player);
     }
 
     private void addXp(Player player, Job job, long points) {
@@ -142,7 +143,7 @@ public final class JobModule implements Listener {
         if (after == before) return;
         int from = Levels.level(before);
         int to = Levels.level(after);
-        player.sendActionBar(messages().get("metier-gain", "metier", job.label(), "xp", (after - before) / 100,
+        ActionBar.show(player, messages().get("metier-gain", "metier", job.label(), "xp", (after - before) / 100,
                 "niveau", to, "pourcent", Levels.percent(after)));
         for (int level = from + 1; level <= to; level++) reward(player, job, level);
     }

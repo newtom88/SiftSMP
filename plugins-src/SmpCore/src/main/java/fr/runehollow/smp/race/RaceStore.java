@@ -17,7 +17,32 @@ public final class RaceStore extends SqliteStore {
     public RaceStore(Path file) throws SQLException, ClassNotFoundException {
         super(file, "races (uuid TEXT PRIMARY KEY, race TEXT NOT NULL)",
                 // Partis d'une autre dimension, et pas encore arrivés dans l'Overworld.
-                "exiles (uuid TEXT PRIMARY KEY)");
+                "exiles (uuid TEXT PRIMARY KEY)",
+                "skills (uuid TEXT PRIMARY KEY, xp INTEGER NOT NULL, power INTEGER NOT NULL, body INTEGER NOT NULL, will INTEGER NOT NULL)");
+    }
+
+    public synchronized Map<UUID, RaceTree.Skills> skills() throws SQLException {
+        try (PreparedStatement ps = prepare("SELECT * FROM skills"); ResultSet rs = ps.executeQuery()) {
+            Map<UUID, RaceTree.Skills> skills = new HashMap<>();
+            while (rs.next()) {
+                skills.put(UUID.fromString(rs.getString("uuid")),
+                        new RaceTree.Skills(rs.getLong("xp"), rs.getInt("power"), rs.getInt("body"), rs.getInt("will")));
+            }
+            return skills;
+        }
+    }
+
+    /** Une valeur null efface la ligne. */
+    public synchronized void saveSkills(Map<UUID, RaceTree.Skills> changed) throws SQLException {
+        transaction(() -> {
+            for (Map.Entry<UUID, RaceTree.Skills> each : changed.entrySet()) {
+                RaceTree.Skills s = each.getValue();
+                if (s == null) update("DELETE FROM skills WHERE uuid = ?", each.getKey());
+                else update("INSERT OR REPLACE INTO skills (uuid, xp, power, body, will) VALUES (?, ?, ?, ?, ?)",
+                        each.getKey(), s.xp(), s.power(), s.body(), s.will());
+            }
+            return null;
+        });
     }
 
     public synchronized Map<UUID, Race> all() throws SQLException {

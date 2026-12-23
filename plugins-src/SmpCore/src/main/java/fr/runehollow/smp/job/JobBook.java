@@ -71,6 +71,13 @@ public final class JobBook {
                 .filter(r -> r.xp() > 0).sorted((a, b) -> Long.compare(b.xp(), a.xp())).limit(limit).toList();
     }
 
+    /** Joueur -> somme de ses niveaux de métier, du plus haut au plus bas. */
+    public List<Map.Entry<UUID, Integer>> totals(int limit) {
+        Map<UUID, Integer> totals = new HashMap<>();
+        xp.forEach((id, jobs) -> totals.put(id, jobs.values().stream().mapToInt(Levels::level).sum()));
+        return totals.entrySet().stream().sorted(Map.Entry.<UUID, Integer>comparingByValue().reversed()).limit(limit).toList();
+    }
+
     public void flush() throws SQLException {
         if (dirty.isEmpty() && dirtyDays.isEmpty()) return;
         List<JobStore.Row> rows = new ArrayList<>();

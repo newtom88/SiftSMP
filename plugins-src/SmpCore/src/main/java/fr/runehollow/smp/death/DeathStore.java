@@ -86,6 +86,11 @@ public final class DeathStore extends SqliteStore {
         return deaths("SELECT * FROM deaths ORDER BY lived DESC LIMIT ?", 1).stream().findFirst();
     }
 
+    /** La meilleure vie de chaque joueur. */
+    public synchronized List<Death> longestLives(int limit) throws SQLException {
+        return deaths("SELECT id, uuid, name, cause, at, MAX(lived) AS lived FROM deaths GROUP BY uuid ORDER BY 6 DESC LIMIT ?", limit);
+    }
+
     public synchronized long deathCount() throws SQLException {
         return number("SELECT COUNT(*) FROM deaths");
     }

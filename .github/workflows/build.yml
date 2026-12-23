@@ -57,7 +57,7 @@ jobs:
           grep -qE "Registered [0-9]+ custom items" essai-2.log
           ! grep -iE "custom mappings|custom item definition|Error reading|Could not load|resource pack.*(invalid|broken)" essai-2.log
           ! grep -iE "Exception|generated an exception|Could not pass event" essai-2.log
-          ! grep -E "objet inconnu|désactivée|shop.yml non mis" essai-2.log
+          ! grep -E "attribut inconnu|objet invalide|objet inconnu|désactivée|shop.yml non mis" essai-2.log
           grep -q "Le largage est tombé" essai-2.log
           grep -q "est maintenant ouvert" essai-2.log
           grep -q "nether-roof-workaround: true" server/plugins/Geyser-Spigot/config.yml

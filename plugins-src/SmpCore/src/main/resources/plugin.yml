@@ -139,6 +139,29 @@ commands:
   tableau:
     description: Afficher ou cacher le tableau
     usage: /tableau
+  spawn:
+    description: Aller au spawn
+    usage: /spawn
+  regles:
+    description: Les règles du serveur
+    usage: /regles
+  guide:
+    description: Comprendre le serveur
+    usage: /guide
+  recompense:
+    description: Récompense quotidienne
+    usage: /recompense
+    aliases: [daily]
+  collections:
+    description: Livrer des objets contre des bonus permanents
+    usage: /collections
+  classements:
+    description: Les meilleurs joueurs et clans
+    usage: /classements
+    aliases: [classement, top]
+  esprit:
+    description: Barre d'âme, passifs, sorts et seconde chance
+    usage: /esprit
 permissions:
   smp.admin:
     default: op

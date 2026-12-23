@@ -1,5 +1,6 @@
 package fr.runehollow.smp.job;
 
+import fr.runehollow.smp.util.ActionBar;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -56,7 +57,7 @@ public final class ToolListener implements Listener {
     private boolean locked(Player player, String name) {
         JobConfig.Lock lock = module.config().lock(name);
         if (lock == null || module.book().level(player.getUniqueId(), lock.job()) >= lock.level()) return false;
-        player.sendActionBar(module.messages().get("metier-verrou", "metier", lock.job().label(), "niveau", lock.level()));
+        ActionBar.show(player, module.messages().get("metier-verrou", "metier", lock.job().label(), "niveau", lock.level()));
         return true;
     }
 
@@ -205,7 +206,7 @@ public final class ToolListener implements Listener {
             repaired = true;
         }
         if (!repaired) {
-            player.sendActionBar(module.messages().get("metier-kit-inutile"));
+            ActionBar.show(player, module.messages().get("metier-kit-inutile"));
             return;
         }
         player.getInventory().setArmorContents(armor);

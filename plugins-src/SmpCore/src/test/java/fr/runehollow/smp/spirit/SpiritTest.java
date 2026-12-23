@@ -1,0 +1,66 @@
+package fr.runehollow.smp.spirit;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.Assert.*;
+
+public class SpiritTest {
+    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+
+    @Test public void spendAndSurvive() throws Exception {
+        Spirit spirit = new Spirit();
+        assertFalse(spirit.learn(Spell.SOIN));
+        spirit.gain(5000);
+        assertEquals(Spirit.MAX, spirit.souls());
+        assertTrue(spirit.learn(Spell.SOIN));
+        assertTrue(spirit.learn(Spell.BOND));
+        assertFalse(spirit.learn(Spell.BOND));
+        assertEquals(700, spirit.souls());
+        spirit.equip(Spell.SOIN, 1);
+        assertEquals(Spell.BOND, spirit.slot(0));
+        assertEquals(Spell.SOIN, spirit.slot(1));
+        assertTrue(spirit.raise(Passive.MOISSON));
+        assertEquals(500, spirit.souls());
+        spirit.gain(100);
+        assertEquals(610, spirit.souls());
+
+        Path file = folder.getRoot().toPath().resolve("esprits.db");
+        UUID id = UUID.randomUUID();
+        try (SpiritStore store = new SpiritStore(file)) {
+            store.save(Map.of(id, spirit));
+        }
+        try (SpiritStore store = new SpiritStore(file)) {
+            Spirit read = store.all().get(id);
+            assertEquals(610, read.souls());
+            assertEquals(1, read.level(Passive.MOISSON));
+            assertEquals(Spell.BOND, read.slot(0));
+            assertTrue(read.knows(Spell.SOIN));
+        }
+    }
+
+    @Test public void oneChancePerLife() {
+        Spirit spirit = new Spirit();
+        assertFalse(spirit.useChance());
+        spirit.gain(1000);
+        assertTrue(spirit.prepareChance(1000));
+        assertTrue(spirit.useChance());
+        assertFalse(spirit.useChance());
+        spirit.gain(1000);
+        assertFalse(spirit.prepareChance(1000));
+        spirit.die();
+        assertEquals(0, spirit.souls());
+        spirit.gain(1000);
+        assertTrue(spirit.prepareChance(1000));
+    }
+
+    @Test public void everythingIsAffordable() {
+        for (int level = 0; level < Passive.MAX; level++) assertTrue(Passive.price(level) <= Spirit.MAX);
+        for (Passive passive : Passive.values()) assertFalse(passive.describe(1).isEmpty());
+    }
+}

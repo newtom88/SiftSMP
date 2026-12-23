@@ -29,6 +29,7 @@ def objets():
     """clé -> (nom affiché, objet Minecraft), lu dans CustomItem.java pour ne jamais se désaccorder."""
     trouves = {cle.lower(): (nom, base.lower()) for cle, nom, base in
                re.findall(r'^    ([A-Z_]+)\("([^"]+)", "([A-Z_]+)",', SOURCE.read_text(), re.M)}
+    trouves["focus_ame"] = ("Focus d'âme", "amethyst_shard")
     trouves["totem_ame"] = ("Totem d'âme", "ominous_trial_key")
     return trouves
 

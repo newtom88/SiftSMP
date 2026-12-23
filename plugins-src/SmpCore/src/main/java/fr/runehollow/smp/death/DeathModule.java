@@ -131,6 +131,10 @@ public final class DeathModule implements Listener, TabExecutor {
         return ghosts;
     }
 
+    public List<DeathStore.Death> longestLives(int limit) throws java.sql.SQLException {
+        return store.longestLives(limit);
+    }
+
     public Bounties bounties() {
         return bounties;
     }

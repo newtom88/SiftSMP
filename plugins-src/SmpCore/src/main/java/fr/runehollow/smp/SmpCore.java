@@ -11,6 +11,12 @@ import fr.runehollow.smp.quest.QuestModule;
 import fr.runehollow.smp.race.RaceModule;
 import fr.runehollow.smp.teleport.TeleportModule;
 import fr.runehollow.smp.util.Menu;
+import fr.runehollow.smp.collection.CollectionModule;
+import fr.runehollow.smp.job.JobConfig;
+import fr.runehollow.smp.ranking.RankingModule;
+import fr.runehollow.smp.spirit.SpiritModule;
+import fr.runehollow.smp.util.Perks;
+import fr.runehollow.smp.welcome.WelcomeModule;
 import fr.runehollow.smp.stall.StallModule;
 import fr.runehollow.smp.death.DeathModule;
 import fr.runehollow.smp.war.WarModule;
@@ -41,6 +47,10 @@ public final class SmpCore extends JavaPlugin {
     private WorldModule world;
     private StallModule stalls;
     private WarModule wars;
+    private Perks perks;
+    private WelcomeModule welcome;
+    private CollectionModule collections;
+    private SpiritModule spirit;
 
     @Override
     public void onEnable() {
@@ -59,8 +69,12 @@ public final class SmpCore extends JavaPlugin {
             clans.start();
             claims = new ClaimModule(hardcore, clans);
             claims.start();
+            perks = new Perks(this);
+            perks.source(races::perks);
             jobs = new JobModule(hardcore, economy, races);
             jobs.start();
+            jobs.onAction((player, source, name, count) -> races.skills().gain(player,
+                    Math.min(count, 5) * (source == JobConfig.Source.MONSTRES ? 3L : 1L)));
             quests = new QuestModule(hardcore, economy, teleport, clans, claims, jobs);
             quests.start();
             new LookModule(hardcore, jobs).start();
@@ -73,8 +87,17 @@ public final class SmpCore extends JavaPlugin {
             stalls.start();
             wars = new WarModule(hardcore, economy, clans);
             wars.start();
+            clans.levels().connect(teleport.warmup(), claims);
+            welcome = new WelcomeModule(hardcore, economy, teleport, races, claims);
+            welcome.start();
+            collections = new CollectionModule(hardcore, economy, perks);
+            collections.start();
+            spirit = new SpiritModule(hardcore, economy, races, world, perks);
+            spirit.start();
+            new RankingModule(hardcore, economy, jobs, clans, deaths, collections, welcome).start();
+            perks.start();
             new HubModule(hardcore, economy, races, clans).start();
-            new BoardModule(hardcore, economy, races, clans, deaths, world, wars).start();
+            new BoardModule(hardcore, economy, races, clans, deaths, world, wars, welcome).start();
             getLogger().info("SmpCore prêt : tous les modules sont actifs.");
         } catch (Exception e) {
             // Sans la liste des morts, ils pourraient tous revenir : on ferme la porte.
@@ -85,6 +108,9 @@ public final class SmpCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (spirit != null) spirit.stop();
+        if (collections != null) collections.stop();
+        if (welcome != null) welcome.stop();
         if (wars != null) wars.stop();
         if (stalls != null) stalls.stop();
         if (world != null) world.stop();

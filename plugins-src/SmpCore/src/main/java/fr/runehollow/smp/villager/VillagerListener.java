@@ -1,5 +1,6 @@
 package fr.runehollow.smp.villager;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.teleport.SpotFinder;
 import fr.runehollow.smp.teleport.Travel;
@@ -63,12 +64,12 @@ public final class VillagerListener implements Listener {
             return;
         }
         module.refill(villager);
-        player.sendActionBar(module.messages().get("villageois-astuce"));
+        ActionBar.show(player, module.messages().get("villageois-astuce"));
     }
 
     private void refuse(Player player, Villager villager) {
         Clan owner = module.owner(villager);
-        player.sendActionBar(module.messages().get("villageois-verrou", "clan", owner == null ? "?" : owner.name()));
+        ActionBar.show(player, module.messages().get("villageois-verrou", "clan", owner == null ? "?" : owner.name()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

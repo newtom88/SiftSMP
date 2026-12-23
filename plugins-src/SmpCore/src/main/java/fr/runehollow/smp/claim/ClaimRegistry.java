@@ -12,7 +12,12 @@ import java.util.function.Predicate;
 /** Qui possède quel chunk. Le disque passe avant la mémoire. */
 public final class ClaimRegistry {
 
+    /** Propriétaire fictif de la zone de spawn. */
+    public static final UUID SPAWN = new UUID(0, 1);
+
     private final ClaimStore store;
+    private Predicate<Claim.Spot> zone = spot -> false;
+    private boolean zoned;
     private final Map<Claim.Spot, Claim> claims = new HashMap<>();
     private final Map<UUID, Long> excess;
 
@@ -29,12 +34,18 @@ public final class ClaimRegistry {
 
     /** null si le chunk est libre. */
     public UUID owner(Claim.Spot spot) {
+        if (zone.test(spot)) return SPAWN;
         Claim claim = claims.get(spot);
         return claim == null ? null : claim.clan();
     }
 
     public boolean isEmpty() {
-        return claims.isEmpty();
+        return claims.isEmpty() && !zoned;
+    }
+
+    public void zone(Predicate<Claim.Spot> covers) {
+        zone = covers;
+        zoned = true;
     }
 
     /** Du plus ancien au plus récent. */
@@ -45,7 +56,7 @@ public final class ClaimRegistry {
 
     /** false si le chunk est déjà pris ou la limite atteinte. */
     public boolean claim(Claim.Spot spot, UUID clan, int limit, long now) throws SQLException {
-        if (claims.containsKey(spot) || of(clan).size() >= limit) return false;
+        if (owner(spot) != null || of(clan).size() >= limit) return false;
         Claim claim = new Claim(spot, clan, now);
         store.add(claim);
         claims.put(spot, claim);

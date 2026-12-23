@@ -1,5 +1,6 @@
 package fr.runehollow.smp.world;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.teleport.SpotFinder;
@@ -115,7 +116,7 @@ final class Spawners implements Listener {
         } else if (rank(spawner) > 0) {
             // Acheté ou déjà récupéré : on évite de le détruire par erreur.
             event.setCancelled(true);
-            player.sendActionBar(hardcore.messages().get("spawner-soie"));
+            ActionBar.show(player, hardcore.messages().get("spawner-soie"));
         }
     }
 
@@ -155,7 +156,7 @@ final class Spawners implements Listener {
         Player player = event.getPlayer();
         event.setCancelled(true);
         if (SpotFinder.forbidden(player, block.getLocation())) {
-            player.sendActionBar(hardcore.messages().get("claim-protege"));
+            ActionBar.show(player, hardcore.messages().get("claim-protege"));
             return;
         }
         hardcore.plugin().getServer().getScheduler().runTask(hardcore.plugin(), () -> upgradeMenu(player, block));

@@ -1,0 +1,457 @@
+package fr.runehollow.smp.spirit;
+
+import fr.runehollow.smp.economy.EconomyModule;
+import fr.runehollow.smp.hardcore.HardcoreModule;
+import fr.runehollow.smp.job.JobListener;
+import fr.runehollow.smp.look.Looks;
+import fr.runehollow.smp.race.RaceModule;
+import fr.runehollow.smp.util.ActionBar;
+import fr.runehollow.smp.util.Attempts;
+import fr.runehollow.smp.util.Commands;
+import fr.runehollow.smp.util.Menu;
+import fr.runehollow.smp.util.Messages;
+import fr.runehollow.smp.util.Perks;
+import fr.runehollow.smp.world.WorldModule;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Barre d'âme au-dessus de la barre d'objets : remplie par les combats, dépensée en passifs, sorts et seconde chance. */
+public final class SpiritModule implements Listener, TabExecutor {
+
+    private static final int BARS = 30;
+
+    private final HardcoreModule hardcore;
+    private final EconomyModule economy;
+    private final RaceModule races;
+    private final WorldModule world;
+    private final Attempts attempts;
+    private final Perks perks;
+    private final NamespacedKey focus;
+    private final NamespacedKey hidden;
+    private final Set<UUID> dirty = new HashSet<>();
+    private final Map<UUID, Map<Spell, Long>> ready = new HashMap<>();
+    private final Map<UUID, Long> lastUse = new HashMap<>();
+    /** Un bond protège de la chute jusqu'à cette heure. */
+    private final Map<UUID, Long> leaping = new HashMap<>();
+    private Map<UUID, Spirit> spirits = new HashMap<>();
+    private SpiritStore store;
+
+    public SpiritModule(HardcoreModule hardcore, EconomyModule economy, RaceModule races, WorldModule world, Perks perks) {
+        this.hardcore = hardcore;
+        this.economy = economy;
+        this.races = races;
+        this.world = world;
+        this.perks = perks;
+        this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
+        this.focus = new NamespacedKey(hardcore.plugin(), "focus_ame");
+        this.hidden = new NamespacedKey(hardcore.plugin(), "barre_ame_cachee");
+    }
+
+    public void start() throws Exception {
+        store = new SpiritStore(plugin().getDataFolder().toPath().resolve("esprits.db"));
+        spirits = store.all();
+        hardcore.onDeath(id -> {
+            if (!spirits.containsKey(id)) return;
+            spirits.get(id).die();
+            dirty.add(id);
+            flush();
+        });
+        perks.source(this::bonuses);
+        plugin().getServer().getPluginManager().registerEvents(this, plugin());
+        var scheduler = plugin().getServer().getScheduler();
+        scheduler.runTaskTimer(plugin(), this::draw, 20, 20);
+        scheduler.runTaskTimer(plugin(), this::flush, 200, 200);
+        Commands.register(plugin(), this, "esprit");
+    }
+
+    public void stop() {
+        if (store == null) return;
+        flush();
+        attempts.run(null, store::close);
+    }
+
+    private void flush() {
+        if (dirty.isEmpty()) return;
+        attempts.run(null, () -> {
+            Map<UUID, Spirit> changed = new HashMap<>();
+            for (UUID id : dirty) changed.put(id, spirits.get(id));
+            store.save(changed);
+            dirty.clear();
+        });
+    }
+
+    private Spirit of(Player player) {
+        return spirits.computeIfAbsent(player.getUniqueId(), id -> new Spirit());
+    }
+
+    private boolean active(Player player) {
+        return !player.isDead() && races.race(player) != null && hardcore.registry().dead(player.getUniqueId()).isEmpty()
+                && player.getGameMode() != GameMode.SPECTATOR;
+    }
+
+    // ─── Barre ──────────────────────────────────────────────────────────
+
+    private void draw() {
+        for (Player player : plugin().getServer().getOnlinePlayers()) {
+            if (active(player) && !player.getPersistentDataContainer().has(hidden, PersistentDataType.BYTE)) {
+                ActionBar.background(player, bar(player));
+            }
+        }
+    }
+
+    private Component bar(Player player) {
+        Spirit spirit = of(player);
+        int full = spirit.souls() * BARS / Spirit.MAX;
+        boolean max = spirit.souls() == Spirit.MAX;
+        Component bar = Component.text("❖ ", max ? NamedTextColor.GOLD : NamedTextColor.LIGHT_PURPLE)
+                .append(Component.text("|".repeat(full), max ? NamedTextColor.GOLD : NamedTextColor.DARK_PURPLE))
+                .append(Component.text("|".repeat(BARS - full), NamedTextColor.DARK_GRAY))
+                .append(Component.text(" " + spirit.souls(), NamedTextColor.LIGHT_PURPLE));
+        for (int i = 0; i < 2; i++) {
+            Spell spell = spirit.slot(i);
+            if (spell == null) continue;
+            long wait = wait(player, spell);
+            bar = bar.append(Component.text("  " + spell.label() + (wait > 0 ? " " + (wait + 999) / 1000 + "s" : ""),
+                    wait > 0 || spirit.souls() < spell.cost() ? NamedTextColor.DARK_GRAY : NamedTextColor.AQUA));
+        }
+        return spirit.chance() == Spirit.Chance.PRETE ? bar.append(Component.text("  ✚", NamedTextColor.GREEN)) : bar;
+    }
+
+    // ─── Gagner ─────────────────────────────────────────────────────────
+
+    /** Rien pour les monstres de spawner : une ferme remplirait la barre toute seule. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onKill(EntityDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        Player killer = victim.getKiller();
+        if (killer == null || killer.equals(victim) || !active(killer)) return;
+        int souls;
+        if (victim instanceof Player) {
+            souls = plugin().getConfig().getInt("ame.joueur");
+        } else {
+            if (!(victim instanceof Enemy) || JobListener.farmed(victim)) return;
+            var health = victim.getAttribute(Attribute.MAX_HEALTH);
+            double life = health == null ? 20 : health.getBaseValue();
+            souls = life >= 150 ? plugin().getConfig().getInt("ame.boss") : (int) Math.clamp(Math.round(life / 5), 1, 15);
+        }
+        of(killer).gain(world.bloodMoon() ? souls * 2 : souls);
+        dirty.add(killer.getUniqueId());
+        killer.getWorld().spawnParticle(Particle.SOUL, victim.getLocation().add(0, 1, 0), 6, 0.3, 0.4, 0.3, 0.02);
+    }
+
+    private List<Perks.Perk> bonuses(Player player) {
+        Spirit spirit = spirits.get(player.getUniqueId());
+        if (spirit == null || !active(player)) return List.of();
+        return List.of(new Perks.Perk("ame_vitalite", Attribute.MAX_HEALTH, 2 * spirit.level(Passive.VITALITE), false),
+                new Perks.Perk("ame_plume", Attribute.SAFE_FALL_DISTANCE, spirit.level(Passive.PLUME), false),
+                new Perks.Perk("ame_celerite", Attribute.MOVEMENT_SPEED, 0.02 * spirit.level(Passive.CELERITE), true),
+                new Perks.Perk("ame_tenacite", Attribute.ARMOR, spirit.level(Passive.TENACITE), false));
+    }
+
+    // ─── Seconde chance ─────────────────────────────────────────────────
+
+    /** Après la protection des débutants, avant tout ce qui suit une vraie mort. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) {
+        Player player = event.getPlayer();
+        Spirit spirit = spirits.get(player.getUniqueId());
+        if (spirit == null || !spirit.useChance()) return;
+        dirty.add(player.getUniqueId());
+        flush();
+        event.setCancelled(true);
+        event.setReviveHealth(8);
+        plugin().getServer().getScheduler().runTask(plugin(), () -> {
+            if (!player.isOnline()) return;
+            player.setFireTicks(0);
+            player.setFallDistance(0);
+            player.setNoDamageTicks(60);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 100, 4));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 300, 0));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 100, 1));
+            // Dans le vide, revivre sur place ne servirait à rien.
+            if (player.getY() < player.getWorld().getMinHeight()) {
+                player.teleport(plugin().getServer().getWorlds().getFirst().getSpawnLocation());
+            }
+            player.getWorld().playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 1, 0.7f);
+            player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, player.getLocation().add(0, 1, 0), 60, 0.5, 1, 0.5, 0.05);
+            plugin().getServer().broadcast(messages().get("ame-chance-utilisee", "joueur", player.getName()));
+        });
+    }
+
+    // ─── Focus et sorts ─────────────────────────────────────────────────
+
+    private ItemStack createFocus() {
+        ItemStack item = Menu.item(Material.AMETHYST_SHARD, "Focus d'âme", "Clic droit : premier sort",
+                "Accroupi + clic droit : second sort", "/esprit pour choisir tes sorts");
+        ItemMeta meta = item.getItemMeta();
+        meta.setMaxStackSize(1);
+        meta.getPersistentDataContainer().set(focus, PersistentDataType.BYTE, (byte) 1);
+        Looks.apply(meta, "focus_ame");
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private boolean isFocus(ItemStack item) {
+        return item != null && item.getType() == Material.AMETHYST_SHARD && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(focus, PersistentDataType.BYTE);
+    }
+
+    /** Donné gratuitement : il ne doit pas remplacer un vrai éclat dans une recette. */
+    @EventHandler
+    public void onCraft(PrepareItemCraftEvent event) {
+        for (ItemStack item : event.getInventory().getMatrix()) if (isFocus(item)) event.getInventory().setResult(null);
+    }
+
+    // Pas de ignoreCancelled : un clic dans le vide arrive toujours "annulé".
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onUse(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (!event.getAction().isRightClick() || !isFocus(event.getItem()) || !active(player)) return;
+        event.setCancelled(true);
+        long now = System.currentTimeMillis();
+        // Un seul clic peut envoyer deux événements (bloc puis vide).
+        if (now - lastUse.getOrDefault(player.getUniqueId(), 0L) < 300) return;
+        lastUse.put(player.getUniqueId(), now);
+        Spell spell = of(player).slot(player.isSneaking() ? 1 : 0);
+        if (spell == null) plugin().getServer().getScheduler().runTask(plugin(), () -> open(player));
+        else cast(player, spell);
+    }
+
+    private long wait(Player player, Spell spell) {
+        return ready.getOrDefault(player.getUniqueId(), Map.of()).getOrDefault(spell, 0L) - System.currentTimeMillis();
+    }
+
+    private void cast(Player player, Spell spell) {
+        if (races.isProtected(player)) return;
+        long wait = wait(player, spell);
+        if (wait > 0) {
+            ActionBar.show(player, messages().get("race-recharge", "secondes", (wait + 999) / 1000));
+            return;
+        }
+        if (!of(player).spend(spell.cost())) {
+            ActionBar.show(player, messages().get("ame-insuffisante", "nombre", spell.cost()));
+            return;
+        }
+        dirty.add(player.getUniqueId());
+        ready.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>())
+                .put(spell, System.currentTimeMillis() + spell.cooldown() * 1000L);
+        var at = player.getLocation();
+        switch (spell) {
+            case SOIN -> {
+                player.heal(6);
+                at.getWorld().spawnParticle(Particle.HEART, at.clone().add(0, 1.5, 0), 8, 0.4, 0.4, 0.4);
+                at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
+            }
+            case BOND -> {
+                Vector leap = at.getDirection().multiply(1.5);
+                player.setVelocity(leap.setY(Math.clamp(leap.getY() + 0.4, 0.4, 1.1)));
+                leaping.put(player.getUniqueId(), System.currentTimeMillis() + 6000);
+                at.getWorld().spawnParticle(Particle.SOUL, at, 20, 0.3, 0.1, 0.3, 0.05);
+                at.getWorld().playSound(at, Sound.ENTITY_BREEZE_JUMP, 1, 1);
+            }
+            case ONDE -> {
+                at.getWorld().spawnParticle(Particle.SONIC_BOOM, at.clone().add(0, 1, 0), 1);
+                at.getWorld().playSound(at, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7f, 1.4f);
+                for (LivingEntity target : at.getWorld().getNearbyLivingEntities(at, 5)) {
+                    if (target.equals(player) || !(target instanceof Enemy) && !(target instanceof Player)) continue;
+                    double before = target.getHealth() + target.getAbsorptionAmount();
+                    // Passe par les protections habituelles : clan, spawn, débutants. Sans dégâts, pas de recul.
+                    target.damage(6, player);
+                    if (target.getHealth() + target.getAbsorptionAmount() >= before) continue;
+                    Vector away = target.getLocation().toVector().subtract(at.toVector()).setY(0);
+                    if (away.lengthSquared() < 0.01) away = at.getDirection().setY(0);
+                    if (away.lengthSquared() > 0) target.setVelocity(away.normalize().multiply(1.3).setY(0.5));
+                }
+            }
+            case BOUCLIER -> {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 200, 1));
+                at.getWorld().playSound(at, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 0.8f);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
+        Long until = leaping.remove(player.getUniqueId());
+        if (until != null && until > System.currentTimeMillis()) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        lastUse.remove(id);
+        leaping.remove(id);
+        ActionBar.forget(id);
+    }
+
+    // ─── Menu ───────────────────────────────────────────────────────────
+
+    private static Material material(String name) {
+        Material found = Material.matchMaterial(name);
+        return found == null ? Material.PAPER : found;
+    }
+
+    private void open(Player player) {
+        if (!active(player)) return;
+        Spirit spirit = of(player);
+        Menu menu = new Menu(54, "Barre d'âme");
+        menu.set(4, Menu.icon(Material.SOUL_LANTERN, "Âmes : " + spirit.souls() + " / " + Spirit.MAX,
+                Menu.bar(spirit.souls(), Spirit.MAX), "Tue des monstres et des joueurs", "Double sous la Lune de sang",
+                "La réserve est perdue à ta mort,", "mais pas les passifs ni les sorts"));
+        int slot = 11;
+        for (Passive passive : Passive.values()) {
+            int level = spirit.level(passive);
+            List<String> lore = new ArrayList<>(List.of(Menu.bar(level, Passive.MAX)));
+            if (level > 0) lore.add("Actuel : " + passive.describe(level));
+            if (level < Passive.MAX) {
+                lore.add("Suivant : " + passive.describe(level + 1));
+                lore.add("Prix : " + Passive.price(level) + " âmes");
+                lore.add("Clique pour améliorer");
+            } else lore.add("Niveau maximum !");
+            menu.set(slot++, Menu.icon(material(passive.icon()), passive.label() + " " + "I".repeat(level), lore.toArray(String[]::new)),
+                    level == Passive.MAX ? null : p -> buy(p, of(p).level(passive) == level && of(p).raise(passive)));
+        }
+        slot = 20;
+        for (Spell spell : Spell.values()) {
+            boolean known = spirit.knows(spell);
+            String equipped = spirit.slot(0) == spell ? "Équipé : clic droit" : spirit.slot(1) == spell ? "Équipé : accroupi + clic droit" : "Non équipé";
+            menu.set(slot++, Menu.icon(material(spell.icon()), spell.label(), spell.text(), "Coût : " + spell.cost() + " âmes",
+                    "Recharge : " + spell.cooldown() + " s", known ? equipped : "Prix : " + spell.price() + " âmes",
+                    known ? "Clique pour l'équiper" : "Clique pour l'apprendre"), known ? p -> equipMenu(p, spell) : p -> buy(p, of(p).learn(spell)));
+            if (slot == 22) slot++;
+        }
+        int price = Math.clamp(plugin().getConfig().getInt("ame.seconde-chance"), 1, Spirit.MAX);
+        menu.set(31, switch (spirit.chance()) {
+            case AUCUNE -> Menu.icon(Material.TOTEM_OF_UNDYING, "Seconde chance", "Évite ta prochaine mort définitive", "Une seule fois par vie",
+                    "Prix : " + price + " âmes", "Clique pour la préparer");
+            case PRETE -> Menu.icon(Material.LIME_DYE, "Seconde chance", "Prête : ta prochaine mort sera évitée !");
+            case UTILISEE -> Menu.icon(Material.GRAY_DYE, "Seconde chance", "Déjà utilisée dans cette vie");
+        }, p -> {
+            if (of(p).chance() == Spirit.Chance.AUCUNE) buy(p, of(p).prepareChance(price));
+        });
+        menu.set(39, Menu.icon(Material.AMETHYST_SHARD, "Prendre un Focus d'âme", "L'objet qui lance tes sorts", "Clique pour le recevoir, c'est gratuit"),
+                this::giveFocus);
+        boolean off = player.getPersistentDataContainer().has(hidden, PersistentDataType.BYTE);
+        menu.set(41, Menu.icon(Material.PAINTING, off ? "Afficher la barre" : "Cacher la barre"), p -> {
+            if (off) p.getPersistentDataContainer().remove(hidden);
+            else p.getPersistentDataContainer().set(hidden, PersistentDataType.BYTE, (byte) 1);
+            open(p);
+        });
+        menu.open(player);
+    }
+
+    private void buy(Player player, boolean done) {
+        if (done) {
+            dirty.add(player.getUniqueId());
+            flush();
+            perks.refresh(player);
+            player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.8f, 0.8f);
+        } else {
+            player.sendMessage(messages().get("ame-manque"));
+        }
+        open(player);
+    }
+
+    private void equipMenu(Player player, Spell spell) {
+        Menu menu = new Menu(27, "Équiper : " + spell.label());
+        for (int i = 0; i < 2; i++) {
+            int index = i;
+            Spell current = of(player).slot(i);
+            menu.set(11 + 4 * i, Menu.icon(Material.AMETHYST_SHARD, i == 0 ? "Clic droit" : "Accroupi + clic droit",
+                    "Actuel : " + (current == null ? "aucun" : current.label()), "Clique pour choisir"), p -> {
+                of(p).equip(spell, index);
+                dirty.add(p.getUniqueId());
+                open(p);
+            });
+        }
+        menu.set(22, Menu.icon(Material.ARROW, "Retour"), this::open);
+        menu.open(player);
+    }
+
+    private void giveFocus(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (isFocus(item)) {
+                player.sendMessage(messages().get("ame-focus-deja"));
+                return;
+            }
+        }
+        if (player.getInventory().firstEmpty() == -1) player.sendMessage(messages().get("inventaire-plein"));
+        else economy.give(player, createFocus());
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("donner") && sender.hasPermission("smp.admin")) {
+            Player target = plugin().getServer().getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(messages().get("joueur-introuvable"));
+                return true;
+            }
+            try {
+                of(target).gain(Integer.parseInt(args[2]));
+            } catch (NumberFormatException e) {
+                return false;
+            }
+            dirty.add(target.getUniqueId());
+            sender.sendMessage(messages().get("ame-donnee", "joueur", target.getName(), "nombre", of(target).souls()));
+            return true;
+        }
+        if (!(sender instanceof Player player)) return false;
+        open(player);
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission("smp.admin")) return List.of();
+        if (args.length == 1) return List.of("donner");
+        return args.length == 2 ? plugin().getServer().getOnlinePlayers().stream().map(Player::getName)
+                .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))).toList() : List.of();
+    }
+
+    private JavaPlugin plugin() {
+        return hardcore.plugin();
+    }
+
+    private Messages messages() {
+        return hardcore.messages();
+    }
+}

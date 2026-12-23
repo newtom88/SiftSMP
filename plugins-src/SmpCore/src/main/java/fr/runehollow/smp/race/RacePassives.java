@@ -40,7 +40,8 @@ public final class RacePassives implements Listener {
         if (race.hatesWater() && player.isInWaterOrRain()) hurtByWater(player);
         switch (race) {
             case CREEPER -> {
-                if (near(player, Cat.class) || near(player, Ocelot.class)) {
+                double range = radius() * module.skills().weakness(player);
+                if (near(player, Cat.class, range) || near(player, Ocelot.class, range)) {
                     effect(player, PotionEffectType.WEAKNESS, 3, 0);
                 }
                 angerGolems(player);
@@ -51,10 +52,12 @@ public final class RacePassives implements Listener {
             }
             case PHANTOM -> {
                 World world = player.getWorld();
-                if (world.getEnvironment() == World.Environment.NORMAL && !Race.isNight(world.getTime())) {
+                if (world.getEnvironment() == World.Environment.NORMAL && !Race.isNight(world.getTime())
+                        && module.skills().level(player, RaceTree.Branch.VOLONTE) < RaceTree.DEPTH) {
                     effect(player, PotionEffectType.WEAKNESS, 3, 0);
                 }
-                if (near(player, Creeper.class) || nearCreeperPlayer(player)) {
+                double fear = radius() * module.skills().weakness(player);
+                if (near(player, Creeper.class, fear) || nearCreeperPlayer(player, fear)) {
                     effect(player, PotionEffectType.SLOWNESS, 3, 1);
                 }
             }
@@ -64,7 +67,7 @@ public final class RacePassives implements Listener {
 
     private void hurtByWater(Player player) {
         var config = module.plugin().getConfig();
-        double damage = Math.max(0, config.getDouble("races.degats-eau"));
+        double damage = Math.max(0, config.getDouble("races.degats-eau")) * module.skills().weakness(player);
         if (!config.getBoolean("races.eau-mortelle")) damage = Race.harmless(damage, player.getHealth());
         if (damage > 0) player.damage(damage);
     }
@@ -90,25 +93,33 @@ public final class RacePassives implements Listener {
         return Math.clamp(module.plugin().getConfig().getDouble("races.rayon"), 1, 32);
     }
 
-    private boolean near(Player player, Class<? extends org.bukkit.entity.Entity> type) {
-        return !player.getWorld().getNearbyEntitiesByType(type, player.getLocation(), radius()).isEmpty();
+    private static boolean near(Player player, Class<? extends org.bukkit.entity.Entity> type, double range) {
+        return !player.getWorld().getNearbyEntitiesByType(type, player.getLocation(), range).isEmpty();
     }
 
-    private boolean nearCreeperPlayer(Player player) {
-        return player.getWorld().getNearbyEntitiesByType(Player.class, player.getLocation(), radius()).stream()
+    private boolean nearCreeperPlayer(Player player, double range) {
+        return player.getWorld().getNearbyEntitiesByType(Player.class, player.getLocation(), range).stream()
                 .anyMatch(other -> module.race(other) == Race.CREEPER && other.getGameMode() != GameMode.SPECTATOR);
     }
 
     private void angerGolems(Player player) {
         if (module.isProtected(player)) return;
-        for (IronGolem golem : player.getWorld().getNearbyEntitiesByType(IronGolem.class, player.getLocation(), radius() * 2)) {
+        for (IronGolem golem : player.getWorld().getNearbyEntitiesByType(IronGolem.class, player.getLocation(),
+                radius() * 2 * module.skills().weakness(player))) {
             if (golem.getTarget() == null && golem.hasLineOfSight(player)) golem.setTarget(player);
         }
     }
 
+    /** Zombie au bout de la branche Volonté : les villageois l'acceptent. */
+    private boolean friendly(Player player) {
+        return module.skills().level(player, RaceTree.Branch.VOLONTE) == RaceTree.DEPTH;
+    }
+
     private void scareVillagers(Player player) {
+        if (friendly(player)) return;
         Location from = player.getLocation();
-        for (AbstractVillager villager : player.getWorld().getNearbyEntitiesByType(AbstractVillager.class, from, radius())) {
+        for (AbstractVillager villager : player.getWorld().getNearbyEntitiesByType(AbstractVillager.class, from,
+                radius() * module.skills().weakness(player))) {
             if (villager.isSleeping()) continue;
             Vector away = villager.getLocation().toVector().subtract(from.toVector()).setY(0);
             if (away.lengthSquared() < 0.01) away = new Vector(1, 0, 0);
@@ -119,7 +130,7 @@ public final class RacePassives implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onTrade(PlayerInteractEntityEvent event) {
         if (!(event.getRightClicked() instanceof AbstractVillager villager)) return;
-        if (module.race(event.getPlayer()) != Race.ZOMBIE) return;
+        if (module.race(event.getPlayer()) != Race.ZOMBIE || friendly(event.getPlayer())) return;
         event.setCancelled(true);
         villager.getWorld().playSound(villager.getLocation(), Sound.ENTITY_VILLAGER_NO, 1, 1);
         event.getPlayer().sendMessage(module.messages().get("race-villageois"));
@@ -132,7 +143,8 @@ public final class RacePassives implements Listener {
                 && event.getCause() != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) return;
         World world = player.getWorld();
         if (world.getEnvironment() != World.Environment.NORMAL || !Race.isNight(world.getTime())) return;
-        int bonus = Math.clamp(module.plugin().getConfig().getInt("races.zombie-bonus-nuit"), 0, 500);
+        int bonus = Math.clamp(module.plugin().getConfig().getInt("races.zombie-bonus-nuit"), 0, 500)
+                + module.skills().nightBonus(player);
         event.setDamage(event.getDamage() * (1 + bonus / 100.0));
     }
 }

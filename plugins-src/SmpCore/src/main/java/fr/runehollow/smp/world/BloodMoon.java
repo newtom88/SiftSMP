@@ -1,5 +1,6 @@
 package fr.runehollow.smp.world;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.race.Race;
 import fr.runehollow.smp.teleport.SpotFinder;
@@ -140,6 +141,6 @@ final class BloodMoon implements Listener {
     public void onBed(PlayerBedEnterEvent event) {
         if (!active || event.getBedEnterResult() != PlayerBedEnterEvent.BedEnterResult.OK) return;
         event.setCancelled(true);
-        event.getPlayer().sendActionBar(hardcore.messages().get("lune-lit"));
+        ActionBar.show(event.getPlayer(), hardcore.messages().get("lune-lit"));
     }
 }

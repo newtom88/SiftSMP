@@ -1,6 +1,7 @@
 package fr.runehollow.smp.claim;
 
 import fr.runehollow.smp.clan.Clan;
+import fr.runehollow.smp.clan.ClanLevel;
 import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.teleport.SpotFinder;
@@ -79,7 +80,8 @@ public final class ClaimModule {
     int limit(Clan clan) {
         var config = plugin().getConfig();
         return ClaimRegistry.limit(clan.members().size(), config.getInt("clans.membres-max"),
-                config.getInt("claims.base"), config.getInt("claims.membres-par-claim"));
+                config.getInt("claims.base"), config.getInt("claims.membres-par-claim"))
+                + ClanLevel.claims(clans.levels().level(clan.id()));
     }
 
     static Claim.Spot spot(Chunk chunk) {
@@ -109,10 +111,21 @@ public final class ClaimModule {
         if (registry.isEmpty()) return Access.MEMBER;
         UUID owner = registry.owner(spot(at));
         if (owner == null || bypass.contains(player.getUniqueId())) return Access.MEMBER;
+        // Au spawn, tout le monde ouvre les portes et utilise l'établi, comme un allié.
+        if (owner.equals(ClaimRegistry.SPAWN)) return Access.ALLY;
         Clan clan = clans.registry().of(player.getUniqueId()).orElse(null);
         if (clan == null) return Access.NONE;
         if (clan.id().equals(owner)) return Access.MEMBER;
         return clan.allies().contains(owner) ? Access.ALLY : Access.NONE;
+    }
+
+    /** Zone protégée du spawn : personne n'en est membre. */
+    public void zone(java.util.function.Predicate<Claim.Spot> covers) {
+        registry.zone(covers);
+    }
+
+    String ownerName(UUID owner) {
+        return owner.equals(ClaimRegistry.SPAWN) ? "Spawn" : clans.registry().get(owner).map(Clan::name).orElse("?");
     }
 
     /** Trop près du spawn de l'Overworld, qui doit rester à tout le monde. */

@@ -38,6 +38,7 @@ public final class ClanModule implements Listener {
     private final Map<UUID, String> tags = new ConcurrentHashMap<>();
     private final List<Consumer<UUID>> goneHooks = new ArrayList<>();
     private Runnable tagsChanged = () -> { };
+    private final ClanLevels levels = new ClanLevels(this);
     private ClanStore store;
     private ClanRegistry registry;
 
@@ -55,6 +56,7 @@ public final class ClanModule implements Listener {
         for (Clan clan : new ArrayList<>(registry.all())) settle(clan);
         refreshTags();
 
+        levels.start();
         plugin().getServer().getPluginManager().registerEvents(this, plugin());
         ClanCommands commands = new ClanCommands(this);
         for (String name : new String[]{"clan", "cc"}) {
@@ -66,7 +68,9 @@ public final class ClanModule implements Listener {
     }
 
     public void stop() {
-        if (store != null) attempts.run(null, store::close);
+        if (store == null) return;
+        levels.stop();
+        attempts.run(null, store::close);
     }
 
     /** Appelé quand un clan est dissous ou s'éteint. */
@@ -116,6 +120,10 @@ public final class ClanModule implements Listener {
 
     /** La banque revient au chef. */
     void dissolve(Player leader, Clan clan) {
+        if (!levels.chestEmpty(clan.id())) {
+            leader.sendMessage(messages().get("clan-coffre-plein"));
+            return;
+        }
         attempts.run(leader, () -> {
             long bank = economy.store().balance(clan.id());
             if (bank > 0 && !economy.store().transfer(clan.id(), leader.getUniqueId(), bank)) {
@@ -191,6 +199,10 @@ public final class ClanModule implements Listener {
     }
 
     // ─── Accès ──────────────────────────────────────────────────────────
+
+    public ClanLevels levels() {
+        return levels;
+    }
 
     public ClanRegistry registry() {
         return registry;

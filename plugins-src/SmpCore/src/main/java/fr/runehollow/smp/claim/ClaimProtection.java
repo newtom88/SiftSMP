@@ -1,5 +1,6 @@
 package fr.runehollow.smp.claim;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.claim.ClaimModule.Access;
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.hardcore.CombatTracker;
@@ -77,7 +78,7 @@ public final class ClaimProtection implements Listener {
     }
 
     private void warn(Player player) {
-        player.sendActionBar(module.messages().get("claim-protege"));
+        ActionBar.show(player, module.messages().get("claim-protege"));
     }
 
     // ─── Joueurs et blocs ───────────────────────────────────────────────
@@ -281,8 +282,8 @@ public final class ClaimProtection implements Listener {
         if (from.equals(to)) return;
         UUID owner = module.registry().owner(to);
         if (Objects.equals(owner, module.registry().owner(from))) return;
-        event.getPlayer().sendActionBar(owner == null ? module.messages().get("claim-sortie")
+        ActionBar.show(event.getPlayer(), owner == null ? module.messages().get("claim-sortie")
                 : module.messages().get("claim-entree", "clan",
-                        module.clans().registry().get(owner).map(Clan::name).orElse("?")));
+                        module.ownerName(owner)));
     }
 }

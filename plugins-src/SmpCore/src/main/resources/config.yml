@@ -81,6 +81,8 @@ rtp:
     sift: { nom: "Sift", icone: SCULK, monde: sift, rayon-min: 0, rayon: 3000, attente: 60, visite: true }
 
 races:
+  # Niveaux d'XP Minecraft pour récupérer tous ses points de compétence
+  reapprendre: 15
   # Secondes d'invulnérabilité après le choix (sans pouvoir blesser de joueur)
   protection-depart: 60
   # Secondes entre deux pouvoirs
@@ -105,6 +107,8 @@ races:
 
 clans:
   prix-creation: 1000
+  # Prix des niveaux 2 à 10, payés par la banque du clan
+  prix-niveaux: [5000, 10000, 20000, 35000, 50000, 75000, 100000, 150000, 250000]
   # Membres vivants maximum
   membres-max: 10
   allies-max: 3
@@ -214,6 +218,55 @@ boutiques-joueurs:
 guerres:
   # Durée d'une guerre, en minutes
   duree: 30
+
+# Zone sûre autour du spawn de l'Overworld : ni casse, ni PvP, ni monstres. 0 = aucune
+# /spawn definir déplace le spawn, /spawn rayon <blocs> remplace cette valeur
+spawn:
+  rayon: 64
+
+# Premières minutes de jeu : mourir ramène au spawn avec tout son stuff, sans PvP
+debutant:
+  minutes: 20
+
+accueil:
+  # À accepter avant de choisir sa race, 7 au maximum. Liste vide : rien à accepter
+  regles:
+    - "La mort est définitive. Seul un Totem d'âme peut te ramener."
+    - "Pas de triche : ni client modifié, ni x-ray, ni duplication d'objets."
+    - "Respecte les autres dans le chat : ni insultes, ni discrimination."
+    - "Le PvP et le pillage hors des claims font partie du jeu."
+    - "Un bug trouvé se signale à un admin, il ne s'exploite pas."
+  kit:
+    - "STONE_SWORD 1"
+    - "STONE_PICKAXE 1"
+    - "STONE_AXE 1"
+    - "BREAD 16"
+    - "TORCH 16"
+  guide:
+    debut: { icone: OAK_SAPLING, titre: "Bien commencer", texte: ["Pendant 20 minutes de jeu, mourir n'est pas grave : profites-en pour t'équiper.", "Presque tout se fait avec /menu."] }
+    mort: { icone: SKELETON_SKULL, titre: "La mort", texte: ["Ensuite, mourir te transforme en fantôme et ton argent est perdu.", "Ton stuff attend dans ta tombe. Un ami peut te ramener avec des Totems d'âme."] }
+    argent: { icone: GOLD_INGOT, titre: "Gagner de l'argent", texte: ["Vends au /shop, aux joueurs avec /hdv, ou ouvre ta boutique avec /vendre.", "Les métiers et les quêtes en donnent aussi."] }
+    metiers: { icone: IRON_PICKAXE, titre: "Métiers", texte: ["Miner, couper, cultiver, chasser, pêcher et forger font monter tes métiers.", "Ils débloquent des outils uniques : /metier."] }
+    race: { icone: DRAGON_HEAD, titre: "Ta race", texte: ["Elle a des forces et des faiblesses, et un arbre de compétences : /race.", "Pouvoir : clic droit avec une épée."] }
+    clan: { icone: WHITE_BANNER, titre: "Clans et claims", texte: ["Seul un clan peut protéger un terrain, avec /claim.", "Tu peux créer un clan à toi seul."] }
+    ame: { icone: SOUL_LANTERN, titre: "Barre d'âme", texte: ["Les combats la remplissent. Dépense-la en passifs, en sorts, ou pour une seconde chance : /esprit."] }
+
+# Cycle de 7 jours. Un jour manqué ramène au jour 1
+recompenses:
+  jour-1: { argent: 100, objets: ["BREAD 8"] }
+  jour-2: { argent: 150, objets: ["IRON_INGOT 8"] }
+  jour-3: { argent: 200, objets: ["EXPERIENCE_BOTTLE 8"] }
+  jour-4: { argent: 300, objets: ["GOLD_INGOT 8"] }
+  jour-5: { argent: 400, objets: ["GOLDEN_APPLE 1"] }
+  jour-6: { argent: 500, objets: ["EXPERIENCE_BOTTLE 16"] }
+  jour-7: { argent: 1000, objets: ["DIAMOND 3", "GOLDEN_APPLE 1"] }
+
+ame:
+  # Âmes gagnées en tuant un joueur, ou un boss (150 points de vie et plus)
+  joueur: 50
+  boss: 200
+  # Prix de la seconde chance, 1000 au maximum
+  seconde-chance: 1000
 
 # Format MiniMessage : https://docs.advntr.dev/minimessage/format.html
 messages:
@@ -457,3 +510,36 @@ messages:
   tableau-guerre: "<red>⚔ <clan> <white><nous> - <eux></white> <temps></red>"
   tableau-guerre-prevue: "<gold>⚔ <clan> dans <temps></gold>"
   tableau-menu: "<dark_gray>/menu</dark_gray>"
+  spawn-paix: "<red>Pas de combat depuis le spawn</red>"
+  spawn-arrive: "<green>Te voilà au spawn.</green>"
+  spawn-defini: "<green>Spawn placé ici. Rayon protégé : <rayon> blocs (/spawn rayon).</green>"
+  spawn-rayon: "<green>Rayon protégé autour du spawn : <white><rayon></white> blocs.</green>"
+  debutant-debut: "<aqua>🛡 Pendant <white><minutes> min</white> de jeu, ta mort n'est pas définitive et tu gardes ton stuff. Pas de PvP non plus.</aqua>"
+  debutant-mort: "<aqua>🛡 Tu serais mort pour de bon ! Tu gardes tout. Protection encore <white><minutes> min</white>.</aqua>"
+  debutant-bientot: "<gold>🛡 Dans <white><minutes> min</white>, ta mort deviendra définitive.</gold>"
+  debutant-fin-titre: "<red><bold>Hardcore</bold></red>"
+  debutant-fin-sous-titre: "<gray>Ta mort est maintenant définitive</gray>"
+  debutant-fin: "<red>🛡 Ta protection de débutant est terminée. Bonne chance !</red>"
+  debutant-pvp: "<red><joueur> est encore protégé</red>"
+  debutant-pvp-toi: "<red>Pas de PvP pendant ta protection de débutant</red>"
+  accueil-refus: "<gray>Il faut accepter les règles pour jouer. Reviens quand tu veux !</gray>"
+  accueil-arrivee: "<gold>✦ <white><joueur></white> découvre SiftSMP. Souhaitez-lui bonne chance !</gold>"
+  accueil-guide: "<green>Kit de départ reçu. <white>/guide</white> explique le serveur, <white>/menu</white> ouvre tout le reste.</green>"
+  recompense-attend: "<gold>🎁 Ta récompense du jour t'attend : <white>/recompense</white></gold>"
+  recompense-prise: "<green>🎁 Récompense récupérée : <gold><montant></gold>. Jours d'affilée : <white><jours></white>.</green>"
+  collection-rien: "<red>Tu n'as pas cet objet, ou il n'est pas neuf.</red>"
+  collection-finie: "<gold>📚 <white><joueur></white> a terminé la collection <white><collection></white> ! Bonus : <bonus></gold>"
+  competence-point: "<light_purple>✦ Nouveau point de compétence ! À dépenser : <white><nombre></white> (<white>/race</white>)</light_purple>"
+  clan-niveau: "<gold>⚑ Le clan <white><clan></white> passe au niveau <white><niveau></white> !</gold>"
+  clan-niveau-requis: "<red>Il faut un clan de niveau <niveau> (/clan niveau).</red>"
+  clan-coffre-plein: "<red>Vide d'abord le coffre du clan : /clan coffre.</red>"
+  clan-home-claim: "<red>Le home de clan doit être dans un de vos claims.</red>"
+  clan-home-defini: "<green><white><joueur></white> a placé le home du clan. Pour y aller : <white>/clan home</white></green>"
+  clan-home-aucun: "<red>Aucun home de clan. Un officier peut le placer avec /clan sethome, dès le niveau <niveau>.</red>"
+  clan-home-perdu: "<red>Le home de clan n'est plus dans vos claims.</red>"
+  ame-insuffisante: "<red>Il faut <nombre> âmes</red>"
+  ame-manque: "<red>Tu n'as pas assez d'âmes.</red>"
+  ame-focus-deja: "<red>Tu as déjà un Focus d'âme.</red>"
+  ame-donnee: "<green><white><joueur></white> a maintenant <nombre> âmes.</green>"
+  ame-chance-utilisee: "<light_purple>✚ L'âme de <white><joueur></white> a refusé de partir. Sa seconde chance est utilisée !</light_purple>"
+  tableau-debutant: "<aqua>🛡 Protégé <valeur></aqua>"

@@ -385,6 +385,24 @@
         }
       }
     ],
+    "minecraft:amethyst_shard": [
+      {
+        "type": "definition",
+        "model": "minecraft:amethyst_shard",
+        "bedrock_identifier": "siftsmp:focus_ame",
+        "display_name": "Focus d'âme",
+        "predicate": {
+          "type": "match",
+          "property": "custom_model_data",
+          "value": "focus_ame"
+        },
+        "bedrock_options": {
+          "icon": "siftsmp_focus_ame",
+          "display_handheld": false,
+          "allow_offhand": true
+        }
+      }
+    ],
     "minecraft:ominous_trial_key": [
       {
         "type": "definition",

@@ -16,7 +16,8 @@ import java.util.stream.Stream;
 public final class ClanCommands implements TabExecutor {
 
     private static final List<String> ACTIONS = List.of("creer", "inviter", "accepter", "refuser", "quitter", "exclure",
-            "promouvoir", "retrograder", "chef", "dissoudre", "info", "liste", "depot", "retrait", "allier", "rompre", "aide");
+            "promouvoir", "retrograder", "chef", "dissoudre", "info", "liste", "depot", "retrait", "allier", "rompre",
+            "niveau", "home", "sethome", "coffre", "aide");
 
     private final ClanModule module;
     private final ClanMenu menu;
@@ -103,7 +104,7 @@ public final class ClanCommands implements TabExecutor {
         }
         Clan clan = inviter(player, name);
         if (clan == null) return;
-        if (clan.living(module::alive) >= limit("membres-max")) {
+        if (clan.living(module::alive) >= limit("membres-max") + ClanLevel.members(module.levels().level(clan.id()))) {
             say(player, "clan-plein");
             return;
         }
@@ -138,8 +139,8 @@ public final class ClanCommands implements TabExecutor {
     private void member(Player player, Clan clan, String action, String arg) {
         Clan.Member self = clan.member(player.getUniqueId()).orElseThrow();
         Role required = switch (action) {
-            case "quitter", "depot" -> Role.MEMBRE;
-            case "inviter", "exclure", "retrait" -> Role.OFFICIER;
+            case "quitter", "depot", "niveau", "home", "coffre" -> Role.MEMBRE;
+            case "inviter", "exclure", "retrait", "sethome" -> Role.OFFICIER;
             default -> Role.CHEF;
         };
         if (!self.role().atLeast(required)) {
@@ -150,6 +151,10 @@ public final class ClanCommands implements TabExecutor {
             case "quitter" -> leave(player, clan, self);
             case "dissoudre" -> menu.confirmDissolve(player, clan.id());
             case "inviter" -> invite(player, clan, arg);
+            case "niveau" -> module.levels().menu(player, clan);
+            case "home" -> module.levels().home(player, clan);
+            case "sethome" -> module.levels().setHome(player, clan);
+            case "coffre" -> module.levels().chest(player, clan);
             case "depot", "retrait" -> {
                 OptionalLong amount = Money.parse(arg);
                 if (amount.isEmpty()) say(player, "montant-invalide");
@@ -181,7 +186,7 @@ public final class ClanCommands implements TabExecutor {
         Player target = module.plugin().getServer().getPlayerExact(name);
         if (target == null || target.equals(player)) say(player, "joueur-introuvable");
         else if (module.registry().of(target.getUniqueId()).isPresent()) say(player, "clan-deja-pris", "joueur", target.getName());
-        else if (clan.living(module::alive) >= limit("membres-max")) say(player, "clan-plein");
+        else if (clan.living(module::alive) >= limit("membres-max") + ClanLevel.members(module.levels().level(clan.id()))) say(player, "clan-plein");
         else {
             invites.add(clan.id(), target.getUniqueId(), expiry());
             say(player, "clan-invitation-envoyee", "joueur", target.getName());

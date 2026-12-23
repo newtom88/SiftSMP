@@ -31,6 +31,7 @@ public final class HubModule implements TabExecutor {
             new Button(11, Material.GOLD_BLOCK, "Hôtel de vente", "Annonces des joueurs, objets à récupérer", "hdv", false),
             new Button(12, Material.CHEST, "Boutiques de joueurs", "Leurs prix et leurs coordonnées", "boutiques", false),
             new Button(13, Material.SPAWNER, "Spawners d'animaux", "Vache, mouton, poule...", "spawners", false),
+            new Button(14, Material.GOLDEN_HELMET, "Classements", "Les meilleurs du serveur", "classements", false),
             new Button(15, Material.DIAMOND_SWORD, "Primes", "Les têtes mises à prix", "prime", false),
             new Button(16, Material.SKELETON_SKULL, "Mémorial", "Les morts et la plus longue vie", "memorial", false),
             // Progression
@@ -38,16 +39,22 @@ public final class HubModule implements TabExecutor {
             new Button(20, Material.WRITABLE_BOOK, "Quêtes du jour", "Trois par jour, pour tes métiers", "metier quetes", false),
             new Button(21, Material.ENCHANTED_BOOK, "Enchantements", "Pour l'objet tenu en main", "enchants", false),
             new Button(22, Material.FILLED_MAP, "Histoire", "Les chapitres et l'objectif de clan", "quetes", false),
-            new Button(24, Material.DRAGON_HEAD, "Ma race", "Forces, faiblesses et pouvoir", "race", false),
+            new Button(23, Material.BOOKSHELF, "Collections", "Des bonus permanents à débloquer", "collections", false),
+            new Button(24, Material.DRAGON_HEAD, "Ma race", "Pouvoir et arbre de compétences", "race", false),
             new Button(25, Material.OMINOUS_TRIAL_KEY, "Âmes", "Ramener un mort avec des totems", "ames", false),
             // Déplacements et clans
             new Button(28, Material.RED_BED, "Mes homes", "Aller, créer, supprimer", "homes", false),
             new Button(29, Material.ENDER_PEARL, "Téléportation aléatoire", "Overworld, Nether, End", "rtp", false),
+            new Button(31, Material.GRASS_BLOCK, "Spawn", "Zone protégée", "spawn", true),
+            new Button(32, Material.SOUL_LANTERN, "Barre d'âme", "Passifs, sorts et seconde chance", "esprit", false),
             new Button(33, Material.WHITE_BANNER, "Mon clan", "Membres, banque, alliances", "clan", false),
             new Button(34, Material.NETHERITE_SWORD, "Guerres", "En cours et à venir", "guerre", true),
             // Divers
             new Button(37, Material.OBSIDIAN, "Dimensions", "Ouvertes ou fermées", "dimensions", true),
             new Button(38, Material.BARREL, "Largage", "Lieu du prochain coffre", "largage", true),
+            new Button(39, Material.SUNFLOWER, "Récompense quotidienne", "Une par jour, de mieux en mieux", "recompense", false),
+            new Button(40, Material.KNOWLEDGE_BOOK, "Guide", "Comprendre le serveur", "guide", false),
+            new Button(41, Material.PAPER, "Règles", "À relire si besoin", "regles", false),
             new Button(42, Material.OAK_FENCE, "Claims", "Ceux du clan, et le contour de ce chunk", "claims", true),
             new Button(43, Material.PAINTING, "Tableau", "L'afficher ou le cacher", "tableau", true));
 

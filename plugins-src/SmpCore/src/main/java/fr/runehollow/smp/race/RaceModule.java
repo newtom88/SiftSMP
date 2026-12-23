@@ -51,11 +51,13 @@ public final class RaceModule implements Listener {
     private final RacePassives passives = new RacePassives(this);
     private final RacePowers powers = new RacePowers(this);
     private final RaceMenu menu = new RaceMenu(this);
+    private final RaceSkills skills = new RaceSkills(this);
     private final Map<UUID, Long> protectedUntil = new HashMap<>();
     /** Race choisie, lieu de départ en cours de recherche. */
     private final Set<UUID> arriving = new HashSet<>();
     private Map<UUID, Race> races = new HashMap<>();
     private Set<UUID> exiles = new HashSet<>();
+    private java.util.function.Predicate<Player> before = player -> false;
     private RaceStore store;
 
     public RaceModule(HardcoreModule hardcore, TeleportModule teleport) {
@@ -69,6 +71,7 @@ public final class RaceModule implements Listener {
         store = new RaceStore(plugin().getDataFolder().toPath().resolve("races.db"));
         races = store.all();
         exiles = store.exiles();
+        skills.start(store);
         teleport.overworldLock(player -> exiles.contains(player.getUniqueId()));
         hardcore.healthBonus(id -> races.containsKey(id) ? races.get(id).healthBonus() : 0);
         hardcore.onDeath(this::forget);
@@ -89,7 +92,14 @@ public final class RaceModule implements Listener {
     }
 
     public void stop() {
-        if (store != null) attempts.run(null, store::close);
+        if (store == null) return;
+        skills.flush();
+        attempts.run(null, store::close);
+    }
+
+    /** Étape à passer avant le choix ; retourne true tant qu'elle s'en occupe. */
+    public void before(java.util.function.Predicate<Player> step) {
+        before = step;
     }
 
     private void tick() {
@@ -104,7 +114,7 @@ public final class RaceModule implements Listener {
             if (player.isDead() || hardcore.registry().dead(player.getUniqueId()).isPresent()) continue;
             if (race(player) == null) {
                 // Rouvre le menu s'il a été fermé.
-                if (!(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)) menu.choose(player);
+                if (!(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu) && !before.test(player)) menu.choose(player);
             } else if (!arriving.contains(player.getUniqueId())) {
                 passives.tick(player);
             }
@@ -126,6 +136,7 @@ public final class RaceModule implements Listener {
     /** Change la race sans téléporter. null : le joueur devra choisir de nouveau. */
     void assign(Player player, Race race) throws java.sql.SQLException {
         store.set(player.getUniqueId(), race);
+        if (race != race(player)) skills.forget(player.getUniqueId());
         if (race == null) races.remove(player.getUniqueId());
         else races.put(player.getUniqueId(), race);
         if (race == Race.PHANTOM) wings.equip(player);
@@ -136,6 +147,8 @@ public final class RaceModule implements Listener {
 
     private void forget(UUID id) {
         races.remove(id);
+        skills.forget(id);
+        skills.flush();
         protectedUntil.remove(id);
         exile(id, false);
         attempts.run(null, () -> store.set(id, null));
@@ -299,6 +312,15 @@ public final class RaceModule implements Listener {
     /** null tant que le joueur n'a pas choisi. */
     public Race race(Player player) {
         return races.get(player.getUniqueId());
+    }
+
+    public RaceSkills skills() {
+        return skills;
+    }
+
+    /** Bonus permanents venant des compétences. */
+    public List<fr.runehollow.smp.util.Perks.Perk> perks(Player player) {
+        return skills.perks(player);
     }
 
     public PhantomWings wings() {

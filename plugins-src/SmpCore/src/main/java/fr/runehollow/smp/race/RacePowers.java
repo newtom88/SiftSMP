@@ -1,5 +1,6 @@
 package fr.runehollow.smp.race;
 
+import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.teleport.SafeSpot;
 import fr.runehollow.smp.teleport.SpotFinder;
 import org.bukkit.GameMode;
@@ -74,7 +75,7 @@ public final class RacePowers implements Listener {
         lastUse.put(id, now);
         long left = ready.getOrDefault(id, 0L) - now;
         if (left > 0) {
-            player.sendActionBar(module.messages().get("race-recharge", "secondes", (left + 999) / 1000));
+            ActionBar.show(player, module.messages().get("race-recharge", "secondes", (left + 999) / 1000));
             return;
         }
         Race race = module.race(player);
@@ -86,9 +87,9 @@ public final class RacePowers implements Listener {
         };
         if (done) {
             int seconds = Math.max(1, module.plugin().getConfig().getInt("races.recharge." + race.key()));
-            ready.put(id, now + seconds * 1000L);
+            ready.put(id, now + seconds * 10L * module.skills().cooldown(player));
         } else {
-            player.sendActionBar(module.messages().get("race-pouvoir-rate"));
+            ActionBar.show(player, module.messages().get("race-pouvoir-rate"));
         }
     }
 
@@ -98,6 +99,7 @@ public final class RacePowers implements Listener {
 
     private boolean explode(Player player) {
         float power = (float) Math.clamp(module.plugin().getConfig().getDouble("races.creeper-puissance"), 0.5, 10);
+        if (module.skills().mastered(player)) power += 1;
         player.getWorld().createExplosion(player, player.getLocation(), power, false, terrain(), true);
         return true;
     }
@@ -112,23 +114,29 @@ public final class RacePowers implements Listener {
     }
 
     private boolean fireball(Player player) {
-        SmallFireball ball = player.launchProjectile(SmallFireball.class);
-        ball.setIsIncendiary(terrain());
+        // Maîtrisé : trois boules en éventail.
+        int side = module.skills().mastered(player) ? 1 : 0;
+        for (int i = -side; i <= side; i++) {
+            SmallFireball ball = player.launchProjectile(SmallFireball.class,
+                    player.getLocation().getDirection().rotateAroundY(Math.toRadians(12 * i)));
+            ball.setIsIncendiary(terrain());
+        }
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1, 1);
         return true;
     }
 
-    /** Lieu sûr au hasard à 8 blocs maximum : jamais dans un mur, la lave ou le vide. */
+    /** Lieu sûr au hasard à 8 blocs maximum (14 une fois maîtrisé) : jamais dans un mur, la lave ou le vide. */
     private boolean blink(Player player) {
         Location from = player.getLocation();
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int i = 0; i < 200; i++) {
-            int x = random.nextInt(-8, 9);
+        int reach = module.skills().mastered(player) ? 14 : 8;
+        for (int i = 0; i < 300; i++) {
+            int x = random.nextInt(-reach, reach + 1);
             int y = random.nextInt(-8, 9);
-            int z = random.nextInt(-8, 9);
+            int z = random.nextInt(-reach, reach + 1);
             int distance = x * x + y * y + z * z;
-            // 7 et non 8 : le recentrage sur le bloc peut ajouter un peu de distance.
-            if (distance < 9 || distance > 49) continue;
+            // Un bloc de moins que la portée : le recentrage sur le bloc peut ajouter un peu de distance.
+            if (distance < 9 || distance > (reach - 1) * (reach - 1)) continue;
             Block feet = from.getBlock().getRelative(x, y, z);
             if (!SafeSpot.landing(feet) || SpotFinder.forbidden(player, feet.getLocation())) continue;
             Location to = feet.getLocation().add(0.5, 0, 0.5);

@@ -108,7 +108,7 @@ public final class JobListener implements Listener {
     }
 
     /** Sorti d'un spawner ou d'un oeuf : aucun gain. */
-    static boolean farmed(LivingEntity entity) {
+    public static boolean farmed(LivingEntity entity) {
         return switch (entity.getEntitySpawnReason()) {
             case SPAWNER, TRIAL_SPAWNER, SPAWNER_EGG, DISPENSE_EGG -> true;
             default -> false;

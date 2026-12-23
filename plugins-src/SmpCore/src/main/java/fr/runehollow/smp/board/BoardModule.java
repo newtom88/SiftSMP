@@ -11,6 +11,7 @@ import fr.runehollow.smp.teleport.Travel;
 import fr.runehollow.smp.util.Commands;
 import fr.runehollow.smp.war.WarModule;
 import fr.runehollow.smp.war.WarStore;
+import fr.runehollow.smp.welcome.WelcomeModule;
 import fr.runehollow.smp.world.WorldModule;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
@@ -55,11 +56,13 @@ public final class BoardModule implements Listener, TabExecutor {
     private final DeathModule deaths;
     private final WorldModule world;
     private final WarModule wars;
+    private final WelcomeModule welcome;
     private final NamespacedKey hidden;
     private final Map<UUID, View> views = new HashMap<>();
 
     public BoardModule(HardcoreModule hardcore, EconomyModule economy, RaceModule races, ClanModule clans,
-                       DeathModule deaths, WorldModule world, WarModule wars) {
+                       DeathModule deaths, WorldModule world, WarModule wars, WelcomeModule welcome) {
+        this.welcome = welcome;
         this.hardcore = hardcore;
         this.economy = economy;
         this.races = races;
@@ -162,6 +165,9 @@ public final class BoardModule implements Listener, TabExecutor {
         lines.add(line("morts", hardcore.registry().allDead().size()));
 
         List<Component> events = new ArrayList<>();
+        if (races.race(player) != null && welcome.newcomers().is(player)) {
+            events.add(line("debutant", Travel.duration(welcome.newcomers().left(player) * 1000)));
+        }
         long bounty = deaths.bounties().on(id);
         if (bounty > 0) events.add(line("prime", economy.format(bounty)));
         if (world.bloodMoon()) events.add(hardcore.messages().get("tableau-lune"));

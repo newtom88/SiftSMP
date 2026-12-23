@@ -116,7 +116,7 @@ public final class ClaimCommands implements TabExecutor {
     }
 
     private String name(UUID clan) {
-        return module.clans().registry().get(clan).map(Clan::name).orElse("?");
+        return module.ownerName(clan);
     }
 
     /** Dessine le contour du chunk pendant 10 secondes, pour ce joueur seulement. */

@@ -325,6 +325,26 @@ TOTEM = """
 """
 
 
+FOCUS = """
+................
+.......00.......
+......0340......
+.....034420.....
+.....034220.....
+....03442220....
+....03422210....
+.g..03422210..g.
+.gG.03222210.Gg.
+..gG032221 0Gg..
+...gG0221 0Gg...
+....gG0110Gg....
+.....gG00Gg.....
+......gGGg......
+.......gg.......
+................
+"""
+
+
 def outil(texte, metal, manche, **extra):
     couleurs = {str(i): metal[i] for i in range(5)}
     couleurs |= {"h": manche[3], "H": manche[1], "M": manche[1], "m": manche[2], "a": metal[1], "b": metal[1]}
@@ -375,13 +395,14 @@ def tout():
         "elixir_vie": fiole(SANG, BOIS),
         "elixir_mineur": fiole(AMBRE, BOIS),
         "elixir_ombre": fiole(OMBRE, BOIS),
+        "focus_ame": ascii(FOCUS.replace(" 0", "0."), {str(i): AME[i] for i in range(5)} | {"g": OR[1], "G": OR[3]}),
         "totem_ame": ascii(TOTEM, {str(i): OMBRE[i] for i in range(5)} | {"e": AME[4], "s": AME[3]}),
     }
 
 
 def planche(chemin):
     images = tout()
-    feuille = Image.new("RGBA", (5 * 180, 4 * 180), (139, 139, 139, 255))
+    feuille = Image.new("RGBA", (6 * 180, 4 * 180), (139, 139, 139, 255))
     for i, d in enumerate(images.values()):
-        feuille.alpha_composite(d.image.resize((160, 160), Image.NEAREST), (i % 5 * 180 + 10, i // 5 * 180 + 10))
+        feuille.alpha_composite(d.image.resize((160, 160), Image.NEAREST), (i % 6 * 180 + 10, i // 6 * 180 + 10))
     feuille.convert("RGB").save(chemin)

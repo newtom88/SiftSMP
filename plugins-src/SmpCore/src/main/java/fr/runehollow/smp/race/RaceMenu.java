@@ -39,6 +39,10 @@ public final class RaceMenu {
     }
 
     public void show(Player viewer, String owner, Race race) {
+        if (viewer.getName().equals(owner)) {
+            module.skills().open(viewer, icon(race));
+            return;
+        }
         Menu menu = new Menu(27, owner + " : " + race.label());
         menu.set(13, icon(race));
         menu.open(viewer);

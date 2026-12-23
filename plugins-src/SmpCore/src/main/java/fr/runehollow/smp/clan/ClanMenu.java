@@ -33,6 +33,16 @@ public final class ClanMenu {
                         module.economy().format(module.economy().store().balance(clan.id())),
                         "Clique pour déposer ou retirer"), p -> bank(p, clan.id()));
             }
+            if (member) {
+                int level = module.levels().level(clan.id());
+                menu.set(11, Menu.icon(Material.EXPERIENCE_BOTTLE, "Niveau du clan : " + level, "Home, coffre, claims et places", "Clique pour voir"),
+                        p -> module.levels().menu(p, clan));
+                menu.set(13, Menu.icon(Material.RED_BED, "Home du clan", "Clique pour y aller"), p -> {
+                    p.closeInventory();
+                    module.levels().home(p, clan);
+                });
+                menu.set(15, Menu.icon(Material.CHEST, "Coffre commun", "Clique pour ouvrir"), p -> module.levels().chest(p, clan));
+            }
             int slot = 18;
             for (Clan.Member m : clan.ranked()) {
                 if (slot >= 54) break;
