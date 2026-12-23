@@ -37,14 +37,14 @@ public final class StaffModule implements TabExecutor {
     private final EconomyModule economy;
     private final DeathModule deaths;
     private final Attempts attempts;
-    private final Ranks ranks = new Ranks(this);
-    private final Sanctions sanctions = new Sanctions(this);
-    private final Freeze freeze = new Freeze(this);
-    private final Inspector inspector = new Inspector(this);
-    private final Vanish vanish = new Vanish(this);
-    private final Duty duty = new Duty(this);
-    private final Reports reports = new Reports(this);
-    private final TopLuck luck = new TopLuck(this);
+    private final Ranks ranks;
+    private final Sanctions sanctions;
+    private final Freeze freeze;
+    private final Inspector inspector;
+    private final Vanish vanish;
+    private final Duty duty;
+    private final Reports reports;
+    private final TopLuck luck;
     private StaffStore store;
     private DutyStore dutyStore;
 
@@ -53,6 +53,15 @@ public final class StaffModule implements TabExecutor {
         this.economy = economy;
         this.deaths = deaths;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
+        // Après hardcore : certains s'en servent dès leur création.
+        this.ranks = new Ranks(this);
+        this.sanctions = new Sanctions(this);
+        this.freeze = new Freeze(this);
+        this.inspector = new Inspector(this);
+        this.vanish = new Vanish(this);
+        this.duty = new Duty(this);
+        this.reports = new Reports(this);
+        this.luck = new TopLuck(this);
     }
 
     public void start() throws Exception {
