@@ -1,5 +1,7 @@
 package fr.runehollow.smp.death;
 
+import org.bukkit.Statistic;
+import org.bukkit.OfflinePlayer;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
@@ -126,6 +128,10 @@ final class Bodies implements Listener {
             save(player, Math.max(1, death.getReviveHealth()));
             return;
         }
+        // Sinon sa prochaine vie compterait aussi la durée de celle-ci.
+        OfflinePlayer record = module.plugin().getServer().getOfflinePlayer(player.getUniqueId());
+        record.setStatistic(Statistic.TIME_SINCE_DEATH, 0);
+        record.incrementStatistic(Statistic.DEATHS);
         // Sans tombe possible (dans le vide), les objets tombent là où il était.
         for (ItemStack rest : death.getDrops()) player.getWorld().dropItemNaturally(player.getLocation(), rest);
         save(player, 0);

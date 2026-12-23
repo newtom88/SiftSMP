@@ -58,6 +58,9 @@ le serveur continue de tourner.
 |---|---|---|
 | `/ames` | tous | Liste des morts, résurrection |
 | `/rez <pseudo> [vie\|tout]` | staff | Résurrection gratuite ; un menu choisit ce qui est rendu (stuff, argent, race, lieu...) |
+| `/vide` | tous | Après le dragon : contrats de la semaine, Héraut du Vide, boutique |
+| `/vide boss`, `/vide donner <joueur> <nombre>` | admin | Faire venir le Héraut, donner des Éclats |
+| `/carte`, `/carte generer [dimension]`, `/carte pause` | admin | Créer la carte à l'avance |
 | `/profil [joueur]` | tous | Fiche d'un joueur, même déconnecté |
 | `/trade [joueur]` | tous | Échange sécurisé avec un joueur à côté de soi |
 | `/signaler [joueur\|bug] [raison]` | tous | Prévenir le staff |
@@ -139,6 +142,18 @@ sur quelqu'un de moins haut que soi. Un opérateur passe au-dessus des grades.
 | `/sc <message>` | Chat du staff |
 
 ## À tester avant d'ouvrir
+
+Combat, carte, races, âmes et après-dragon :
+
+- [ ] Quitter en plein combat : le corps reste 15 s avec le skin, l'armure et la vie. Le tuer fait une vraie mort
+- [ ] Revenir avant la fin : on reprend sa place, avec la vie du corps. Couper le réseau : pas de corps
+- [ ] Mort du corps : une tombe avec le stuff, et un inventaire vide au retour
+- [ ] Cristal, ancre ou lit : l'auteur passe en combat ; aucun effet sur un membre du clan ou un débutant
+- [ ] Redstone achetée à un clerc : refusée au `/shop`, même vendue par un membre du clan
+- [ ] Bordure à 5 000 blocs du centre ; `/carte` avance quand personne ne joue
+- [ ] Pouvoirs Humain, Zombie et Phantom, avec l'épée et avec `/pouvoir`
+- [ ] `/esprit` : améliorer un sort, sort de sa race, changement de race après une mort
+- [ ] `/vide boss` à plusieurs : phases, barre, butin selon les dégâts
 
 Staff, échanges, lag et interface :
 
@@ -315,3 +330,5 @@ enregistrer dans git tous les fichiers produits. Le dépôt doit rester public :
 - [x] Staff : grades, sanctions, mode staff, signalements, topluck
 - [x] Résurrection complète, mort par lag, nettoyage, empilement
 - [x] Profils, échanges, interface dessinée, effets de race
+- [x] Fuite en combat, carte limitée, détection des reventes de villageois
+- [x] Après le dragon : contrats, Héraut du Vide, Éclats
