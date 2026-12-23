@@ -160,7 +160,7 @@ public class EconomyStoreTest {
             org.junit.Assert.assertEquals(Long.valueOf(300), store.sources(tom, 0).get("Niveaux de métier"));
             org.junit.Assert.assertEquals(100, store.flow(0).destroyed());
             org.junit.Assert.assertEquals(18400, store.flow(0).total());
-            org.junit.Assert.assertEquals(6, store.journal(tom, 27).size());
+            org.junit.Assert.assertEquals("départ compris", 7, store.journal(tom, 27).size());
             store.purgeJournal(Long.MAX_VALUE);
             org.junit.Assert.assertTrue(store.journal(tom, 27).isEmpty());
         }
