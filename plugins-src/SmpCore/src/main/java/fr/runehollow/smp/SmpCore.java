@@ -1,5 +1,9 @@
 package fr.runehollow.smp;
 
+import fr.runehollow.smp.surprise.SurpriseModule;
+import fr.runehollow.smp.war.OutpostModule;
+import fr.runehollow.smp.guard.GuardModule;
+import fr.runehollow.smp.mace.MaceModule;
 import fr.runehollow.smp.beyond.BeyondModule;
 import fr.runehollow.smp.board.BoardModule;
 import fr.runehollow.smp.claim.ClaimModule;
@@ -62,6 +66,8 @@ public final class SmpCore extends JavaPlugin {
     private BeyondModule beyond;
     private SpiritModule spirit;
     private StaffModule staff;
+    private MaceModule maces;
+    private SurpriseModule surprises;
 
     @Override
     public void onEnable() {
@@ -111,11 +117,17 @@ public final class SmpCore extends JavaPlugin {
             spirit = new SpiritModule(hardcore, economy, races, clans, world, beyond.shards(), perks);
             spirit.start();
             beyond.souls(spirit::reward);
-            deaths.snapshots().only(item -> !races.wings().is(item));
+            deaths.snapshots().only(item -> !races.wings().is(item) && !MaceModule.is(item));
             deaths.snapshots().keep(Snapshots.Part.RACE, keeper(races::snapshot, races::restore));
             deaths.snapshots().keep(Snapshots.Part.AMES, keeper(spirit::snapshot, (player, saved) -> spirit.restore(player, saved)));
             staff = new StaffModule(hardcore, economy, deaths);
             staff.start();
+            maces = new MaceModule(hardcore, economy, staff);
+            maces.start();
+            new GuardModule(hardcore, staff).start();
+            new OutpostModule(hardcore, economy, clans, claims).start();
+            surprises = new SurpriseModule(hardcore, economy, spirit::reward);
+            surprises.start();
             new TradeModule(hardcore, economy).start();
             new ProfileModule(hardcore, economy, races, clans, jobs, deaths, collections, staff).start();
             new RankingModule(hardcore, economy, jobs, clans, deaths, collections, welcome).start();
@@ -151,6 +163,8 @@ public final class SmpCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (surprises != null) surprises.stop();
+        if (maces != null) maces.stop();
         if (staff != null) staff.stop();
         if (spirit != null) spirit.stop();
         if (beyond != null) beyond.stop();

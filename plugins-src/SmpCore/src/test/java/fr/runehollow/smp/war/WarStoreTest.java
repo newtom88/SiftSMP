@@ -21,7 +21,7 @@ public class WarStoreTest {
             assertFalse(war.running(999));
             assertTrue(war.running(1000));
             assertFalse(war.running(2000));
-            war = war.scored(b);
+            war = war.scored(b, 1);
             store.score(war);
             assertEquals(b, war.winner());
             assertEquals(1, war.kills(b));

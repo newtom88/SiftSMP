@@ -1,5 +1,11 @@
 package fr.runehollow.smp.war;
 
+import fr.runehollow.smp.util.ActionBar;
+import fr.runehollow.smp.teleport.SafeSpot;
+import fr.runehollow.smp.teleport.SpotFinder;
+import org.bukkit.Particle;
+import org.bukkit.World;
+import org.bukkit.Location;
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.clan.ClanModule;
 import fr.runehollow.smp.clan.Role;
@@ -49,6 +55,10 @@ public final class WarModule implements Listener, TabExecutor {
     private final Set<Long> announced = new HashSet<>();
     /** Une proposition par clan visé. */
     private final Map<UUID, Offer> offers = new HashMap<>();
+    /** Zone à tenir de chaque guerre en cours. Choisie au début, et de nouveau après un redémarrage. */
+    private final Map<Long, Location> zones = new HashMap<>();
+    private final Set<Long> searching = new HashSet<>();
+    private final Map<Long, Integer> held = new HashMap<>();
     private WarStore store;
 
     public WarModule(HardcoreModule hardcore, EconomyModule economy, ClanModule clans) {
@@ -82,6 +92,66 @@ public final class WarModule implements Listener, TabExecutor {
         return clans.registry().get(clan).map(Clan::name).orElse("?");
     }
 
+    /** Centre de la zone à tenir, null s'il n'y en a pas encore. */
+    public Location zone(WarStore.War war) {
+        return zones.get(war.id());
+    }
+
+    // ─── Zone à tenir ───────────────────────────────────────────────────
+
+    private void hold(WarStore.War war) {
+        Location zone = zones.get(war.id());
+        if (zone == null) {
+            choose(war);
+            return;
+        }
+        int radius = Math.max(4, plugin().getConfig().getInt("guerres.zone-rayon"));
+        Presence.draw(zone, radius, Particle.FLAME);
+        Set<UUID> present = Presence.clans(hardcore, clans, zone, radius);
+        // Les autres clans ne comptent pas : ni pour tenir la zone, ni pour la bloquer.
+        present.removeIf(clan -> !war.involves(clan));
+        UUID alone = Presence.alone(present);
+        if (alone == null) return;
+        int needed = Math.max(5, plugin().getConfig().getInt("guerres.zone-secondes"));
+        // Positif pour le premier clan, négatif pour le second : reprendre la zone efface l'avance de l'autre.
+        int side = alone.equals(war.first()) ? 1 : -1;
+        int now = held.getOrDefault(war.id(), 0);
+        now = now * side < 0 ? side : now + side;
+        if (Math.abs(now) >= needed) {
+            now = 0;
+            score(war, alone, 1, "guerre-zone-point", name(alone));
+        }
+        held.put(war.id(), now);
+        for (Player player : zone.getNearbyPlayers(radius)) {
+            ActionBar.show(player, messages().get("guerre-zone-tenue", "clan", name(alone), "secondes", needed - Math.abs(now)));
+        }
+    }
+
+    private void choose(WarStore.War war) {
+        World world = SpotFinder.world(World.Environment.NORMAL);
+        if (world == null || !searching.add(war.id())) return;
+        int max = Math.max(301, plugin().getConfig().getInt("guerres.zone-distance"));
+        SpotFinder.search(world, 300, max, 40, SafeSpot::find, at -> {
+            searching.remove(war.id());
+            if (at == null || of(war.first()) == null) return;
+            zones.put(war.id(), at);
+            for (UUID clan : List.of(war.first(), war.second())) {
+                clans.registry().get(clan).ifPresent(c -> clans.tell(c, messages().get("guerre-zone", "x", at.getBlockX(), "y", at.getBlockY(), "z", at.getBlockZ())));
+            }
+        });
+    }
+
+    /** who : le tueur, ou le clan qui tient la zone. */
+    private void score(WarStore.War war, UUID clan, int points, String message, String who) {
+        attempts.run(null, () -> {
+            WarStore.War scored = war.scored(clan, points);
+            store.score(scored);
+            wars.replaceAll(w -> w.id() == war.id() ? scored : w);
+            plugin().getServer().broadcast(messages().get(message, "joueur", who, "clan1", name(scored.first()),
+                    "clan2", name(scored.second()), "points1", scored.firstKills(), "points2", scored.secondKills()));
+        });
+    }
+
     // ─── Déroulement ────────────────────────────────────────────────────
 
     private void tick() {
@@ -98,6 +168,7 @@ public final class WarModule implements Listener, TabExecutor {
                     }));
                 }
             }
+            if (war.running(now)) hold(war);
         }
     }
 
@@ -110,13 +181,7 @@ public final class WarModule implements Listener, TabExecutor {
         if (attacker == null || victim == null) return;
         WarStore.War war = of(attacker.id());
         if (war == null || !war.running(System.currentTimeMillis()) || !war.enemy(attacker.id()).equals(victim.id())) return;
-        attempts.run(null, () -> {
-            WarStore.War scored = war.scored(attacker.id());
-            store.score(scored);
-            wars.set(wars.indexOf(war), scored);
-            plugin().getServer().broadcast(messages().get("guerre-point", "joueur", killer.getName(), "clan1", name(scored.first()),
-                    "clan2", name(scored.second()), "points1", scored.firstKills(), "points2", scored.secondKills()));
-        });
+        score(war, attacker.id(), Math.max(1, plugin().getConfig().getInt("guerres.points-mort")), "guerre-point", killer.getName());
     }
 
     /** Un clan dissous ou éteint perd, même avant le début. */
@@ -132,6 +197,8 @@ public final class WarModule implements Listener, TabExecutor {
             store.close(war);
             wars.removeIf(w -> w.id() == war.id());
             announced.remove(war.id());
+            zones.remove(war.id());
+            held.remove(war.id());
             if (winner == null) {
                 pay(war.first(), war.stake(), "guerre nulle");
                 pay(war.second(), war.stake(), "guerre nulle");

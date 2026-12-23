@@ -199,6 +199,8 @@ largage:
   # Blocs autour du spawn
   rayon: 2000
   tirages: 9
+  # Pillards à vaincre avant d'ouvrir le coffre, chef compris. 0 = aucun
+  gardes: 6
   # Objet, quantité, poids (plus il est grand, plus c'est fréquent)
   butin:
     - "DIAMOND 2-6 20"
@@ -231,6 +233,13 @@ boutiques-joueurs:
 guerres:
   # Durée d'une guerre, en minutes
   duree: 30
+  # Points pour une mort infligée
+  points-mort: 3
+  # Zone à tenir : y rester seul rapporte 1 point toutes les "zone-secondes" secondes
+  zone-secondes: 60
+  zone-rayon: 8
+  # Distance maximum du spawn
+  zone-distance: 1500
 
 # Zone sûre autour du spawn de l'Overworld : ni casse, ni PvP, ni monstres. 0 = aucune
 # /spawn definir déplace le spawn, /spawn rayon <blocs> remplace cette valeur
@@ -334,6 +343,60 @@ grades:
 alertes:
   diamants: { minimum: 16, pour-cent: 5.0 }
   debris: { minimum: 8, pour-cent: 2.5 }
+  # Argent gagné en une heure par un joueur, toutes origines confondues. 0 = pas d'alerte. Détail : /suivi
+  argent-par-heure: 15000
+
+# Ramène en arrière et prévient le staff. Ne sanctionne jamais tout seul.
+# L'anti-xray se règle dans versions.env : c'est celui de Paper.
+anti-triche:
+  actif: true
+  # false : seulement des alertes, sans gêner le joueur
+  bloquer: true
+  # Plus bas = plus sévère, et plus d'erreurs
+  seuil: 8
+  clics-par-seconde: 18
+
+# Deux masses sur tout le serveur : une de Densité, une de Brèche (/masses)
+masses:
+  # Jours sans être vue sur un joueur connecté avant qu'on puisse en forger une autre
+  absence-jours: 14
+
+# Lieux à capturer en y restant seul avec son clan (/avantpostes)
+avant-postes:
+  actif: true
+  # Un lieu au hasard est choisi pour chaque nom. Ajoutes-en un pour créer un nouvel avant-poste
+  noms: [Phare, Carriere, Belvedere]
+  rayon-min: 800
+  rayon-max: 3000
+  # Taille de la zone, en blocs, et secondes de présence pour la prendre
+  rayon: 8
+  capture: 120
+  # Minutes sans attaque possible après une capture
+  treve: 30
+  # Argent versé à la banque du clan, toutes les "intervalle" minutes, si un membre joue
+  revenu: 200
+  intervalle: 10
+
+# Événements surprises : météorites, marchand ambulant, invasion (/evenement)
+surprises:
+  actif: true
+  # Minutes entre deux événements, à un quart près
+  intervalle: 90
+  joueurs-min: 2
+  # Marchand : objet, quantité, prix, stock pour tout le serveur. Cinq sont tirés à chaque visite
+  marchand:
+    - "ENCHANTED_GOLDEN_APPLE 1 40000 1"
+    - "TOTEM_OF_UNDYING 1 30000 2"
+    - "NETHERITE_UPGRADE_SMITHING_TEMPLATE 1 30000 1"
+    - "TRIDENT 1 25000 1"
+    - "WITHER_SKELETON_SKULL 1 15000 2"
+    - "HEART_OF_THE_SEA 1 10000 1"
+    - "SHULKER_SHELL 2 12000 3"
+    - "SPONGE 8 6000 3"
+    - "NAME_TAG 1 1000 8"
+    - "SADDLE 1 1500 5"
+    - "GOLDEN_APPLE 4 3000 6"
+    - "EXPERIENCE_BOTTLE 32 5000 6"
 
 # Une mort causée par le lag ne compte pas : le joueur est soigné sur place avec tout son stuff
 mort-lag:
@@ -713,3 +776,36 @@ messages:
   heraut-butin: "<light_purple>Tu as fait <pourcent> % des dégâts : <white><montant></white> et <white><eclats></white> Éclats du Vide.</light_purple>"
   heraut-deja: "<gray>Impossible : il est déjà là, ou l'End n'existe pas.</gray>"
   race-souffle-inutile: "<gray>Tu es déjà en pleine forme.</gray>"
+  tableau-zone: "<gold>Zone <x>, <z></gold>"
+  staff-triche: "<red>[Anti-triche] <white><joueur></white> : <controle> <gray>(<jeu>, <ping> ms, /anticheat)</gray></red>"
+  staff-argent: "<red>[Argent] <white><joueur></white> a gagné <montant> en une heure, surtout : <source>. <gray>/suivi <joueur></gray></red>"
+  staff-masse: "<red>[Masses] Une copie de <masse> a été retirée à <white><joueur></white> : duplication ?</red>"
+  masse-forgee: "<gold>⚒ <white><joueur></white> possède maintenant la <white><masse></white> !</gold>"
+  masse-perdue: "<gold>⚒ La <white><masse></white> a disparu : elle peut être forgée de nouveau.</gold>"
+  masse-retiree: "<yellow>Les deux masses du serveur existent déjà. La tienne redevient un noyau lourd.</yellow>"
+  masse-libre: "<gold><masse></gold> <gray>: <green>à forger</green></gray>"
+  masse-tenue: "<gold><masse></gold> <gray>: <white><joueur></white>, vue il y a <temps></gray>"
+  largage-garde: "<red>Coffre verrouillé : encore <nombre> garde(s) à vaincre.</red>"
+  largage-ouvert: "<gold>✈ Les gardes du largage sont vaincus, le coffre est ouvert en <white><x>, <z></white> !</gold>"
+  guerre-zone: "<red>⚔ Zone à tenir en <white><x> <y> <z></white> : un clan seul dedans gagne des points.</red>"
+  guerre-zone-tenue: "<gold><clan> tient la zone, point dans <secondes> s</gold>"
+  guerre-zone-point: "<gold>⚔ <white><joueur></white> tient la zone ! <white><clan1> <points1> - <points2> <clan2></white></gold>"
+  avant-poste-capture: "<gold>Capture de <nom> : <pourcent> %</gold>"
+  avant-poste-pris: "<gold>⚑ <white><clan></white> prend l'avant-poste <white><nom></white> !</gold>"
+  avant-poste-perdu: "<red>⚑ Vous avez perdu l'avant-poste <white><nom></white>.</red>"
+  avant-poste-attaque: "<red>⚑ <white><clan></white> attaque votre avant-poste <white><nom></white> !</red>"
+  avant-poste-revenu: "<gray>⚑ +<montant> pour vos <nombre> avant-poste(s).</gray>"
+  avant-poste-aucun: "<gray>Aucun avant-poste pour l'instant.</gray>"
+  avant-poste-ligne: "<gold>⚑ <nom></gold> <gray>en <white><x>, <z></white> : <white><clan></white>, <treve></gray>"
+  evenement-aucun: "<gray>Rien en ce moment. Reste attentif...</gray>"
+  evenement-deja: "<red>Un événement est déjà en cours.</red>"
+  evenement-en-cours: "<gold><nom> en <white><lieu></white></gold>"
+  meteores-annonce: "<gold>☄ Une pluie de météorites va tomber en <white><x>, <z></white> dans <minutes> min !</gold>"
+  meteores-fin: "<gold>☄ Les météorites sont tombées en <white><x>, <z></white>. Leurs minerais sont à prendre.</gold>"
+  marchand-arrive: "<gold>⚖ Un marchand ambulant s'arrête au spawn pour <minutes> min. Ses stocks sont limités !</gold>"
+  marchand-parti: "<gray>⚖ Le marchand ambulant est reparti.</gray>"
+  invasion-village: "<red>⚔ Des pillards marchent sur un village en <white><x>, <z></white>, dans <minutes> min !</red>"
+  invasion-camp: "<red>⚔ Des pillards se rassemblent en <white><x>, <z></white>, dans <minutes> min !</red>"
+  invasion-gagnee: "<green>⚔ L'invasion est repoussée par <nombre> joueur(s) !</green>"
+  invasion-perdue: "<gray>⚔ Les pillards sont repartis avec leur butin.</gray>"
+  invasion-butin: "<green>Tu as abattu <nombre> pillard(s) : <white><montant></white>, des émeraudes et des âmes.</green>"

@@ -38,6 +38,7 @@ public final class WorldModule implements TabExecutor {
         var events = plugin.getServer().getPluginManager();
         events.registerEvents(locks, plugin);
         events.registerEvents(moon, plugin);
+        events.registerEvents(airdrop, plugin);
         events.registerEvents(spawners, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             locks.tick();

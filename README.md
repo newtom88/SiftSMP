@@ -61,6 +61,12 @@ le serveur continue de tourner.
 | `/vide` | tous | Après le dragon : contrats de la semaine, Héraut du Vide, boutique |
 | `/vide boss`, `/vide donner <joueur> <nombre>` | admin | Faire venir le Héraut, donner des Éclats |
 | `/carte`, `/carte generer [dimension]`, `/carte pause` | admin | Créer la carte à l'avance |
+| `/avantpostes` | tous | Lieux à capturer, et qui les tient |
+| `/avantpostes definir <nom>`, `retirer <nom>` | admin | Placer un avant-poste là où l'on est, en retirer un |
+| `/evenement` | tous | Événement surprise en cours |
+| `/evenement lancer <meteorites\|marchand\|invasion>`, `fin` | admin | En lancer un, l'arrêter |
+| `/masses` | tous | Qui possède les deux masses du serveur |
+| `/masses liberer <densite\|breche>` | admin | Permettre d'en forger une autre |
 | `/profil [joueur]` | tous | Fiche d'un joueur, même déconnecté |
 | `/trade [joueur]` | tous | Échange sécurisé avec un joueur à côté de soi |
 | `/signaler [joueur\|bug] [raison]` | tous | Prévenir le staff |
@@ -137,11 +143,23 @@ sur quelqu'un de moins haut que soi. Un opérateur passe au-dessus des grades.
 | `/freeze <joueur>` | Geler ou libérer |
 | `/invsee <joueur>` | Inventaire en direct ; un admin peut confisquer en cliquant |
 | `/signalements` | Traiter les signalements |
+| `/anticheat` | Joueurs au comportement suspect |
+| `/suivi [joueur]` | Argent gagné et son origine, sur 1 h et 24 h |
 | `/topluck` | Qui trouve trop de minerais |
 | `/clearlag info`, `lancer`, `maintenant` | État du serveur, nettoyage dans 1 min ou tout de suite |
 | `/sc <message>` | Chat du staff |
 
 ## À tester avant d'ouvrir
+
+Anti-triche, masses, guerres et événements :
+
+- [ ] Jouer une heure normalement (sprint, glace, ailes, trident, bateau, sorts) : aucune alerte `[Anti-triche]`
+- [ ] Forger deux masses : Densité puis Brèche. Une troisième est impossible, l'autre enchantement aussi
+- [ ] Jeter une masse dans le vide : elle peut être forgée de nouveau
+- [ ] Guerre : la zone est annoncée, la tenir seul donne des points
+- [ ] Capturer un avant-poste, toucher le revenu, le perdre
+- [ ] Largage : coffre fermé tant qu'un garde vit
+- [ ] `/evenement lancer` pour les trois
 
 Combat, carte, races, âmes et après-dragon :
 
@@ -332,3 +350,5 @@ enregistrer dans git tous les fichiers produits. Le dépôt doit rester public :
 - [x] Profils, échanges, interface dessinée, effets de race
 - [x] Fuite en combat, carte limitée, détection des reventes de villageois
 - [x] Après le dragon : contrats, Héraut du Vide, Éclats
+- [x] Anti-triche, anti-xray, suivi de l'argent, masses uniques
+- [x] Zones de guerre, avant-postes, largage gardé, événements surprises

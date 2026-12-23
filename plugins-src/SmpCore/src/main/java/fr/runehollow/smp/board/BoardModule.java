@@ -220,6 +220,8 @@ public final class BoardModule implements Listener, TabExecutor {
                     : line(player, Glyph.EPEE, "bataille-prevue", "clan", wars.name(enemy),
                             "temps", Travel.duration(Math.max(0, war.start() - now))));
         }
+        org.bukkit.Location zone = war == null ? null : wars.zone(war);
+        if (zone != null) events.add(line(player, Glyph.PRIME, "zone", "x", zone.getBlockX(), "z", zone.getBlockZ()));
         if (!events.isEmpty()) {
             lines.add(Component.space());
             lines.addAll(events);

@@ -41,6 +41,85 @@ public final class EconomyStore extends SqliteStore {
                 "market_hour (id INTEGER PRIMARY KEY CHECK (id = 1), hour INTEGER NOT NULL)",
                 "shop_income (uuid TEXT PRIMARY KEY, hour INTEGER NOT NULL, total INTEGER NOT NULL)",
                 "villager_goods (uuid TEXT NOT NULL, item TEXT NOT NULL, hour INTEGER NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (uuid, item, hour))");
+        update("CREATE INDEX IF NOT EXISTS journal_at ON journal (at)");
+        update("CREATE INDEX IF NOT EXISTS journal_uuid ON journal (uuid, id)");
+    }
+
+    // ─── Suivi ──────────────────────────────────────────────────────────
+
+    public record Gain(UUID id, String name, long total) {
+    }
+
+    public record Line(long at, long delta, String reason) {
+    }
+
+    /** created et destroyed ne comptent pas l'argent qui passe d'un compte à un autre. */
+    public record Flow(long total, long created, long destroyed) {
+    }
+
+    /** Remises, mises de guerre et gestes du staff : ce ne sont pas des gains. */
+    private static final String NEUTRAL = " AND reason NOT LIKE 'remboursement%' AND reason NOT LIKE '%rendue' AND reason NOT LIKE 'eco %'"
+            + " AND reason NOT LIKE 'guerre nulle%' AND reason <> 'rez'";
+
+    /** Les plus gros gains depuis cette heure, sans les banques de clan. */
+    public synchronized List<Gain> gains(long since, int limit) throws SQLException {
+        try (PreparedStatement ps = prepare("SELECT j.uuid, a.name, SUM(j.delta) AS total FROM journal j JOIN accounts a ON a.uuid = j.uuid"
+                + " WHERE j.at > ? AND j.delta > 0 AND a.name NOT LIKE 'clan:%'" + NEUTRAL + " GROUP BY j.uuid ORDER BY total DESC LIMIT ?", since, limit); ResultSet rs = ps.executeQuery()) {
+            List<Gain> found = new ArrayList<>();
+            while (rs.next()) found.add(new Gain(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getLong(3)));
+            return found;
+        }
+    }
+
+    /** Gains par origine. */
+    public synchronized Map<String, Long> sources(UUID player, long since) throws SQLException {
+        try (PreparedStatement ps = prepare("SELECT reason, delta FROM journal WHERE uuid = ? AND at > ? AND delta > 0" + NEUTRAL, player, since);
+             ResultSet rs = ps.executeQuery()) {
+            Map<String, Long> found = new HashMap<>();
+            while (rs.next()) found.merge(origin(rs.getString(1)), rs.getLong(2), Long::sum);
+            return found;
+        }
+    }
+
+    /** "shop vente 64 COAL" -> "Boutique" */
+    static String origin(String reason) {
+        String[] words = reason.split(" ");
+        return switch (words[0]) {
+            case "shop" -> "Boutique";
+            case "pay" -> "Autre joueur";
+            case "hdv" -> "Hôtel de vente";
+            case "metier" -> "Niveaux de métier";
+            case "quete" -> "Quêtes du jour";
+            case "histoire" -> "Histoire";
+            case "contrat" -> "Contrats";
+            case "prime" -> "Primes";
+            case "recompense" -> "Récompense du jour";
+            case "collection" -> "Collections";
+            case "heraut" -> "Héraut du Vide";
+            case "guerre" -> "Guerre";
+            case "evenement" -> "Événements";
+            default -> words[0];
+        };
+    }
+
+    public synchronized List<Line> journal(UUID player, int limit) throws SQLException {
+        try (PreparedStatement ps = prepare("SELECT at, delta, reason FROM journal WHERE uuid = ? ORDER BY id DESC LIMIT ?", player, limit);
+             ResultSet rs = ps.executeQuery()) {
+            List<Line> found = new ArrayList<>();
+            while (rs.next()) found.add(new Line(rs.getLong(1), rs.getLong(2), rs.getString(3)));
+            return found;
+        }
+    }
+
+    public synchronized Flow flow(long since) throws SQLException {
+        String moved = " AND reason NOT LIKE 'pay %' AND reason NOT LIKE 'hdv %' AND reason NOT LIKE 'mise %' AND reason NOT LIKE 'guerre%'";
+        return new Flow(number("SELECT COALESCE(SUM(balance), 0) FROM accounts"),
+                number("SELECT COALESCE(SUM(delta), 0) FROM journal WHERE at > ? AND delta > 0" + moved, since),
+                -number("SELECT COALESCE(SUM(delta), 0) FROM journal WHERE at > ? AND delta < 0" + moved, since));
+    }
+
+    public synchronized void purgeJournal(long before) throws SQLException {
+        update("DELETE FROM journal WHERE at < ?", before);
     }
 
     // ─── Achats aux villageois ──────────────────────────────────────────

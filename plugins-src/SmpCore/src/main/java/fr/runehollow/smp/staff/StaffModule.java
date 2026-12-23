@@ -33,7 +33,7 @@ public final class StaffModule implements TabExecutor {
 
     /** Utilisables même mort, avant le choix de sa race, ou en mode staff. */
     private static final Set<String> COMMANDS = Set.of("warn", "mute", "unmute", "expulser", "bannir", "debannir", "casier", "freeze",
-            "invsee", "vanish", "staff", "sc", "signalements", "topluck", "clearlag", "rez", "grade", "smp");
+            "invsee", "vanish", "staff", "sc", "signalements", "topluck", "clearlag", "rez", "grade", "smp", "suivi", "anticheat");
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
@@ -47,6 +47,7 @@ public final class StaffModule implements TabExecutor {
     private final Duty duty;
     private final Reports reports;
     private final TopLuck luck;
+    private final MoneyWatch money;
     private StaffStore store;
     private DutyStore dutyStore;
 
@@ -64,6 +65,7 @@ public final class StaffModule implements TabExecutor {
         this.duty = new Duty(this);
         this.reports = new Reports(this);
         this.luck = new TopLuck(this);
+        this.money = new MoneyWatch(this);
     }
 
     public void start() throws Exception {
@@ -73,6 +75,7 @@ public final class StaffModule implements TabExecutor {
         ranks.start();
         sanctions.start();
         inspector.start();
+        money.start();
         luck.start(new PlacedBlocks(plugin()));
         for (Listener listener : new Listener[]{ranks, sanctions, freeze, vanish, duty, luck}) {
             plugin().getServer().getPluginManager().registerEvents(listener, plugin());
@@ -81,7 +84,7 @@ public final class StaffModule implements TabExecutor {
         economy.onSuspicion((player, material, count) -> alert("smp.staff.topluck", messages().get("staff-villageois",
                 "joueur", player.getName(), "nombre", count, "objet", Items.readable(material))));
         Commands.register(plugin(), this, "warn", "mute", "unmute", "expulser", "bannir", "debannir", "casier", "freeze", "invsee",
-                "vanish", "staff", "sc", "signaler", "signalements", "topluck", "grade");
+                "vanish", "staff", "sc", "signaler", "signalements", "topluck", "grade", "suivi");
     }
 
     public void stop() {
@@ -130,7 +133,7 @@ public final class StaffModule implements TabExecutor {
         for (Player player : plugin().getServer().getOnlinePlayers()) if (player.hasPermission("smp.staff")) player.sendMessage(message);
     }
 
-    void alert(String permission, Component message) {
+    public void alert(String permission, Component message) {
         plugin().getServer().getConsoleSender().sendMessage(message);
         for (Player player : plugin().getServer().getOnlinePlayers()) {
             if (!player.hasPermission(permission)) continue;
@@ -180,6 +183,9 @@ public final class StaffModule implements TabExecutor {
             case "topluck" -> {
                 luck.open(sender);
                 return true;
+            }
+            case "suivi" -> {
+                return money.command(sender, args);
             }
             case "sc" -> {
                 if (args.length == 0) return false;

@@ -143,6 +143,7 @@ apply_config() {
   set_geyser_port || true
   set_geyser_nether_roof
   set_attribute_swap
+  set_anti_xray
 }
 
 # Paper met à jour l'équipement à chaque action, ce qui bloque l'attribute swap de Minecraft.
@@ -157,6 +158,29 @@ set_attribute_swap() {
   else
     c_warn "Option de l'attribute swap introuvable dans config/paper-global.yml"
   fi
+}
+
+# Anti-xray de Paper : les minerais enfermés dans la roche sont envoyés comme de la pierre.
+# Mode 1, le plus léger pour les téléphones et les petites connexions.
+set_anti_xray() {
+  local file="$SERVER_DIR/config/paper-world-defaults.yml"
+  # Créé par Paper au premier démarrage : réglé au démarrage suivant.
+  [[ -f "$file" ]] || return 0
+  if ! grep -qE '^[[:space:]]*anti-xray:' "$file"; then
+    c_warn "Option anti-xray introuvable dans config/paper-world-defaults.yml"; return 0
+  fi
+  local range='/^[[:space:]]*anti-xray:/,/^[[:space:]]*use-permission:/'
+  sed -i -E "$range s/^([[:space:]]*enabled:[[:space:]]*).*/\1${ANTI_XRAY:-true}/" "$file"
+  sed -i -E "$range s/^([[:space:]]*engine-mode:[[:space:]]*).*/\11/" "$file"
+  # Paper ne cache pas les débris antiques de lui-même
+  if ! sed -n -E "${range}p" "$file" | grep -q 'ancient_debris'; then
+    sed -i -E "$range s/^([[:space:]]*)hidden-blocks:[[:space:]]*\$/&\n\1- ancient_debris/" "$file"
+  fi
+}
+
+anti_xray_on() {
+  sed -n -E '/^[[:space:]]*anti-xray:/,/^[[:space:]]*use-permission:/p' "$SERVER_DIR/config/paper-world-defaults.yml" 2>/dev/null \
+    | grep -E '^[[:space:]]*enabled:[[:space:]]*true' >/dev/null
 }
 
 # Toit du Nether pour Bedrock : Geyser fait passer le Nether pour l'End côté Bedrock (limite Y127 levée)
@@ -281,6 +305,8 @@ cmd_status() {
   if grep -qsE '^[[:space:]]*update-equipment-on-player-actions:[[:space:]]*false' "$PAPER_CONFIG"; then
     c_ok "Attribute swap actif"
   else c_warn "Attribute swap bloqué par Paper"; fi
+  if anti_xray_on; then c_ok "Anti-xray actif"
+  else c_warn "Anti-xray coupé (il s'active au deuxième démarrage)"; fi
   if night_installed; then c_ok "Sauvegarde automatique à ${NIGHT_HOUR} h"
   else c_warn "Pas de sauvegarde automatique : ./siftsmp.sh backup-auto on"; fi
 }
@@ -380,7 +406,7 @@ cmd_reset() {
   find "$data" -maxdepth 1 -name '*.db*' ! -name 'staff.db*' -delete
   if [[ "$mode" == tout ]]; then
     # Le nouveau monde est à recréer depuis le début
-    rm -f "$data/carte.yml"
+    rm -f "$data/carte.yml" "$data/avant-postes.yml"
     # Les datapacks sont dans le monde : on les remet dans le nouveau
     local packs=""
     if [[ -n "$(ls -A "$SERVER_DIR/world/datapacks" 2>/dev/null)" ]]; then

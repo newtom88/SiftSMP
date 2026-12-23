@@ -1,5 +1,6 @@
 package fr.runehollow.smp.death;
 
+import fr.runehollow.smp.mace.MaceModule;
 import fr.runehollow.smp.clan.Clan;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.teleport.Travel;
@@ -187,7 +188,10 @@ final class Graves implements Listener {
 
     void empty(UUID owner, long diedAt) throws SQLException {
         DeathStore.Grave grave = of(owner, diedAt);
-        if (grave != null) keep(grave, EMPTY);
+        if (grave == null || grave.items().length == 0) return;
+        // Une masse est unique : /rez ne la recopie pas, elle doit donc rester dans la tombe.
+        List<ItemStack> unique = java.util.Arrays.stream(ItemStack.deserializeItemsFromBytes(grave.items())).filter(MaceModule::is).toList();
+        keep(grave, unique.isEmpty() ? EMPTY : ItemStack.serializeItemsAsBytes(unique));
     }
 
     private void keep(DeathStore.Grave grave, byte[] items) throws SQLException {

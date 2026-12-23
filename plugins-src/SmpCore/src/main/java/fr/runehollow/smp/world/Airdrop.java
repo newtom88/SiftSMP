@@ -1,5 +1,19 @@
 package fr.runehollow.smp.world;
 
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.Listener;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.EventHandler;
+import org.bukkit.entity.Pillager;
+import org.bukkit.entity.Vindicator;
+import org.bukkit.NamespacedKey;
+import fr.runehollow.smp.util.ActionBar;
+import fr.runehollow.smp.util.Squad;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.teleport.SafeSpot;
 import fr.runehollow.smp.teleport.SpotFinder;
@@ -21,7 +35,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** Un coffre rare tombe à un endroit annoncé à tous. Le premier arrivé se sert. */
-final class Airdrop {
+final class Airdrop implements Listener {
 
     /** "poids" : chance relative d'être tiré. */
     record Loot(Material material, int min, int max, int weight) {
@@ -52,6 +66,8 @@ final class Airdrop {
     private Location spot;
     private long landsAt;
     private long gone;
+    /** Monstres à vaincre avant d'ouvrir le coffre. null s'il n'y en a plus. */
+    private Squad guards;
     private boolean searching;
 
     Airdrop(HardcoreModule hardcore) {
@@ -131,10 +147,63 @@ final class Airdrop {
             gone = System.currentTimeMillis() + minutes("duree");
             Location top = spot.clone().add(0.5, 1.6, 0.5);
             floating.text(top, TAG, hardcore.messages().get("largage-texte"));
+            guard();
             world.strikeLightningEffect(spot);
             hardcore.plugin().getServer().broadcast(hardcore.messages().get("largage-arrive",
                     "x", spot.getBlockX(), "y", spot.getBlockY(), "z", spot.getBlockZ()));
         });
+    }
+
+    private void guard() {
+        int count = Math.clamp(hardcore.plugin().getConfig().getInt("largage.gardes"), 0, 20);
+        if (count == 0) return;
+        guards = new Squad(new NamespacedKey(hardcore.plugin(), "garde_largage"), spot.clone().add(0.5, 0, 0.5), 20);
+        for (int i = 1; i < count; i++) {
+            if (i % 2 == 0) guards.add(Vindicator.class, null, 0, 1);
+            else guards.add(Pillager.class, null, 0, 1);
+        }
+        guards.add(Vindicator.class, "Chef des pillards", 70, 1.3);
+        if (guards.size() == 0) guards = null;
+    }
+
+    private boolean locked(Block block) {
+        return guards != null && spot != null && gone > 0 && block.getLocation().equals(spot);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onOpen(PlayerInteractEvent event) {
+        if (event.getClickedBlock() == null || !event.getAction().isRightClick() || !locked(event.getClickedBlock())) return;
+        event.setCancelled(true);
+        ActionBar.show(event.getPlayer(), hardcore.messages().get("largage-garde", "nombre", guards.size()));
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        if (!locked(event.getBlock())) return;
+        event.setCancelled(true);
+        ActionBar.show(event.getPlayer(), hardcore.messages().get("largage-garde", "nombre", guards.size()));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent event) {
+        event.blockList().removeIf(this::locked);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        event.blockList().removeIf(this::locked);
+    }
+
+    /** Un entonnoir ou un wagonnet viderait le coffre sans combattre. */
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(InventoryMoveItemEvent event) {
+        Location from = guards == null ? null : event.getSource().getLocation();
+        if (from != null && locked(from.getBlock())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onGuardDeath(EntityDeathEvent event) {
+        if (guards != null) guards.died(event.getEntity(), event.getEntity().getKiller());
     }
 
     private void fill(Inventory chest) {
@@ -166,6 +235,10 @@ final class Airdrop {
     private void watch(long now) {
         if (gone == 0) return;
         World world = spot.getWorld();
+        if (guards != null && guards.tick() == 0) {
+            guards = null;
+            hardcore.plugin().getServer().broadcast(hardcore.messages().get("largage-ouvert", "x", spot.getBlockX(), "z", spot.getBlockZ()));
+        }
         boolean empty = !(spot.getBlock().getState(false) instanceof Chest chest) || chest.getBlockInventory().isEmpty();
         if (empty || now >= gone) {
             clear();
@@ -179,6 +252,8 @@ final class Airdrop {
 
     /** Aussi à l'arrêt du serveur : le coffre ne reste pas dans le monde. */
     void clear() {
+        if (guards != null) guards.clear();
+        guards = null;
         if (spot != null && gone > 0) {
             if (spot.getBlock().getState(false) instanceof Chest chest) {
                 chest.getBlockInventory().clear();

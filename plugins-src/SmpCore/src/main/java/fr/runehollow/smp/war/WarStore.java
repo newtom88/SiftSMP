@@ -13,7 +13,7 @@ import java.util.UUID;
 /** Guerres acceptées, à venir ou en cours. Une guerre finie est effacée. */
 public final class WarStore extends SqliteStore {
 
-    /** "stake" est la mise de chaque clan, déjà prélevée. */
+    /** "stake" est la mise de chaque clan, déjà prélevée. Les "kills" sont des points : morts infligées et zone tenue. */
     public record War(long id, UUID first, UUID second, long stake, long start, long end, int firstKills, int secondKills) {
 
         public boolean involves(UUID clan) {
@@ -32,9 +32,9 @@ public final class WarStore extends SqliteStore {
             return now >= start && now < end;
         }
 
-        public War scored(UUID clan) {
+        public War scored(UUID clan, int points) {
             return new War(id, first, second, stake, start, end,
-                    firstKills + (first.equals(clan) ? 1 : 0), secondKills + (second.equals(clan) ? 1 : 0));
+                    firstKills + (first.equals(clan) ? points : 0), secondKills + (second.equals(clan) ? points : 0));
         }
 
         /** Le clan en tête, ou null à égalité. */

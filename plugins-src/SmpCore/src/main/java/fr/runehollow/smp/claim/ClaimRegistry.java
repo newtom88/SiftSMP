@@ -15,7 +15,11 @@ public final class ClaimRegistry {
     /** Propriétaire fictif de la zone de spawn. */
     public static final UUID SPAWN = new UUID(0, 1);
 
+    /** Propriétaire fictif des lieux publics : personne ne peut y claim ni y casser. */
+    public static final UUID PUBLIC = new UUID(0, 2);
+
     private final ClaimStore store;
+    private Predicate<Claim.Spot> reserved = spot -> false;
     private Predicate<Claim.Spot> zone = spot -> false;
     private boolean zoned;
     private final Map<Claim.Spot, Claim> claims = new HashMap<>();
@@ -35,12 +39,18 @@ public final class ClaimRegistry {
     /** null si le chunk est libre. */
     public UUID owner(Claim.Spot spot) {
         if (zone.test(spot)) return SPAWN;
+        if (reserved.test(spot)) return PUBLIC;
         Claim claim = claims.get(spot);
         return claim == null ? null : claim.clan();
     }
 
     public boolean isEmpty() {
         return claims.isEmpty() && !zoned;
+    }
+
+    public void reserve(Predicate<Claim.Spot> covers) {
+        reserved = covers;
+        zoned = true;
     }
 
     public void zone(Predicate<Claim.Spot> covers) {

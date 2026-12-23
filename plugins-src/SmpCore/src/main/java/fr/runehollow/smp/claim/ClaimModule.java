@@ -112,7 +112,7 @@ public final class ClaimModule {
         UUID owner = registry.owner(spot(at));
         if (owner == null || bypass.contains(player.getUniqueId())) return Access.MEMBER;
         // Au spawn, tout le monde ouvre les portes et utilise l'établi, comme un allié.
-        if (owner.equals(ClaimRegistry.SPAWN)) return Access.ALLY;
+        if (owner.equals(ClaimRegistry.SPAWN) || owner.equals(ClaimRegistry.PUBLIC)) return Access.ALLY;
         Clan clan = clans.registry().of(player.getUniqueId()).orElse(null);
         if (clan == null) return Access.NONE;
         if (clan.id().equals(owner)) return Access.MEMBER;
@@ -124,7 +124,13 @@ public final class ClaimModule {
         registry.zone(covers);
     }
 
+    /** Lieux publics du monde sauvage, comme les avant-postes. Le PvP y reste permis. */
+    public void reserve(java.util.function.Predicate<Claim.Spot> covers) {
+        registry.reserve(covers);
+    }
+
     String ownerName(UUID owner) {
+        if (owner.equals(ClaimRegistry.PUBLIC)) return "Avant-poste";
         return owner.equals(ClaimRegistry.SPAWN) ? "Spawn" : clans.registry().get(owner).map(Clan::name).orElse("?");
     }
 

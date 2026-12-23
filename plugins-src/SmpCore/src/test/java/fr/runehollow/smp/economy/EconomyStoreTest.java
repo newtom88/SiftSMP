@@ -141,4 +141,28 @@ public class EconomyStoreTest {
         assertTrue(store.sellToShop(tom, "COAL", 1, 8, 8));
         assertEquals(8, store.shopIncome(tom, 8));
     }
+
+    @org.junit.Test public void gainsAreFollowed() throws Exception {
+        java.util.UUID tom = java.util.UUID.randomUUID();
+        java.util.UUID clan = java.util.UUID.randomUUID();
+        java.nio.file.Path file = java.nio.file.Files.createTempDirectory("suivi").resolve("suivi.db");
+        try (EconomyStore store = new EconomyStore(file)) {
+            store.open(tom, "Tom", 0);
+            store.open(clan, "clan:Loups", 0);
+            store.change(tom, 300, "metier MINEUR 4");
+            store.change(tom, 200, "quete x");
+            store.change(tom, 9000, "remboursement prime");
+            store.change(tom, 9000, "eco give par Admin");
+            store.change(tom, -100, "shop achat 1 STONE");
+            store.transfer(tom, clan, 5000);
+            org.junit.Assert.assertEquals(1, store.gains(0, 10).size());
+            org.junit.Assert.assertEquals(500, store.gains(0, 10).getFirst().total());
+            org.junit.Assert.assertEquals(Long.valueOf(300), store.sources(tom, 0).get("Niveaux de métier"));
+            org.junit.Assert.assertEquals(100, store.flow(0).destroyed());
+            org.junit.Assert.assertEquals(18400, store.flow(0).total());
+            org.junit.Assert.assertEquals(6, store.journal(tom, 27).size());
+            store.purgeJournal(Long.MAX_VALUE);
+            org.junit.Assert.assertTrue(store.journal(tom, 27).isEmpty());
+        }
+    }
 }

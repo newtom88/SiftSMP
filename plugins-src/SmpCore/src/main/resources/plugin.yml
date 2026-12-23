@@ -162,6 +162,25 @@ commands:
   esprit:
     description: Barre d'âme, passifs, sorts et seconde chance
     usage: /esprit
+  avantpostes:
+    description: Avant-postes à capturer
+    usage: /avantpostes, ou /avantpostes <definir|retirer> <nom>
+    aliases: [avantposte]
+  evenement:
+    description: Événement en cours
+    usage: /evenement, ou /evenement lancer <meteorites|marchand|invasion>, ou /evenement fin
+  masses:
+    description: Qui possède les deux masses du serveur
+    usage: /masses, ou /masses liberer <densite|breche>
+    aliases: [mace]
+  suivi:
+    description: Suivre l'argent du serveur ou d'un joueur
+    usage: /suivi [joueur]
+    permission: smp.staff.suivi
+  anticheat:
+    description: Joueurs au comportement suspect
+    usage: /anticheat
+    permission: smp.staff
   vide:
     description: Après le dragon, contrats, Héraut du Vide et boutique
     usage: /vide
@@ -257,6 +276,8 @@ permissions:
   smp.grade:
     default: op
   smp.staff:
+    default: op
+  smp.staff.suivi:
     default: op
   smp.staff.warn:
     default: op
