@@ -1,5 +1,6 @@
 package fr.runehollow.smp.guard;
 
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import fr.runehollow.smp.guard.Watch.Check;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.look.PackFont;
@@ -182,6 +183,12 @@ public final class GuardModule implements Listener, TabExecutor {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVelocity(PlayerVelocityEvent event) {
         excuse(event.getPlayer(), 2500);
+    }
+
+    /** Charge de vent, masse : la poussée passe par l'explosion, sans PlayerVelocityEvent. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onKnockback(EntityKnockbackEvent event) {
+        if (event.getEntity() instanceof Player player) excuse(player, 2500);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -52,7 +52,7 @@ jobs:
               ./siftsmp.sh cmd "carte pause"; sleep 1; ./siftsmp.sh cmd "worldborder get"; sleep 1
               for commande in "masses" "suivi" "anticheat" "avantpostes" "evenement lancer marchand"; do ./siftsmp.sh cmd "$commande"; sleep 2; done
               ./siftsmp.sh cmd "evenement"; sleep 1; ./siftsmp.sh cmd "evenement fin"; sleep 1
-              ./siftsmp.sh cmd "evenement lancer meteorites"; sleep 6; ./siftsmp.sh cmd "evenement"; sleep 1; ./siftsmp.sh cmd "evenement fin"; sleep 1
+              ./siftsmp.sh cmd "evenement lancer meteorites"; sleep 6; ./siftsmp.sh cmd "evenement"; sleep 150; ./siftsmp.sh cmd "evenement"; sleep 1
               ./siftsmp.sh cmd "evenement lancer invasion"; sleep 6; ./siftsmp.sh cmd "evenement"; sleep 122
               ./siftsmp.sh cmd "execute as @e[type=pillager] run data get entity @s Health"; sleep 1; ./siftsmp.sh cmd "evenement fin"; sleep 1
               for commande in "clearlag maintenant" "topluck" "grade" "casier Inconnu" "bannir Inconnu 1h essai" "rez Inconnu tout"; do
@@ -88,6 +88,7 @@ jobs:
           grep -q "Marchand ambulant en" essai-2.log
           grep -q "Pluie de météorites en" essai-2.log
           grep -q "Invasion en" essai-2.log
+          grep -q "Les météorites sont tombées" essai-2.log
           grep -q "Pillager has the following entity data\|Pillard" essai-2.log
           grep -q "Avant-poste Phare créé" essai-*.log
           grep -q "Le Héraut du Vide est apparu" essai-2.log

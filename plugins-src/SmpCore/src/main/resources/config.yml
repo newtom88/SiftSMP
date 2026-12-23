@@ -329,7 +329,7 @@ grades:
     icone: MODERATEUR
     couleur: "#5be3df"
     poids: 50
-    droits: [smp.staff, smp.staff.warn, smp.staff.mute, smp.staff.kick, smp.staff.ban, smp.staff.freeze, smp.staff.invsee, smp.staff.vanish, smp.staff.mode, smp.staff.topluck, smp.staff.clearlag]
+    droits: [smp.staff, smp.staff.warn, smp.staff.mute, smp.staff.kick, smp.staff.ban, smp.staff.freeze, smp.staff.invsee, smp.staff.vanish, smp.staff.mode, smp.staff.topluck, smp.staff.clearlag, smp.staff.suivi]
   guide:
     nom: "Guide"
     icone: GUIDE
