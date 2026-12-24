@@ -128,7 +128,16 @@ async function main () {
     else {
       await console_('metier objet Alpha marteau_diamant')
       await alpha.equip(alpha.inventory.items().find(i => i.name === 'diamond_pickaxe'), 'hand')
-      await console_('item modify entity Alpha weapon.mainhand {function:"minecraft:set_custom_data",tag:{PublicBukkitValues:{"smpcore:ench_filon":3}}}')
+      // Acheté au menu, comme un vrai joueur.
+      await console_('metier set Alpha mineur 20')
+      await console_('eco give Alpha 1000000')
+      await console_('experience set Alpha 500 levels')
+      await says(alpha, '/enchants')
+      for (let i = 0; i < 3; i++) await click(alpha, 10)
+      if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
+      const held = await console_('data get entity Alpha SelectedItem')
+      check('Filon III se pose sur un marteau', /ench_filon": 3/.test(held), held)
+      await console_('metier set Alpha mineur 10')
     }
     // 18 minerais en deux épaisseurs.
     await console_('fill 299 150 303 301 152 304 lapis_ore')
