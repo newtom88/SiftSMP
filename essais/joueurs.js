@@ -76,6 +76,8 @@ async function main () {
   for (const bot of [alpha, beta]) if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
   await console_('tp Alpha 300 150 300')
   await console_('tp Beta 302 150 300', 3000)
+  // Les monstres de la nuit ne doivent pas fausser les coeurs mesurés.
+  await console_('effect give @a resistance infinite 4 true')
 
   // ─── Menus et coeurs bonus ───
   await console_('esprit donner Alpha 1000')
@@ -196,6 +198,7 @@ async function main () {
   if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
 
   // ─── Clan et combat ───
+  await console_('effect clear @a resistance')
   await console_('tp Beta 302 150 300', 3000)
   let said = await says(alpha, '/clan creer Loups LP')
   check('création du clan', said.includes('Loups'), said)
