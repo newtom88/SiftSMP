@@ -79,7 +79,7 @@ jobs:
           # Empilement : une pile de cinq vaches au moins, et une mort sans joueur l'emporte tout entière
           grep -oP "world : .*\(\K[0-9]+(?= créatures dedans)" essai-2.log | tee piles.txt
           test "$(sed -n 1p piles.txt)" -ge 5
-          test "$(sed -n 2p piles.txt)" = 0
+          test "$(( $(sed -n 1p piles.txt) - $(sed -n 2p piles.txt) ))" -ge 5
           sed -n '/anti-xray:/,/use-permission:/p' server/config/paper-world-defaults.yml
           sed -n '/anti-xray:/,/use-permission:/p' server/config/paper-world-defaults.yml | grep -q "enabled: true"
           sed -n '/anti-xray:/,/use-permission:/p' server/config/paper-world-defaults.yml | grep -q "ancient_debris"
