@@ -55,7 +55,8 @@ final class RaceGifts implements Listener {
         if (race == null) return;
         boolean blast = event.getCause() == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
                 || event.getCause() == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION;
-        if (race == Race.CREEPER && blast) event.setDamage(event.getDamage() * 0.6);
+        if (race == Race.CREEPER && blast) event.setDamage(event.getDamage()
+                * (event.getEntity() instanceof Player player && module.skills().has(player, Mastery.BLINDAGE) ? 0.3 : 0.6));
         if (race == Race.PHANTOM && event.getCause() == EntityDamageEvent.DamageCause.FLY_INTO_WALL) event.setDamage(event.getDamage() * 0.5);
         if (race == Race.ENDER && event.getCause() == EntityDamageEvent.DamageCause.FALL
                 && event.getDamageSource().getDamageType().equals(org.bukkit.damage.DamageType.ENDER_PEARL)) event.setCancelled(true);
@@ -65,7 +66,10 @@ final class RaceGifts implements Listener {
     public void onHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || race(event.getDamager()) != Race.BLAZE) return;
         // Seulement si le coup a porté : les protections de clan et de spawn passent avant.
-        if (event.getEntity() instanceof LivingEntity target && event.getFinalDamage() > 0) target.setFireTicks(Math.max(target.getFireTicks(), 60));
+        if (event.getEntity() instanceof LivingEntity target && event.getFinalDamage() > 0) {
+            boolean inferno = event.getDamager() instanceof Player player && module.skills().has(player, Mastery.INFERNO);
+            target.setFireTicks(Math.max(target.getFireTicks(), inferno ? 120 : 60));
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

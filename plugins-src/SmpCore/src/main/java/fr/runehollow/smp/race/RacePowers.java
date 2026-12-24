@@ -1,5 +1,7 @@
 package fr.runehollow.smp.race;
 
+import org.bukkit.util.Vector;
+import org.bukkit.FluidCollisionMode;
 import java.util.List;
 import org.bukkit.potion.PotionEffectTypeCategory;
 import org.bukkit.potion.PotionEffectType;
@@ -117,7 +119,7 @@ public final class RacePowers implements Listener {
         if (bad.isEmpty() && life != null && player.getHealth() >= life.getValue()) return false;
         bad.forEach(player::removePotionEffect);
         player.setFireTicks(0);
-        player.heal(6);
+        player.heal(module.skills().has(player, Mastery.VETERAN) ? 10 : 6);
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 0));
         if (module.skills().mastered(player)) player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 200, 0));
         player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1.8, 0), 6, 0.4, 0.3, 0.4);
@@ -210,6 +212,7 @@ public final class RacePowers implements Listener {
         Location from = player.getLocation();
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int reach = module.skills().mastered(player) ? 14 : 8;
+        if (module.skills().has(player, Mastery.REGARD)) return aim(player, reach);
         for (int i = 0; i < 300; i++) {
             int x = random.nextInt(-reach, reach + 1);
             int y = random.nextInt(-8, 9);
@@ -219,18 +222,40 @@ public final class RacePowers implements Listener {
             if (distance < 9 || distance > (reach - 1) * (reach - 1)) continue;
             Block feet = from.getBlock().getRelative(x, y, z);
             if (!SafeSpot.landing(feet) || SpotFinder.forbidden(player, feet.getLocation())) continue;
-            Location to = feet.getLocation().add(0.5, 0, 0.5);
-            to.setYaw(from.getYaw());
-            to.setPitch(from.getPitch());
-            player.leaveVehicle();
-            if (!player.teleport(to)) return false;
-            player.setFallDistance(0);
-            for (Location at : new Location[]{from, to}) {
-                at.getWorld().spawnParticle(Particle.PORTAL, at.clone().add(0, 1, 0), 40, 0.3, 0.6, 0.3);
-                at.getWorld().playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
-            }
-            return true;
+            return jump(player, feet);
         }
         return false;
+    }
+
+    /** Le lieu sûr le plus loin dans la direction regardée, sans traverser de mur. */
+    private boolean aim(Player player, int reach) {
+        Vector look = player.getLocation().getDirection();
+        var wall = player.getWorld().rayTraceBlocks(player.getEyeLocation(), look, reach, FluidCollisionMode.NEVER, true);
+        double far = wall == null ? reach : wall.getHitPosition().distance(player.getEyeLocation().toVector());
+        for (double distance = far; distance >= 2; distance -= 0.5) {
+            Block spot = player.getEyeLocation().add(look.clone().multiply(distance)).getBlock();
+            for (int down = 0; down <= 3; down++) {
+                Block feet = spot.getRelative(0, -down, 0);
+                if (SafeSpot.landing(feet) && !SpotFinder.forbidden(player, feet.getLocation())) return jump(player, feet);
+                // Un sol plein : plus bas, ce serait passer au travers.
+                if (!feet.isPassable()) break;
+            }
+        }
+        return false;
+    }
+
+    private static boolean jump(Player player, Block feet) {
+        Location from = player.getLocation();
+        Location to = feet.getLocation().add(0.5, 0, 0.5);
+        to.setYaw(from.getYaw());
+        to.setPitch(from.getPitch());
+        player.leaveVehicle();
+        if (!player.teleport(to)) return false;
+        player.setFallDistance(0);
+        for (Location at : new Location[]{from, to}) {
+            at.getWorld().spawnParticle(Particle.PORTAL, at.clone().add(0, 1, 0), 40, 0.3, 0.6, 0.3);
+            at.getWorld().playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
+        }
+        return true;
     }
 }

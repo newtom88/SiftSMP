@@ -10,6 +10,7 @@ public enum Spell {
     BOUCLIER("Bouclier", "TURTLE_SCUTE", null, 300, 120, 60, "4 coeurs d'absorption, 10 s", "6 coeurs d'absorption", "8 coeurs d'absorption"),
     GIVRE("Givre", "BLUE_ICE", null, 250, 90, 25, "Ralentit fortement autour de toi, 3 s", "Ralentit 4 s", "Ralentit 5 s"),
     OMBRE("Ombre", "ENDER_EYE", null, 300, 110, 45, "Invisible 4 s, mais pas ton armure", "Invisible 6 s", "Invisible 8 s"),
+    EVEIL("Éveil", "NETHER_STAR", null, 330, 400, 300, "Force et vitesse 8 s, autres sorts à moitié prix", "Pendant 10 s", "Pendant 12 s"),
     RALLIEMENT("Ralliement", "GOAT_HORN", Race.HUMAIN, 350, 150, 60, "Soigne et protège ton clan autour de toi, 5 s", "Pendant 7 s", "Pendant 9 s"),
     MINE("Mine d'âme", "TNT", Race.CREEPER, 350, 130, 20, "Explosion retardée là où tu regardes", "Explosion plus forte", "Explosion bien plus forte"),
     MORSURE("Morsure", "ROTTEN_FLESH", Race.ZOMBIE, 350, 110, 15, "2,5 coeurs de dégâts, dont la moitié te soigne", "3,5 coeurs de dégâts", "4,5 coeurs de dégâts"),
@@ -66,7 +67,7 @@ public enum Spell {
         return level == MAX - 1 ? SHARDS : 0;
     }
 
-    /** Âmes par lancer. */
+    /** Âmes par lancer, avant le passif Économie et l'Éveil. */
     public int cost() {
         return cost;
     }
@@ -74,6 +75,11 @@ public enum Spell {
     /** Secondes entre deux lancers, avant le passif Canalisation. */
     public int cooldown() {
         return cooldown;
+    }
+
+    /** Durée de l'Éveil, en secondes. */
+    public static int awakening(int level) {
+        return 6 + 2 * level;
     }
 
     public String text(int level) {

@@ -88,7 +88,7 @@ public final class RaceModule implements Listener {
 
         var events = plugin().getServer().getPluginManager();
         hardcore.combat().truce((attacker, victim) -> isProtected(attacker));
-        for (Listener listener : new Listener[]{this, wings, passives, powers, new RaceGifts(this)}) events.registerEvents(listener, plugin());
+        for (Listener listener : new Listener[]{this, wings, passives, powers, new RaceGifts(this), new RaceMasteries(this)}) events.registerEvents(listener, plugin());
         plugin().getServer().getScheduler().runTaskTimer(plugin(), this::tick, 20, 20);
         aura = new RaceAura(this);
         aura.start();

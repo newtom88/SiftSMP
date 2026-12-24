@@ -35,6 +35,36 @@ public class RaceTest {
         }
     }
 
+    @Test public void masteryNeedsBranchesAndIsUnique() throws Exception {
+        RaceTree.Skills skills = RaceTree.Skills.NONE.gain(RaceTree.need(9));
+        assertFalse(skills.canMaster());
+        for (int i = 0; i < 3; i++) skills = skills.learn(RaceTree.Branch.CORPS).learn(RaceTree.Branch.VOLONTE);
+        assertTrue(skills.canMaster());
+        skills = skills.master(2);
+        assertEquals(0, skills.free());
+        assertFalse(skills.canMaster());
+        assertEquals(9, skills.reset().free());
+        for (Race race : Race.values()) {
+            assertEquals(2, Mastery.of(race).size());
+            for (Mastery mastery : Mastery.of(race)) assertNotNull(mastery.icon(), org.bukkit.Material.getMaterial(mastery.icon()));
+        }
+        assertEquals(Mastery.VETERAN, Mastery.of(Race.HUMAIN, 2));
+        assertNull(Mastery.of(Race.HUMAIN, 0));
+
+        Path file = folder.getRoot().toPath().resolve("races.db");
+        UUID tom = UUID.randomUUID();
+        UUID lea = UUID.randomUUID();
+        try (RaceStore store = new RaceStore(file)) {
+            store.saveSkills(Map.of(tom, skills, lea, RaceTree.Skills.NONE.gain(300)));
+        }
+        try (RaceStore store = new RaceStore(file)) {
+            assertEquals(skills, store.skills().get(tom));
+            assertEquals(0, store.skills().get(lea).mastery());
+            store.saveSkills(Map.of(tom, skills.reset()));
+            assertEquals(0, store.skills().get(tom).mastery());
+        }
+    }
+
     @Test public void heartsDependOnRaceOnly() {
         HardcoreRules rules = new HardcoreRules(20, 5);
         assertEquals(14, rules.maxHealth(Race.PHANTOM.healthBonus()));

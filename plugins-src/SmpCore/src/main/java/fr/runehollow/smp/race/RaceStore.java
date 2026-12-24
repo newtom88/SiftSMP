@@ -18,15 +18,16 @@ public final class RaceStore extends SqliteStore {
         super(file, "races (uuid TEXT PRIMARY KEY, race TEXT NOT NULL)",
                 // Partis d'une autre dimension, et pas encore arrivés dans l'Overworld.
                 "exiles (uuid TEXT PRIMARY KEY)",
-                "skills (uuid TEXT PRIMARY KEY, xp INTEGER NOT NULL, power INTEGER NOT NULL, body INTEGER NOT NULL, will INTEGER NOT NULL)");
+                "skills (uuid TEXT PRIMARY KEY, xp INTEGER NOT NULL, power INTEGER NOT NULL, body INTEGER NOT NULL, will INTEGER NOT NULL)",
+                "masteries (uuid TEXT PRIMARY KEY, choice INTEGER NOT NULL)");
     }
 
     public synchronized Map<UUID, RaceTree.Skills> skills() throws SQLException {
-        try (PreparedStatement ps = prepare("SELECT * FROM skills"); ResultSet rs = ps.executeQuery()) {
+        try (PreparedStatement ps = prepare("SELECT s.*, COALESCE(m.choice, 0) AS mastery FROM skills s LEFT JOIN masteries m ON m.uuid = s.uuid"); ResultSet rs = ps.executeQuery()) {
             Map<UUID, RaceTree.Skills> skills = new HashMap<>();
             while (rs.next()) {
                 skills.put(UUID.fromString(rs.getString("uuid")),
-                        new RaceTree.Skills(rs.getLong("xp"), rs.getInt("power"), rs.getInt("body"), rs.getInt("will")));
+                        new RaceTree.Skills(rs.getLong("xp"), rs.getInt("power"), rs.getInt("body"), rs.getInt("will"), rs.getInt("mastery")));
             }
             return skills;
         }
@@ -40,6 +41,8 @@ public final class RaceStore extends SqliteStore {
                 if (s == null) update("DELETE FROM skills WHERE uuid = ?", each.getKey());
                 else update("INSERT OR REPLACE INTO skills (uuid, xp, power, body, will) VALUES (?, ?, ?, ?, ?)",
                         each.getKey(), s.xp(), s.power(), s.body(), s.will());
+                if (s == null || s.mastery() == 0) update("DELETE FROM masteries WHERE uuid = ?", each.getKey());
+                else update("INSERT OR REPLACE INTO masteries (uuid, choice) VALUES (?, ?)", each.getKey(), s.mastery());
             }
             return null;
         });

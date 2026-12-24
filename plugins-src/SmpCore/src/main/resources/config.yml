@@ -44,6 +44,11 @@ economie:
   # Le staff est prévenu à partir de ce nombre d'objets
   alerte-villageois: 64
 
+# Promotions du /shop, renouvelées à minuit : nombre d'objets et réduction en %. promos: 0 pour aucune
+boutique:
+  promos: 5
+  reduction: 25
+
 # Le prix de vente de chaque objet du /shop bouge au début de chaque heure :
 # beaucoup vendu = il baisse, peu vendu = il monte. Le prix d'achat reste fixe.
 # Les heures sans aucun joueur connecté ne comptent pas.
@@ -276,7 +281,7 @@ accueil:
     mort: { icone: SKELETON_SKULL, titre: "La mort", texte: ["Ensuite, mourir te transforme en fantôme et ton argent est perdu.", "Ton stuff attend dans ta tombe. Un ami peut te ramener avec des Totems d'âme."] }
     argent: { icone: GOLD_INGOT, titre: "Gagner de l'argent", texte: ["Vends au /shop, aux joueurs avec /hdv, ou ouvre ta boutique avec /vendre.", "Les métiers et les quêtes en donnent aussi."] }
     metiers: { icone: IRON_PICKAXE, titre: "Métiers", texte: ["Miner, couper, cultiver, chasser, pêcher et forger font monter tes métiers.", "Ils débloquent des outils uniques : /metier."] }
-    race: { icone: DRAGON_HEAD, titre: "Ta race", texte: ["Elle a des forces et des faiblesses, et un arbre de compétences : /race.", "Pouvoir : clic droit avec une épée."] }
+    race: { icone: DRAGON_HEAD, titre: "Ta race", texte: ["Elle a des forces et des faiblesses, et un arbre de compétences avec une maîtrise à choisir : /race.", "Pouvoir : clic droit avec une épée."] }
     clan: { icone: WHITE_BANNER, titre: "Clans et claims", texte: ["Seul un clan peut protéger un terrain, avec /claim.", "Tu peux créer un clan à toi seul."] }
     ame: { icone: SOUL_LANTERN, titre: "Barre d'âme", texte: ["Les combats la remplissent. Dépense-la en passifs, en sorts, ou pour une seconde chance : /esprit."] }
 
@@ -465,6 +470,7 @@ messages:
   shop-achat: "<green>Acheté : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
   shop-vente: "<green>Vendu : <white><nombre> x <objet></white> pour <gold><montant></gold>.</green>"
   shop-cours-change: "<yellow>Les cours viennent de changer, vérifie le nouveau prix.</yellow>"
+  shop-absent: "<red>La boutique ne vend pas et n'achète pas cet objet.</red>"
   shop-trop-peu: "<red>Cet objet vaut trop peu à l'unité, vends-en plus à la fois.</red>"
   shop-plafond: "<yellow>Plafond de ventes atteint (<plafond> par heure). Reviens dans <minutes> min.</yellow>"
   shop-rien: "<red>Tu n'as pas cet objet (neuf, sans nom ni enchantement).</red>"
@@ -706,6 +712,7 @@ messages:
   clan-home-aucun: "<red>Aucun home de clan. Un officier peut le placer avec /clan sethome, dès le niveau <niveau>.</red>"
   clan-home-perdu: "<red>Le home de clan n'est plus dans vos claims.</red>"
   ame-insuffisante: "<red>Il faut <nombre> âmes</red>"
+  maitrise-choisie: "<light_purple>✦ <white><joueur></white> maîtrise sa race : <white><maitrise></white>.</light_purple>"
   ame-manque: "<red>Tu n'as pas assez d'âmes.</red>"
   ame-focus-deja: "<red>Tu as déjà un Focus d'âme.</red>"
   ame-donnee: "<green><white><joueur></white> a maintenant <nombre> âmes.</green>"

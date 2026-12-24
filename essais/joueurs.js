@@ -107,7 +107,8 @@ async function main () {
   await alpha.dig(alpha.blockAt(alpha.entity.position.offset(0, 1, 3)), true)
   await sleep(1500)
   const bar = alpha.heard.filter(text => text.includes('Mineur')).join(' | ')
-  await console_('execute as @e[type=experience_orb] run tp @s Alpha', 3000)
+  // Une orbe ne se ramasse pas toujours du premier coup : on les ramène plusieurs fois.
+  for (let i = 0; i < 4; i++) await console_('execute as @e[type=experience_orb] run tp @s Alpha', 2000)
   const left = await console_('fill 299 150 303 301 152 303 air')
   check('le marteau casse les 9 blocs', /No blocks were filled/.test(left), left)
   const levels = Number(((await console_('experience query Alpha levels')).match(/has (\d+) experience/) || [0, 0])[1])
@@ -118,6 +119,36 @@ async function main () {
   check("marteau : le message montre le total", bar.includes('+158 XP'), bar)
   // Un minerai de lapis donne 2 à 5 points : à lui seul, il ne fait jamais passer le niveau 2 (16 points).
   check("marteau : les orbes des 9 blocs tombent", levels >= 2, levels + ' niveau')
+
+  // ─── Boutique et arbre de race ───
+  await console_('eco give Alpha 10000')
+  await says(alpha, '/shop')
+  const promos = [38, 39, 40, 41, 42].filter(slot => alpha.currentWindow && alpha.currentWindow.slots[slot] && !alpha.currentWindow.slots[slot].name.includes('glass_pane'))
+  check('boutique : cinq promotions', promos.length === 5, promos.join())
+  await click(alpha, 38)
+  alpha.heard = []
+  await click(alpha, 19)
+  check('boutique : achat en promotion', alpha.heard.join(' | ').includes('Acheté'), alpha.heard.join(' | '))
+  await click(alpha, 40)
+  await click(alpha, 47)
+  check('boutique : le dernier achat est retenu', !!alpha.currentWindow && !!alpha.currentWindow.slots[10] && !/barrier|glass_pane/.test(alpha.currentWindow.slots[10].name))
+  await says(alpha, '/shop Minerais')
+  await click(alpha, 51)
+  check("boutique : l'affichage change", !!alpha.currentWindow && alpha.currentWindow.slots[0] !== null)
+  alpha.closeWindow(alpha.currentWindow)
+  await says(alpha, '/shop diamond')
+  check('boutique : /shop avec un nom ouvre la fiche', !!alpha.currentWindow && !!alpha.currentWindow.slots[13] && alpha.currentWindow.slots[13].name === 'diamond')
+  if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
+  await says(alpha, '/race')
+  check('arbre de race : deux maîtrises', !!alpha.currentWindow && [40, 42].every(slot => /writable_book|iron_sword/.test((alpha.currentWindow.slots[slot] || {}).name)))
+  if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
+  await console_('esprit donner Alpha 1000')
+  await says(alpha, '/esprit')
+  await click(alpha, 34)
+  if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
+  await says(alpha, '/esprit')
+  check("âme : l'Éveil s'apprend", JSON.stringify(alpha.currentWindow && alpha.currentWindow.slots[34]).includes('Éveil I'))
+  if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
 
   // ─── Clan et combat ───
   let said = await says(alpha, '/clan creer Loups LP')

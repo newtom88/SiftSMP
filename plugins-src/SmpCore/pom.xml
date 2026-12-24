@@ -6,7 +6,7 @@
 
   <groupId>fr.runehollow</groupId>
   <artifactId>SmpCore</artifactId>
-  <version>0.23.1</version>
+  <version>0.24.0</version>
   <packaging>jar</packaging>
 
   <properties>

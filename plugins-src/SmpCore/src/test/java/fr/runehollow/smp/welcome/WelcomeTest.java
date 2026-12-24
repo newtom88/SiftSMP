@@ -31,7 +31,7 @@ public class WelcomeTest {
     @Test public void raceTree() {
         assertEquals(0, RaceTree.points(199));
         assertEquals(1, RaceTree.points(200));
-        assertEquals(9, RaceTree.points(1_000_000));
+        assertEquals(12, RaceTree.points(1_000_000));
         RaceTree.Skills skills = RaceTree.Skills.NONE.gain(600);
         assertEquals(2, skills.free());
         skills = skills.learn(RaceTree.Branch.CORPS).learn(RaceTree.Branch.CORPS);

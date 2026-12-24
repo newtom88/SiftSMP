@@ -56,6 +56,8 @@ public final class RacePassives implements Listener {
                         && module.skills().level(player, RaceTree.Branch.VOLONTE) < RaceTree.DEPTH) {
                     effect(player, PotionEffectType.WEAKNESS, 3, 0);
                 }
+                // 30 s : en dessous de 10 s, l'écran clignoterait.
+                if (RaceMasteries.night(world) && module.skills().has(player, Mastery.NOCTURNE)) effect(player, PotionEffectType.NIGHT_VISION, 30, 0);
                 double fear = radius() * module.skills().weakness(player);
                 if (near(player, Creeper.class, fear) || nearCreeperPlayer(player, fear)) {
                     effect(player, PotionEffectType.SLOWNESS, 3, 1);

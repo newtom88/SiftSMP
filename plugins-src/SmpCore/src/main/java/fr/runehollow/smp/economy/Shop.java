@@ -1,5 +1,8 @@
 package fr.runehollow.smp.economy;
 
+import java.util.LinkedHashMap;
+import java.time.ZoneId;
+import java.time.LocalDate;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -24,7 +27,12 @@ import java.util.Set;
 /** Contenu de shop.yml, vérifié au chargement. Un prix à 0 signifie "indisponible". */
 public final class Shop {
 
-    public record Offer(Material material, long buy, long sell, Rarity rarity) {
+    /** "full" : prix d'achat sans promotion. */
+    public record Offer(Material material, long buy, long sell, Rarity rarity, long full) {
+
+        public boolean promo() {
+            return buy < full;
+        }
     }
 
     public record Category(String name, Material icon, List<Offer> offers) {
@@ -33,7 +41,20 @@ public final class Shop {
     /** Les villageois en vendent sans limite : les racheter créerait de l'argent à l'infini. */
     private static final Set<Material> VILLAGER_GOODS = Set.of(Material.ENDER_PEARL, Material.EMERALD, Material.EMERALD_BLOCK);
 
+    private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
+
     private final List<Category> categories = new ArrayList<>();
+    private final long day = today();
+
+    /** Change à minuit, heure de Paris. */
+    public static long today() {
+        return LocalDate.now(ZONE).toEpochDay();
+    }
+
+    /** Faux quand les promotions de ce jour sont dépassées. */
+    public boolean fresh() {
+        return day == today();
+    }
 
     public static Shop load(JavaPlugin plugin) {
         File file = new File(plugin.getDataFolder(), "shop.yml");
@@ -45,7 +66,16 @@ public final class Shop {
             plugin.getLogger().warning("shop.yml vide ou illisible : boutique fermée.");
             return shop;
         }
-        Set<String> exploits = exploits(plugin, root);
+        Map<String, Long> buys = new HashMap<>();
+        Map<String, Double> sells = new HashMap<>();
+        prices(plugin, root, buys, sells);
+        List<Arbitrage.Craft> crafts = crafts(plugin);
+        Set<String> exploits = Arbitrage.exploits(buys, sells, crafts);
+        // Les promotions se calculent sur ce que la boutique rachète vraiment.
+        sells.keySet().removeAll(exploits);
+        VILLAGER_GOODS.forEach(material -> sells.remove(material.name()));
+        Map<String, Long> deals = Deals.pick(shop.day, plugin.getConfig().getInt("boutique.promos"),
+                plugin.getConfig().getInt("boutique.reduction"), buys, sells, crafts);
         for (String name : root.getKeys(false)) {
             ConfigurationSection section = root.getConfigurationSection(name);
             ConfigurationSection items = section == null ? null : section.getConfigurationSection("objets");
@@ -68,7 +98,9 @@ public final class Shop {
                     plugin.getLogger().info("shop.yml : vente de " + key + " désactivée, les villageois en vendent sans limite.");
                     sell = 0;
                 }
-                offers.add(new Offer(material, buy, sell, rarity(plugin, items, key, sell)));
+                // Le même objet peut avoir un autre prix dans une autre catégorie : le plus bas l'emporte.
+                long price = buy == 0 ? 0 : Math.min(buy, deals.getOrDefault(material.name(), buy));
+                offers.add(new Offer(material, price, sell, rarity(plugin, items, key, sell), buy));
             }
             Material icon = Material.matchMaterial(section.getString("icone", "CHEST"));
             shop.categories.add(new Category(name, icon == null ? Material.CHEST : icon, List.copyOf(offers)));
@@ -78,6 +110,22 @@ public final class Shop {
 
     public List<Category> categories() {
         return categories;
+    }
+
+    /** Toutes les offres de cet objet, vide s'il n'est pas en boutique. */
+    public List<Offer> find(Material material) {
+        return categories.stream().flatMap(c -> c.offers().stream()).filter(o -> o.material() == material).toList();
+    }
+
+    /** Un menu resté ouvert peut montrer un prix d'hier. */
+    public boolean current(Offer offer) {
+        return find(offer.material()).stream().anyMatch(o -> o.buy() == offer.buy());
+    }
+
+    public List<Offer> promos() {
+        Map<Material, Offer> found = new LinkedHashMap<>();
+        for (Category category : categories) for (Offer offer : category.offers()) if (offer.promo()) found.putIfAbsent(offer.material(), offer);
+        return List.copyOf(found.values());
     }
 
     private static Rarity rarity(JavaPlugin plugin, ConfigurationSection items, String key, long sell) {
@@ -93,9 +141,7 @@ public final class Shop {
         return Math.clamp(items.getLong(key + "." + field, 0), 0, Money.MAX / 64);
     }
 
-    private static Set<String> exploits(JavaPlugin plugin, ConfigurationSection root) {
-        Map<String, Long> buy = new HashMap<>();
-        Map<String, Double> sell = new HashMap<>();
+    private static void prices(JavaPlugin plugin, ConfigurationSection root, Map<String, Long> buy, Map<String, Double> sell) {
         for (String name : root.getKeys(false)) {
             ConfigurationSection items = root.getConfigurationSection(name + ".objets");
             if (items == null) continue;
@@ -110,7 +156,6 @@ public final class Shop {
                 if (s > 0) sell.merge(material.name(), s * rarity(plugin, items, key, s).max() / 1000.0, Math::max);
             }
         }
-        return Arbitrage.exploits(buy, sell, crafts(plugin));
     }
 
     private static List<Arbitrage.Craft> crafts(JavaPlugin plugin) {

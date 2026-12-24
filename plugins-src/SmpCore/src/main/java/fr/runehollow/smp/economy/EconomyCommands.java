@@ -32,7 +32,9 @@ public final class EconomyCommands implements TabExecutor {
             case "pay" -> sender instanceof Player player && pay(player, args);
             case "shop" -> {
                 if (!(sender instanceof Player player)) yield false;
-                shop.open(player);
+                if (args.length > 1) yield false;
+                if (args.length == 0) shop.open(player);
+                else shop.search(player, args[0]);
                 yield true;
             }
             case "hdv" -> sender instanceof Player player && hdv(player, args);
@@ -148,6 +150,8 @@ public final class EconomyCommands implements TabExecutor {
         Stream<String> options = Stream.empty();
         if (args.length == 1 && name.equals("hdv")) {
             options = Stream.of("vendre");
+        } else if (args.length == 1 && name.equals("shop")) {
+            options = shop.words();
         } else if (args.length == 1 && name.equals("eco")) {
             options = Stream.of("give", "take", "set", "reload");
         } else if (args.length == 1 && (name.equals("money") || name.equals("pay"))

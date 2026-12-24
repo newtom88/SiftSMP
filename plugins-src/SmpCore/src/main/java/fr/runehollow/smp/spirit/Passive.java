@@ -8,7 +8,10 @@ public enum Passive {
     TENACITE("Ténacité", "SHIELD", "armure +%d"),
     MOISSON("Moisson", "SOUL_LANTERN", "âmes gagnées +%d %%"),
     FUREUR("Fureur", "NETHERITE_SWORD", "dégâts +%d %%"),
-    CANALISATION("Canalisation", "CLOCK", "recharge des sorts -%d %%");
+    CANALISATION("Canalisation", "CLOCK", "recharge des sorts -%d %%"),
+    SIPHON("Siphon", "GHAST_TEAR", "%d demi-coeur(s) rendu(s) par ennemi tué"),
+    ECONOMIE("Économie", "GOLD_NUGGET", "coût des sorts -%d %%"),
+    MEMOIRE("Mémoire", "BOOK", "%d %% de la réserve gardés à ta mort");
 
     public static final int MAX = 3;
     /** Prix des niveaux 1, 2 et 3. */
@@ -35,10 +38,11 @@ public enum Passive {
     /** Valeur affichée pour ce niveau. */
     public int value(int level) {
         return level * switch (this) {
-            case VITALITE, TENACITE, PLUME -> 1;
+            case VITALITE, TENACITE, PLUME, SIPHON -> 1;
             case CELERITE, FUREUR -> 2;
             case CANALISATION -> 8;
-            case MOISSON -> 10;
+            case ECONOMIE -> 6;
+            case MOISSON, MEMOIRE -> 10;
         };
     }
 

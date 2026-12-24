@@ -68,6 +68,16 @@ public class SpiritTest {
         assertTrue(spirit.prepareChance(1000));
     }
 
+    @Test public void memoryKeepsAPartAndEconomyCutsTheCost() {
+        Spirit spirit = Spirit.read(1000, "AUCUNE", "MEMOIRE:2,ECONOMIE:3", "", "");
+        assertEquals("80 âmes, moins 18 %", 66, spirit.cost(Spell.SOIN, false));
+        assertEquals(33, spirit.cost(Spell.SOIN, true));
+        assertEquals("l'Éveil ne se réduit pas lui-même", spirit.cost(Spell.EVEIL, false), spirit.cost(Spell.EVEIL, true));
+        spirit.die(1);
+        assertEquals(200, spirit.souls());
+        assertEquals(1, spirit.level(Passive.MEMOIRE));
+    }
+
     @Test public void everythingIsAffordable() {
         for (int level = 0; level < Passive.MAX; level++) assertTrue(Passive.price(level) <= Spirit.MAX);
         for (Passive passive : Passive.values()) assertFalse(passive.describe(1).isEmpty());
@@ -90,7 +100,7 @@ public class SpiritTest {
 
     @Test public void eachRaceHasItsOwnSpell() {
         for (fr.runehollow.smp.race.Race race : fr.runehollow.smp.race.Race.values()) {
-            assertEquals(race.name(), 7, java.util.Arrays.stream(Spell.values()).filter(s -> s.usable(race)).count());
+            assertEquals(race.name(), 8, java.util.Arrays.stream(Spell.values()).filter(s -> s.usable(race)).count());
             assertFalse(race.name(), race.power().isEmpty());
         }
     }

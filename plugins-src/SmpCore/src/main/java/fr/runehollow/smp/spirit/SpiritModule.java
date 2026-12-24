@@ -72,6 +72,13 @@ public final class SpiritModule implements Listener, TabExecutor {
     private final Map<UUID, Map<Spell, Long>> ready = new HashMap<>();
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private final Casting casting;
+    /** Fin de l'Éveil de chaque joueur. */
+    private final Map<UUID, Long> awake = new HashMap<>();
+    /** Ennemis tués à la suite, et heure du dernier. */
+    private final Map<UUID, Streak> streaks = new HashMap<>();
+
+    private record Streak(int kills, long last) {
+    }
     private Map<UUID, Spirit> spirits = new HashMap<>();
     private SpiritStore store;
 
@@ -139,6 +146,16 @@ public final class SpiritModule implements Listener, TabExecutor {
         flush();
     }
 
+    private boolean awake(Player player) {
+        return awake.getOrDefault(player.getUniqueId(), 0L) > System.currentTimeMillis();
+    }
+
+    /** Moins de 10 s entre deux victimes : +10 % d'âmes à chaque fois, jusqu'à +50 %. */
+    private int streak(Player player) {
+        Streak streak = streaks.get(player.getUniqueId());
+        return streak == null || System.currentTimeMillis() - streak.last() > 10_000 ? 0 : streak.kills();
+    }
+
     private boolean active(Player player) {
         return !player.isDead() && races.race(player) != null && hardcore.registry().dead(player.getUniqueId()).isEmpty()
                 && player.getGameMode() != GameMode.SPECTATOR;
@@ -163,9 +180,12 @@ public final class SpiritModule implements Listener, TabExecutor {
             Spell spell = spirit.slot(i);
             if (spell == null || !spell.usable(races.race(player))) continue;
             long wait = wait(player, spell);
-            NamedTextColor color = wait > 0 || spirit.souls() < spell.cost() ? NamedTextColor.DARK_GRAY : NamedTextColor.AQUA;
+            NamedTextColor color = wait > 0 || spirit.souls() < spirit.cost(spell, awake(player)) ? NamedTextColor.DARK_GRAY : NamedTextColor.AQUA;
             bar = bar.append(Component.text("  ")).append(PackFont.icon(id, Glyph.ECLAIR, color)).append(Component.text(" " + spell.label() + (wait > 0 ? " " + (wait + 999) / 1000 + "s" : ""), color));
         }
+        if (awake(player)) bar = bar.append(Component.text("  Éveil !", NamedTextColor.GOLD));
+        int streak = streak(player);
+        if (streak >= 2) bar = bar.append(Component.text("  Série x" + streak, NamedTextColor.YELLOW));
         return spirit.chance() == Spirit.Chance.PRETE ? bar.append(Component.text("  ")).append(PackFont.icon(id, Glyph.CHANCE, NamedTextColor.GREEN)) : bar;
     }
 
@@ -186,7 +206,12 @@ public final class SpiritModule implements Listener, TabExecutor {
             double life = health == null ? 20 : health.getBaseValue();
             souls = life >= 150 ? plugin().getConfig().getInt("ame.boss") : (int) Math.clamp(Math.round(life / 5), 1, 15);
         }
-        reward(killer, world.bloodMoon() ? souls * 2 : souls);
+        int streak = streak(killer);
+        streaks.put(killer.getUniqueId(), new Streak(streak + 1, System.currentTimeMillis()));
+        int bonus = 10 * Math.min(5, streak);
+        reward(killer, Math.round((world.bloodMoon() ? souls * 2 : souls) * (100 + bonus) / 100f));
+        int siphon = Passive.SIPHON.value(of(killer).level(Passive.SIPHON));
+        if (siphon > 0) killer.heal(siphon);
         killer.getWorld().spawnParticle(Particle.SOUL, victim.getLocation().add(0, 1, 0), 6, 0.3, 0.4, 0.3, 0.02);
     }
 
@@ -290,8 +315,9 @@ public final class SpiritModule implements Listener, TabExecutor {
             return;
         }
         Spirit spirit = of(player);
-        if (spirit.souls() < spell.cost()) {
-            ActionBar.show(player, messages().get("ame-insuffisante", "nombre", spell.cost()));
+        int cost = spirit.cost(spell, awake(player));
+        if (spirit.souls() < cost) {
+            ActionBar.show(player, messages().get("ame-insuffisante", "nombre", cost));
             return;
         }
         // Rien n'est dépensé si le sort n'a pas de cible.
@@ -299,7 +325,8 @@ public final class SpiritModule implements Listener, TabExecutor {
             ActionBar.show(player, messages().get("ame-sans-cible"));
             return;
         }
-        spirit.spend(spell.cost());
+        spirit.spend(cost);
+        if (spell == Spell.EVEIL) awake.put(player.getUniqueId(), System.currentTimeMillis() + Spell.awakening(spirit.level(spell)) * 1000L);
         dirty.add(player.getUniqueId());
         ready.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>())
                 .put(spell, System.currentTimeMillis() + Math.round(spirit.cooldown(spell) * 1000));
@@ -315,6 +342,8 @@ public final class SpiritModule implements Listener, TabExecutor {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         lastUse.remove(id);
+        awake.remove(id);
+        streaks.remove(id);
         casting.forget(id);
         ActionBar.forget(id);
     }
@@ -331,7 +360,7 @@ public final class SpiritModule implements Listener, TabExecutor {
         Spirit spirit = of(player);
         Menu menu = new Menu(54, "Barre d'âme");
         menu.set(4, Menu.icon(Material.SOUL_LANTERN, "Âmes : " + spirit.souls() + " / " + Spirit.MAX,
-                Menu.bar(spirit.souls(), Spirit.MAX), "Tue des monstres et des joueurs", "Double sous la Lune de sang",
+                Menu.bar(spirit.souls(), Spirit.MAX), "Tue des monstres et des joueurs", "Double sous la Lune de sang", "Enchaîne les victimes : jusqu'à +50 %",
                 "À ta mort, la réserve est perdue et", "chaque passif perd un niveau. Les sorts restent"));
         int slot = 10;
         for (Passive passive : Passive.values()) {
@@ -343,24 +372,26 @@ public final class SpiritModule implements Listener, TabExecutor {
                 lore.add("Prix : " + Passive.price(level) + " âmes");
                 lore.add("Clique pour améliorer");
             } else lore.add("Niveau maximum !");
+            // Sept par ligne, puis le reste centré dessous.
+            if (slot == 17) slot = 21;
             menu.set(slot++, Menu.icon(material(passive.icon()), passive.label() + " " + "I".repeat(level), lore.toArray(String[]::new)),
                     level == Passive.MAX ? null : p -> buy(p, of(p).level(passive) == level && of(p).raise(passive)));
         }
-        slot = 19;
+        slot = 28;
         for (Spell spell : Spell.values()) {
-            // Six sorts pour tous, puis celui de la race actuelle.
+            // Sept sorts pour tous, puis celui de la race actuelle sur la ligne du bas.
             if (!spell.usable(races.race(player))) continue;
             int level = spirit.level(spell);
-            List<String> lore = new ArrayList<>(List.of(spell.text(level), "Coût : " + spell.cost() + " âmes",
+            List<String> lore = new ArrayList<>(List.of(spell.text(level), "Coût : " + spirit.cost(spell, awake(player)) + " âmes",
                     "Recharge : " + Math.round(spirit.cooldown(spell)) + " s"));
             if (spell.race() != null) lore.add("Réservé à la race " + spell.race().label());
             lore.add(level == 0 ? "Prix : " + spell.price(0) + " âmes" : place(spirit, spell));
             lore.add(level == 0 ? "Clique pour l'apprendre" : "Clique pour l'équiper ou l'améliorer");
-            menu.set(slot++, Menu.icon(material(spell.icon()), spell.label() + (level == 0 ? "" : " " + "I".repeat(level)), lore.toArray(String[]::new)),
+            menu.set(spell.race() != null ? 37 : slot++, Menu.icon(material(spell.icon()), spell.label() + (level == 0 ? "" : " " + "I".repeat(level)), lore.toArray(String[]::new)),
                     level > 0 ? p -> spellMenu(p, spell) : p -> buy(p, of(p).learn(spell)));
         }
         int price = Math.clamp(plugin().getConfig().getInt("ame.seconde-chance"), 1, Spirit.MAX);
-        menu.set(31, switch (spirit.chance()) {
+        menu.set(39, switch (spirit.chance()) {
             case AUCUNE -> Menu.icon(Material.TOTEM_OF_UNDYING, "Seconde chance", "Évite ta prochaine mort définitive", "Une seule fois par vie",
                     "Prix : " + price + " âmes", "Clique pour la préparer");
             case PRETE -> Menu.icon(Material.LIME_DYE, "Seconde chance", "Prête : ta prochaine mort sera évitée !");
@@ -368,10 +399,10 @@ public final class SpiritModule implements Listener, TabExecutor {
         }, p -> {
             if (of(p).chance() == Spirit.Chance.AUCUNE) buy(p, of(p).prepareChance(price));
         });
-        menu.set(39, Menu.icon(Material.AMETHYST_SHARD, "Prendre un Focus d'âme", "L'objet qui lance tes sorts", "Clique pour le recevoir, c'est gratuit"),
+        menu.set(41, Menu.icon(Material.AMETHYST_SHARD, "Prendre un Focus d'âme", "L'objet qui lance tes sorts", "Clique pour le recevoir, c'est gratuit"),
                 this::giveFocus);
         boolean off = player.getPersistentDataContainer().has(hidden, PersistentDataType.BYTE);
-        menu.set(41, Menu.icon(Material.PAINTING, off ? "Afficher la barre" : "Cacher la barre"), p -> {
+        menu.set(43, Menu.icon(Material.PAINTING, off ? "Afficher la barre" : "Cacher la barre"), p -> {
             if (off) p.getPersistentDataContainer().remove(hidden);
             else p.getPersistentDataContainer().set(hidden, PersistentDataType.BYTE, (byte) 1);
             open(p);

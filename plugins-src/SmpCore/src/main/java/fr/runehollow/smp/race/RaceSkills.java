@@ -61,17 +61,24 @@ public final class RaceSkills {
 
     String write(Player player) {
         Skills s = of(player);
-        return s.xp() + ";" + s.power() + ";" + s.body() + ";" + s.will();
+        return s.xp() + ";" + s.power() + ";" + s.body() + ";" + s.will() + ";" + s.mastery();
     }
 
     void read(Player player, String saved) {
         String[] s = saved.split(";");
-        set(player, new Skills(Long.parseLong(s[0]), Integer.parseInt(s[1]), Integer.parseInt(s[2]), Integer.parseInt(s[3])));
+        set(player, new Skills(Long.parseLong(s[0]), Integer.parseInt(s[1]), Integer.parseInt(s[2]), Integer.parseInt(s[3]),
+                // Une mort d'avant les maîtrises n'en a pas.
+                s.length > 4 ? Integer.parseInt(s[4]) : 0));
         flush();
     }
 
     int level(Player player, Branch branch) {
         return of(player).level(branch);
+    }
+
+    boolean has(Player player, Mastery mastery) {
+        Race race = module.race(player);
+        return race == mastery.race() && Mastery.of(race, of(player).mastery()) == mastery;
     }
 
     public void gain(Player player, long xp) {
@@ -104,7 +111,7 @@ public final class RaceSkills {
 
     /** XP de métier en plus pour un Humain, en %. */
     public int jobBonus(Player player) {
-        return module.race(player) == Race.HUMAIN ? 5 * level(player, Branch.POUVOIR) : 0;
+        return module.race(player) == Race.HUMAIN ? 5 * level(player, Branch.POUVOIR) + (has(player, Mastery.ERUDIT) ? 10 : 0) : 0;
     }
 
     /** Dégâts de nuit en plus pour un Zombie, en points de %. */
@@ -129,6 +136,7 @@ public final class RaceSkills {
             if (race == Race.HUMAIN && body >= 2) perks.add(new Perks.Perk("race_corps2", Attribute.ARMOR, 1, false));
             if (race == Race.PHANTOM && body >= 2) perks.add(new Perks.Perk("race_corps2", Attribute.ARMOR, 1, false));
         }
+        if (has(player, Mastery.BLINDAGE)) perks.add(new Perks.Perk("race_maitrise", Attribute.ARMOR, 2, false));
         if (race == Race.PHANTOM) {
             perks.add(new Perks.Perk("race_pouvoir", Attribute.MOVEMENT_SPEED, 0.03 * level(player, Branch.POUVOIR), true));
         }
@@ -198,7 +206,22 @@ public final class RaceSkills {
                                 : next ? "Il faut un point" : "Verrouillé"), ready ? p -> learn(p, race, branch, level, summary) : null);
             }
         }
-        if (current.power() + current.body() + current.will() > 0) {
+        Mastery chosen = Mastery.of(race, current.mastery());
+        menu.set(38, Menu.icon(Material.NETHER_STAR, "Maîtrise", chosen == null ? "Une seule des deux" : "Choisie : " + chosen.label(),
+                "Prix : " + RaceTree.MASTERY_COST + " points", "Après " + RaceTree.MASTERY_NEEDS + " points dans les branches"));
+        for (int i = 1; i <= 2; i++) {
+            int choice = i;
+            Mastery mastery = Mastery.of(race, i);
+            Material icon = Material.matchMaterial(mastery.icon());
+            boolean ready = current.canMaster();
+            menu.set(38 + 2 * i, Menu.icon(icon == null ? Material.PAPER : icon, mastery.label(), mastery.text(),
+                    mastery == chosen ? "Acquise !" : ready ? "Clique pour la choisir (" + RaceTree.MASTERY_COST + " points)"
+                            : chosen != null ? "Verrouillé : tu as choisi " + chosen.label()
+                            : current.branches() < RaceTree.MASTERY_NEEDS ? "Verrouillé : " + current.branches() + " points sur " + RaceTree.MASTERY_NEEDS + " dans les branches"
+                            : "Il faut " + RaceTree.MASTERY_COST + " points à dépenser"),
+                    ready ? p -> master(p, mastery, choice, summary) : null);
+        }
+        if (current.branches() > 0) {
             menu.set(49, Menu.icon(Material.GRINDSTONE, "Tout réapprendre", "Prix : " + price() + " niveaux d'XP Minecraft",
                     "Tu récupères tous tes points"), p -> reset(p, summary));
         }
@@ -212,6 +235,16 @@ public final class RaceSkills {
         set(player, current.learn(branch));
         flush();
         player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.8f, 1.2f);
+        open(player, summary);
+    }
+
+    private void master(Player player, Mastery mastery, int choice, ItemStack summary) {
+        Skills current = of(player);
+        if (module.race(player) != mastery.race() || !current.canMaster()) return;
+        set(player, current.master(choice));
+        flush();
+        module.plugin().getServer().broadcast(module.messages().get("maitrise-choisie", "joueur", player.getName(), "maitrise", mastery.label()));
+        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
         open(player, summary);
     }
 

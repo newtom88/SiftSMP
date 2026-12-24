@@ -91,6 +91,13 @@ final class Casting {
                 world.spawnParticle(Particle.LARGE_SMOKE, at.clone().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.02);
                 world.playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1, 0.8f);
             }
+            case EVEIL -> {
+                int ticks = Spell.awakening(level) * 20;
+                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, ticks, 0));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, ticks, 0));
+                world.spawnParticle(Particle.SOUL_FIRE_FLAME, at.clone().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.08);
+                world.playSound(at, Sound.ENTITY_WITHER_SPAWN, 0.5f, 1.6f);
+            }
             case RALLIEMENT -> {
                 int ticks = 60 + 40 * level;
                 for (Player friend : world.getNearbyPlayers(at, 12)) {

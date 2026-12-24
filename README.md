@@ -76,7 +76,7 @@ le serveur continue de tourner.
 | `/smp reload` | admin | Recharge la config (sauf la recette) |
 | `/money [joueur]`, `/pay <joueur> <montant>`, `/baltop` | tous | Argent (`10k`, `2m` acceptés) |
 | `/menu` | tous | Tout le serveur dans un menu, pratique sur Bedrock |
-| `/shop` | tous | Boutique du serveur, et vente de tout l'inventaire |
+| `/shop [main\|catégorie\|objet]` | tous | Boutique du serveur : promos du jour, cours du moment, vente de tout l'inventaire |
 | `/hdv`, `/hdv vendre <prix>` | tous | Hôtel de vente ; vend la pile tenue en main |
 | `/spawn` | tous | Aller au spawn |
 | `/spawn definir`, `/spawn rayon <blocs>` | admin | Déplacer le spawn, taille de la zone sûre (`/claim admin` pour y construire) |
@@ -271,6 +271,8 @@ Progression :
 
 - [ ] Barre d'âme au-dessus de la barre d'objets, Java et Bedrock ; Focus et 4 sorts
 - [ ] Seconde chance, y compris dans le vide et la lave
+- [ ] `/shop` : promos du jour, objet en main, derniers achats, cours du moment, affichage
+- [ ] `/race` : maîtrise choisie après 6 points, effet réel ; Éveil, Siphon, Mémoire et série dans `/esprit`
 - [ ] `/race` : point gagné, compétence apprise, effet réel, perte à la mort
 - [ ] Clan : niveau, coffre ouvert à deux, home ; `/collections`, `/classements`
 

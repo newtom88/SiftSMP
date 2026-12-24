@@ -127,6 +127,12 @@ public final class Spirit {
         return spell.cooldown() * (100 - Passive.CANALISATION.value(level(Passive.CANALISATION))) / 100.0;
     }
 
+    /** Âmes par lancer pour ce joueur. Pendant l'Éveil, les autres sorts coûtent moitié moins. */
+    public int cost(Spell spell, boolean awake) {
+        int cost = (spell.cost() * (100 - Passive.ECONOMIE.value(level(Passive.ECONOMIE))) + 99) / 100;
+        return awake && spell != Spell.EVEIL ? (cost + 1) / 2 : cost;
+    }
+
     /** Un sort n'occupe qu'un emplacement : l'équiper ailleurs l'échange. */
     public void equip(Spell spell, int index) {
         if (!knows(spell)) return;
@@ -147,11 +153,12 @@ public final class Spirit {
         return true;
     }
 
-    /** Vraie mort : la réserve est perdue, et une nouvelle vie donne droit à une nouvelle seconde chance. */
+    /** Vraie mort : la réserve est perdue, sauf la part de Mémoire, et une nouvelle vie donne droit à une nouvelle seconde chance. */
     public void die(int lost) {
+        int kept = souls * Passive.MEMOIRE.value(level(Passive.MEMOIRE)) / 100;
         passives.replaceAll((passive, level) -> Math.max(0, level - Math.max(0, lost)));
         passives.values().removeIf(level -> level == 0);
-        souls = 0;
+        souls = kept;
         chance = Chance.AUCUNE;
     }
 }

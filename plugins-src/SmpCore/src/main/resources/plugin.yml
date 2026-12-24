@@ -29,7 +29,7 @@ commands:
     aliases: [classement]
   shop:
     description: Boutique du serveur
-    usage: /shop
+    usage: /shop [main|catégorie|objet]
     aliases: [boutique]
   hdv:
     description: Hôtel de vente entre joueurs

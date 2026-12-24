@@ -117,6 +117,11 @@ public final class EconomyModule implements Listener {
         plugin.getServer().getScheduler().runTaskTimer(plugin,
                 () -> attempt(null, () -> market.tick(shop)), 20, 20);
 
+        // Nouvelles promotions à minuit.
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
+            if (!shop.fresh()) reloadShop();
+        }, 1200, 1200);
+
         EconomyCommands commands = new EconomyCommands(this, new ShopMenu(this), new AuctionMenu(this));
         for (String name : new String[]{"money", "pay", "baltop", "shop", "hdv", "eco"}) {
             var command = plugin.getCommand(name);
