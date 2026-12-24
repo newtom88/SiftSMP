@@ -107,6 +107,7 @@ le serveur continue de tourner.
 | `/race [joueur]` | tous | Voir sa race ou celle d'un joueur |
 | `/pouvoir` | tous | Pouvoir de sa race, comme le clic droit à l'épée (mobile) |
 | `/race set <joueur> <race\|aucune>` | admin | Change une race, pratique pour tester |
+| `/tombes` | admin | Compter les tombes. `vides`, `autour <rayon>`, `joueur <pseudo>` ou `tout` les retire ; ajouter `confirmer` si du stuff serait détruit |
 | `/fantome` | morts | Rejoindre un vivant de son clan, le spawn ou sa tombe |
 | `/memorial` | tous | Les dernières morts et la plus longue vie |
 | `/memorial poser`, `/memorial retirer` | admin | Texte flottant à l'endroit où l'on est |

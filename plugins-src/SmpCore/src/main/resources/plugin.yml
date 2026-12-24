@@ -143,6 +143,10 @@ commands:
     description: État de l'API du site, ou nouvelle clé
     usage: /api [nouvelle-cle]
     permission: smp.admin
+  tombes:
+    description: Compter et retirer des tombes
+    usage: /tombes, ou /tombes <vides|autour <rayon>|joueur <pseudo>|tout> [confirmer]
+    permission: smp.admin
   tableau:
     description: Afficher ou cacher le tableau
     usage: /tableau

@@ -227,6 +227,68 @@ final class Graves implements Listener {
         }, 60);
     }
 
+    // ─── Nettoyage par le staff ─────────────────────────────────────────
+
+    List<DeathStore.Grave> all() {
+        return List.copyOf(graves.values());
+    }
+
+    /** Contient un objet unique sur le serveur. */
+    boolean unique(DeathStore.Grave grave) {
+        return grave.items().length > 0 && java.util.Arrays.stream(ItemStack.deserializeItemsFromBytes(grave.items())).anyMatch(MaceModule::is);
+    }
+
+    /** Une par une : chaque tombe demande de charger son coin de carte. "done" reçoit le nombre retiré. */
+    void removeAll(List<DeathStore.Grave> list, java.util.function.IntConsumer done) {
+        next(new java.util.ArrayDeque<>(list), 0, done);
+    }
+
+    private void next(java.util.ArrayDeque<DeathStore.Grave> left, int count, java.util.function.IntConsumer done) {
+        DeathStore.Grave grave = left.poll();
+        if (grave == null) {
+            done.accept(count);
+            return;
+        }
+        World world = module.plugin().getServer().getWorld(grave.world());
+        if (world == null) {
+            next(left, count, done);
+            return;
+        }
+        var scheduler = module.plugin().getServer().getScheduler();
+        world.getChunkAtAsync(grave.x() >> 4, grave.z() >> 4).whenComplete((chunk, error) -> scheduler.runTask(module.plugin(), () -> {
+            if (chunk == null) {
+                next(left, count, done);
+                return;
+            }
+            chunk.addPluginChunkTicket(module.plugin());
+            // Le texte est une entité : elle arrive un peu après les blocs.
+            scheduler.runTaskLater(module.plugin(), () -> {
+                DeathStore.Grave now = graves.get(spot(grave));
+                boolean same = now != null && now.id() == grave.id();
+                if (same) remove(now);
+                // La suivante peut être dans le même chunk : il est repris juste après.
+                chunk.removePluginChunkTicket(module.plugin());
+                next(left, same && !graves.containsKey(spot(grave)) ? count + 1 : count, done);
+            }, chunk.isEntitiesLoaded() ? 1 : 20);
+        }));
+    }
+
+    /** Retire les têtes et textes sans tombe enregistrée, dans les endroits chargés. */
+    int sweep() {
+        int count = 0;
+        for (World world : module.plugin().getServer().getWorlds()) {
+            for (org.bukkit.entity.TextDisplay text : world.getEntitiesByClass(org.bukkit.entity.TextDisplay.class)) {
+                if (floating.id(text) == null) continue;
+                Block block = text.getLocation().getBlock();
+                if (graves.containsKey(Spot.of(block))) continue;
+                if (block.getType() == Material.PLAYER_HEAD) block.setType(Material.AIR);
+                text.remove();
+                count++;
+            }
+        }
+        return count;
+    }
+
     private void remove(DeathStore.Grave grave) {
         module.attempts().run(null, () -> {
             World world = module.plugin().getServer().getWorld(grave.world());

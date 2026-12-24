@@ -84,6 +84,7 @@ public final class DeathModule implements Listener, TabExecutor {
         hardcore.onReturn(snapshots::restore);
         hardcore.rez(snapshots::rez);
         var events = plugin().getServer().getPluginManager();
+        new GraveCommand(this, graves);
         for (Listener listener : new Listener[]{this, ghosts, graves, snapshots, bodies}) events.registerEvents(listener, plugin());
         hardcore.combat().onFlee(bodies::leave);
         ghosts.start();
