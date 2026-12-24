@@ -226,6 +226,7 @@ async function main () {
     const text = await console_('clear Beta diamond_block 0')
     return Number((text.match(/Found (\d+) matching/) || [0, 0])[1])
   }
+  await console_('time set midnight')
   await mob('"smpcore:lune_de_sang":1b', '')
   await sleep(500)
   await hit(beta, near(beta, 'zombie'))
@@ -260,6 +261,8 @@ async function main () {
   const cow = n => console_(`summon cow 303.5 150 300.5 {NoAI:1b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":${n}}}`)
   const zombie = n => console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":${n}}}`)
   const earned = async n => {
+    // De jour, il brûlerait avant d'être frappé.
+    await console_('time set midnight')
     const start = hunter()
     await zombie(n)
     await sleep(500)
