@@ -50,7 +50,7 @@ update_paper() {
   local build channel
   build="$(jq -r '.id // empty' <<<"$json")"
   channel="$(jq -r '.channel // "stable"' <<<"$json" | tr '[:upper:]' '[:lower:]')"
-  [[ -n "$build" ]] && echo "$MC_VERSION.build.$build-$channel" > "$SERVER_DIR/.paper-api-version"
+  [[ -n "$build" ]] && echo "$MC_VERSION-R0.1-SNAPSHOT" > "$SERVER_DIR/.paper-api-version"
 
   if [[ -f "$SERVER_DIR/paper.jar" && -n "$sha" ]] && \
      [[ "$(sha256sum "$SERVER_DIR/paper.jar" | cut -d' ' -f1)" == "$sha" ]]; then

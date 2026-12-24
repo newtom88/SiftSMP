@@ -1,7 +1,7 @@
 name: SmpCore
 version: '${project.version}'
 main: fr.runehollow.smp.SmpCore
-api-version: '26.3'
+api-version: '1.21.11'
 author: Runehollow
 description: Coeur du SMP hardcore crossplay
 commands:
