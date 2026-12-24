@@ -94,8 +94,8 @@ jobs:
           grep -q "Le Héraut du Vide est apparu" essai-2.log
           grep -q "400.0f" essai-2.log
           grep -q "Le Héraut du Vide est vaincu" essai-2.log
-          grep -E "overworld : 10000 x 10000, [0-9]+,[0-9] % créé" essai-2.log
-          grep -E "world border is currently 10,?000" essai-2.log
+          grep -E "overworld : 200000 x 200000, centre de 10000 : [0-9]+,[0-9] % créé" essai-2.log
+          grep -E "world border is currently 200,?000" essai-2.log
           grep -q "moderateur : Modérateur" essai-2.log
           grep -q "Aucun joueur nommé Inconnu" essai-2.log
           test -f server/server-icon.png

@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 
-/** Ajoute au config.yml du serveur les réglages apparus depuis, avec leurs explications. Aucune valeur n'est changée. */
+/** Ajoute au config.yml du serveur les réglages apparus depuis, avec leurs explications. Les valeurs choisies par l'admin restent. */
 public final class ConfigFile {
 
     /** Listes au choix de l'admin : une ligne qu'il a retirée ne doit pas revenir. */
@@ -53,6 +53,14 @@ public final class ConfigFile {
             rights.add("smp.staff.suivi");
             own.set("grades.moderateur.droits", rights);
             added.add("grades.moderateur.droits");
+        }
+        // Carte agrandie en 0.25.2 : seulement là où l'ancienne taille d'origine est restée.
+        if (own.getInt(VERSION, 1) < 3) {
+            for (String world : List.of("carte.overworld", "carte.nether", "carte.end")) {
+                if (own.getInt(world) != 10_000) continue;
+                own.set(world, fresh.getInt(world));
+                added.add(world);
+            }
         }
         for (String path : fresh.getKeys(true)) {
             if (own.isSet(path) || removed(own, chosen, path) || !room(own, path)) continue;

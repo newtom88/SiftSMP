@@ -167,6 +167,8 @@ final class MapTiles {
         synchronized (queue) {
             queue.remove(drawing.tile);
         }
+        // Sur une très grande carte, un curieux pourrait tout parcourir : la mémoire reste bornée.
+        if (next.size() > 20_000) next.clear();
         next.put(drawing.tile, System.currentTimeMillis() + refresh());
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> write(drawing));
     }

@@ -53,6 +53,12 @@ final class Frontier implements TabExecutor {
         return Math.clamp(hardcore.plugin().getConfig().getInt("carte." + name), 0, 60_000_000);
     }
 
+    /** Côté du carré créé à l'avance, jamais plus grand que la carte. */
+    private int prepared(String name) {
+        int limit = hardcore.plugin().getConfig().getInt("carte.generation");
+        return limit <= 0 ? size(name) : Math.min(size(name), limit);
+    }
+
     void start() {
         for (String name : WORLDS.keySet()) {
             World world = SpotFinder.world(WORLDS.get(name));
@@ -103,7 +109,7 @@ final class Frontier implements TabExecutor {
         lastTick = now;
         if (running == null) return;
         World world = SpotFinder.world(WORLDS.get(running));
-        long total = Spiral.total(size(running));
+        long total = Spiral.total(prepared(running));
         if (world == null || size(running) == 0 || next >= total && waiting == 0) {
             finish(total);
             return;
@@ -167,10 +173,10 @@ final class Frontier implements TabExecutor {
     }
 
     private void status(CommandSender sender, String name) {
-        long total = Spiral.total(size(name));
+        long total = Spiral.total(prepared(name));
         boolean active = name.equals(running);
         long count = Math.clamp(active ? next - waiting : done.getOrDefault(name, 0L), 0L, total);
-        String text = name + " : " + size(name) + " x " + size(name) + ", " + String.format(Locale.FRANCE, "%.1f", 100.0 * count / total) + " % créé";
+        String text = name + " : " + size(name) + " x " + size(name) + ", centre de " + prepared(name) + " : " + String.format(Locale.FRANCE, "%.1f", total == 0 ? 0 : 100.0 * count / total) + " % créé";
         long made = count - startedFrom;
         if (active && made > 500) {
             text += ", encore " + Travel.duration((long) ((total - count) * (double) (System.currentTimeMillis() - startedAt) / made));

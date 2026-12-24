@@ -1,5 +1,5 @@
 # Ne pas changer : sert à compléter ce fichier après une mise à jour
-version-reglages: 2
+version-reglages: 3
 
 hardcore:
   # Demi-coeurs maximum au départ (20 = 10 coeurs)
@@ -321,9 +321,11 @@ ame:
 # Côté de la carte en blocs, centrée sur 0, 0. 0 = aucune limite
 # /carte generer la crée à l'avance : à lancer quand il n'y a personne, c'est long
 carte:
-  overworld: 10000
-  nether: 10000
-  end: 10000
+  overworld: 200000
+  nether: 200000
+  end: 200000
+  # /carte generer ne crée que ce carré, au centre : une carte entière de 200 000 blocs remplirait le disque
+  generation: 10000
 
 # Après le premier dragon (/vide). Contrats et boutique sont dans vide.yml
 vide:

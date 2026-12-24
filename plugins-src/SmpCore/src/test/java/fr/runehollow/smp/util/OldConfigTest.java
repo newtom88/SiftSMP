@@ -56,9 +56,11 @@ public class OldConfigTest {
         YamlConfiguration fresh = config("");
         fresh = (YamlConfiguration) fresh.getDefaults();
         YamlConfiguration own = new YamlConfiguration();
-        own.loadFromString("# Mon commentaire\ncombat:\n  duree: 42\nspawners:\n  boutique: { COW: 1 }\ngrades:\n  moderateur: { droits: [smp.staff.topluck] }\n");
+        own.loadFromString("carte: { overworld: 10000, nether: 3000 }\n# Mon commentaire\ncombat:\n  duree: 42\nspawners:\n  boutique: { COW: 1 }\ngrades:\n  moderateur: { droits: [smp.staff.topluck] }\n");
         assertFalse(ConfigFile.merge(own, fresh).isEmpty());
         assertEquals(42, own.getInt("combat.duree"));
+        assertEquals("l'ancienne taille d'origine suit", 200_000, own.getInt("carte.overworld"));
+        assertEquals("un choix de l'admin reste", 3000, own.getInt("carte.nether"));
         assertEquals(10, own.getInt("clans.perte-mort"));
         assertEquals("un choix retiré ne revient pas", Set.of("COW"), own.getConfigurationSection("spawners.boutique").getKeys(false));
         assertEquals(List.of("smp.staff.topluck", "smp.staff.suivi"), own.getStringList("grades.moderateur.droits"));
