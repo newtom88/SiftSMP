@@ -25,6 +25,7 @@ async function join (name) {
   const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25567, username: name, auth: 'offline', version: '26.1' })
   bot.heard = []
   bot.on('messagestr', text => bot.heard.push(text))
+  bot.on('actionBar', message => bot.heard.push(message.toString()))
   bot.on('error', error => console.log(name, 'erreur', error.message))
   bot.on('kicked', reason => console.log(name, 'expulsé', JSON.stringify(reason)))
   bot.on('resourcePack', () => bot.acceptResourcePack())
@@ -107,7 +108,7 @@ async function main () {
   const bar = alpha.heard.filter(text => text.includes('Mineur')).join(' | ')
   await console_('execute as @e[type=experience_orb] run tp @s Alpha', 3000)
   const left = await console_('fill 299 150 303 301 152 303 air')
-  check('le marteau casse les 9 blocs', !/filled/.test(left), left)
+  check('le marteau casse les 9 blocs', /No blocks were filled/.test(left), left)
   const levels = Number(((await console_('experience query Alpha levels')).match(/has (\d+) experience/) || [0, 0])[1])
   await sleep(11000)
   const gained = jobXp() - before
