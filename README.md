@@ -186,7 +186,7 @@ Staff, échanges, lag et interface :
 - [ ] `/rez` d'un mort déconnecté : il retrouve tout en revenant
 - [ ] `/trade` : changer une offre annule les validations ; s'éloigner annule l'échange
 - [ ] Couper sa connexion devant des monstres : la mort est annulée, deux fois par jour au plus
-- [ ] Une pile d'animaux : tuer, nourrir, tondre et attacher n'en concernent qu'un
+- [ ] Une pile d'animaux : tuer tue toute la pile avec son butin, un seul si on est accroupi ; nourrir, tondre et attacher n'en concernent qu'un
 
 Une fois avec un compte Java, une fois avec un compte Bedrock.
 

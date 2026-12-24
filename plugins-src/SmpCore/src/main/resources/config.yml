@@ -436,6 +436,8 @@ clearlag:
 empilement:
   actif: true
   maximum: 16
+  # true : tuer une pile tue toutes ses créatures, sauf accroupi. false : une par une
+  mort-groupee: true
 
 echange:
   # Distance maximum entre les deux joueurs, en blocs

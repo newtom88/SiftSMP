@@ -1,5 +1,6 @@
 package fr.runehollow.smp.job;
 
+import fr.runehollow.smp.lag.MobStacks;
 import fr.runehollow.smp.job.JobConfig.Source;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -104,7 +105,7 @@ public final class JobListener implements Listener {
         LivingEntity entity = event.getEntity();
         Player player = entity.getKiller();
         if (player == null || entity instanceof Player || idle(player)) return;
-        if (!farmed(entity)) module.earn(player, Source.MONSTRES, entity.getType().name(), 1);
+        if (!farmed(entity)) module.earn(player, Source.MONSTRES, entity.getType().name(), MobStacks.deaths(module.plugin(), entity));
     }
 
     /** Sorti d'un spawner ou d'un oeuf : aucun gain. */

@@ -1,5 +1,10 @@
 package fr.runehollow.smp.lag;
 
+import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.loot.LootTable;
+import org.bukkit.loot.LootContext;
+import org.bukkit.GameRule;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import net.kyori.adventure.text.Component;
@@ -44,9 +49,9 @@ import java.util.Set;
 
 /**
  * Empile les animaux adultes et les monstres de spawner identiques et proches : une seule entité, un nombre au-dessus.
- * On les tue un par un : butin, XP et métiers ne changent pas. Les monstres naturels ne sont jamais empilés.
+ * Tuer la pile donne le butin, l'XP et les gains de métier de chacun. Accroupi, on n'en tue qu'un. Les monstres naturels ne sont jamais empilés.
  */
-final class MobStacks implements Listener {
+public final class MobStacks implements Listener {
 
     private static final Set<EntityType> ANIMALS = EnumSet.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT);
     private static final Set<EntityType> MONSTERS = EnumSet.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
@@ -54,11 +59,15 @@ final class MobStacks implements Listener {
     private static final double RANGE = 3;
 
     private final LagModule module;
+    private static final String DYING = "pile_morts";
     private final NamespacedKey size;
+    /** Combien meurent d'un coup, pour les modules qui comptent les victimes. */
+    private final NamespacedKey dying;
 
     MobStacks(LagModule module) {
         this.module = module;
         this.size = new NamespacedKey(module.plugin(), "pile");
+        this.dying = new NamespacedKey(module.plugin(), DYING);
     }
 
     void start() {
@@ -194,9 +203,45 @@ final class MobStacks implements Listener {
         if (event.getEntity() instanceof LivingEntity mob && count(mob) > 1 && event.getFinalDamage() >= mob.getHealth()) mob.customName(null);
     }
 
+    /** Créatures tuées avec celle-ci, elle comprise. À lire pendant sa mort. */
+    public static int deaths(Plugin plugin, LivingEntity mob) {
+        return mob.getPersistentDataContainer().getOrDefault(new NamespacedKey(plugin, DYING), PersistentDataType.INTEGER, 1);
+    }
+
+    /** Avant les autres modules : le butin de toute la pile suit ensuite les mêmes règles que celui d'une seule créature. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDying(EntityDeathEvent event) {
+        LivingEntity mob = event.getEntity();
+        int count = count(mob);
+        if (count <= 1) return;
+        Player killer = mob.getKiller();
+        boolean one = killer != null && killer.isSneaking() || !module.plugin().getConfig().getBoolean("empilement.mort-groupee");
+        mob.getPersistentDataContainer().set(dying, PersistentDataType.INTEGER, one ? 1 : count);
+        if (one) return;
+        event.setDroppedExp(event.getDroppedExp() * count);
+        LootTable table = mob instanceof Mob each ? each.getLootTable() : null;
+        // Rien pour une mort sans butin (gamerule).
+        if (table == null || !Boolean.TRUE.equals(mob.getWorld().getGameRuleValue(GameRule.DO_MOB_LOOT))) return;
+        // La table de butin seulement : ce que la créature portait ne se multiplie pas.
+        LootContext context = new LootContext.Builder(mob.getLocation()).lootedEntity(mob).killer(killer).build();
+        for (int i = 1; i < count; i++) {
+            for (ItemStack loot : table.populateLoot(ThreadLocalRandom.current(), context)) add(event.getDrops(), loot);
+        }
+    }
+
+    /** Complète un tas du même objet plutôt que de semer des dizaines d'objets au sol. */
+    private static void add(List<ItemStack> drops, ItemStack loot) {
+        for (ItemStack drop : drops) {
+            if (!drop.isSimilar(loot) || drop.getAmount() + loot.getAmount() > drop.getMaxStackSize()) continue;
+            drop.setAmount(drop.getAmount() + loot.getAmount());
+            return;
+        }
+        drops.add(loot);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
-        split(event.getEntity());
+        if (deaths(module.plugin(), event.getEntity()) == 1) split(event.getEntity());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
