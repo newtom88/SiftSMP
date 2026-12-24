@@ -115,13 +115,36 @@ le serveur continue de tourner.
 | `/dimensions bloquer <nether\|end> <durée>`, `/dimensions ouvrir <nether\|end>` | admin | Durée : `12h`, `3j`, `1j12h` |
 | `/lunedesang`, `/lunedesang fin` | admin | La déclencher (de nuit) ou l'arrêter |
 | `/largage`, `/largage lancer` | tous, admin | Lieu du largage, en lancer un |
-| `/spawners` | tous | Acheter un spawner d'animal ; clic sur un spawner posé pour l'améliorer |
+| `/position` | tous | Cacher ou montrer sa position sur le site |
+| `/api`, `/api nouvelle-cle` | admin | État de l'API du site ; remplacer la clé |
+| `/spawners` | tous | Acheter un spawner : animaux pour tous, d'autres selon le niveau de métier ; clic sur un spawner posé pour l'améliorer |
 | `/vendre <prix> [quantité]`, `/vendre stop` | tous | Boutique dans le coffre visé, pour l'objet en main |
 | `/boutiques` | tous | Liste des boutiques de joueurs |
 | `/guerre`, `/guerre declarer <clan> <mise> <délai>` | tous, chefs | Guerres de clans |
 | `/tableau` | tous | Afficher ou cacher le tableau |
 | `/eco <give\|take\|set> <joueur> <montant>` | admin | Gère l'argent |
 | `/eco reload` | admin | Recharge `shop.yml` |
+
+### API et site
+
+SmpCore ouvre une API en **lecture seule** sur `http://127.0.0.1:8127`, réglable dans la section `api` de `config.yml`.
+La clé est créée au premier démarrage dans `server/plugins/SmpCore/api-cle.txt`. Elle se met dans l'en-tête
+`Authorization: Bearer <clé>`, jamais dans une page web ni dans Git.
+
+| Adresse | Contenu |
+|---|---|
+| `/api/serveur` | Joueurs en ligne, vivants, morts, TPS, Lune de Sang, largage |
+| `/api/joueurs` | Pseudo, race, clan, dimension et coordonnées |
+| `/api/classements` | Richesse, métiers, clans, plus longues vies |
+| `/api/carte` | Dimensions, taille, spawn et taille d'un morceau |
+| `/api/carte/overworld/<x>/<z>.png` | Un morceau de 256 blocs (`x` = bloc / 256). 404 : pas encore dessiné, redemander |
+
+Le dossier `site/` est un site prêt à l'emploi : carte, joueurs et classements, sans dépendance.
+
+    cd site && pm2 start serveur.js --name siftsmp-site
+
+Il écoute sur `127.0.0.1:3080` (variables `PORT` et `HOST`). Un reverse proxy dans Docker ne voit pas cette adresse :
+donne alors à `HOST` l'adresse de la passerelle Docker, et garde le port fermé dans le pare-feu.
 
 Réglages : `server/plugins/SmpCore/config.yml`, prix dans `shop.yml` à côté. Pour les versionner, copie le fichier
 dans `config/plugins/SmpCore/config.yml` : il sera appliqué à chaque démarrage.

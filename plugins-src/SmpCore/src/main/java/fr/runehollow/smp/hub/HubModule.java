@@ -31,7 +31,7 @@ public final class HubModule implements TabExecutor {
             new Button(10, Material.EMERALD, "Boutique", "Acheter et vendre au serveur", "shop", false),
             new Button(11, Material.GOLD_BLOCK, "Hôtel de vente", "Annonces des joueurs, objets à récupérer", "hdv", false),
             new Button(12, Material.CHEST, "Boutiques de joueurs", "Leurs prix et leurs coordonnées", "boutiques", false),
-            new Button(13, Material.SPAWNER, "Spawners d'animaux", "Vache, mouton, poule...", "spawners", false),
+            new Button(13, Material.SPAWNER, "Spawners", "Animaux, et d'autres selon tes métiers", "spawners", false),
             new Button(14, Material.GOLDEN_HELMET, "Classements", "Les meilleurs du serveur", "classements", false),
             new Button(15, Material.DIAMOND_SWORD, "Primes", "Les têtes mises à prix", "prime", false),
             new Button(16, Material.SKELETON_SKULL, "Mémorial", "Les morts et la plus longue vie", "memorial", false),

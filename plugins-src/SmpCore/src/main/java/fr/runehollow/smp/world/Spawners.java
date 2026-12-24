@@ -1,5 +1,7 @@
 package fr.runehollow.smp.world;
 
+import fr.runehollow.smp.job.JobModule;
+import fr.runehollow.smp.job.Job;
 import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
@@ -36,16 +38,18 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 import java.util.Locale;
 
-/** Spawners récupérables au toucher de soie, améliorables, et spawners d'animaux à acheter. */
+/** Spawners récupérables au toucher de soie, améliorables, et à acheter : les animaux pour tous, les autres selon les métiers. */
 final class Spawners implements Listener {
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
+    private final JobModule jobs;
     private final Attempts attempts;
     private final NamespacedKey type;
     private final NamespacedKey level;
 
-    Spawners(HardcoreModule hardcore, EconomyModule economy) {
+    Spawners(HardcoreModule hardcore, EconomyModule economy, JobModule jobs) {
+        this.jobs = jobs;
         this.hardcore = hardcore;
         this.economy = economy;
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
@@ -57,7 +61,7 @@ final class Spawners implements Listener {
 
     private ItemStack item(EntityType mob, int rank) {
         ItemStack item = Menu.item(Material.SPAWNER, null, "Niveau " + rank + " / " + SpawnerLevel.MAX,
-                "Se récupère avec Toucher de soie", animal(mob) ? "Il lui faut de l'herbe et de la lumière" : "Il lui faut de l'obscurité");
+                "Se récupère avec Toucher de soie", needs(mob));
         ItemMeta meta = item.getItemMeta();
         Component name = Component.text("Spawner : ").append(Component.translatable(mob.translationKey()))
                 .color(NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false);
@@ -66,6 +70,16 @@ final class Spawners implements Listener {
         meta.getPersistentDataContainer().set(level, PersistentDataType.INTEGER, rank);
         item.setItemMeta(meta);
         return item;
+    }
+
+    /** Ce que Minecraft demande autour du spawner pour cette créature. */
+    private static String needs(EntityType mob) {
+        return switch (mob) {
+            case SQUID -> "Il lui faut de l'eau, près du niveau de la mer";
+            case GLOW_SQUID -> "Il lui faut de l'eau profonde et de l'obscurité";
+            case MAGMA_CUBE -> "Il lui faut seulement de la place";
+            default -> animal(mob) ? "Il lui faut de l'herbe et de la lumière" : "Il lui faut de l'obscurité";
+        };
     }
 
     private static boolean animal(EntityType mob) {
@@ -204,8 +218,8 @@ final class Spawners implements Listener {
     // ─── Acheter ────────────────────────────────────────────────────────
 
     void shop(Player player) {
-        Menu menu = new Menu(27, "Spawners d'animaux");
-        int slot = 0;
+        Menu menu = new Menu(54, "Spawners");
+        int slot = 10;
         for (String key : Keys.of(hardcore.plugin().getConfig(), "spawners.boutique")) {
             EntityType mob = mob(key);
             long price = hardcore.plugin().getConfig().getLong("spawners.boutique." + key);
@@ -213,15 +227,53 @@ final class Spawners implements Listener {
                 hardcore.plugin().getLogger().warning("config.yml, spawners.boutique : " + key + " invalide");
                 continue;
             }
-            if (slot >= 27) break;
+            if (slot == 17) slot = 19;
+            if (slot > 25) break;
             ItemStack icon = item(mob, 1);
             ItemMeta meta = icon.getItemMeta();
-            meta.lore(Menu.lines("Prix : " + economy.format(price), "Il lui faut de l'herbe et de la lumière",
+            meta.lore(Menu.lines("Prix : " + economy.format(price), needs(mob),
                     "Une fois posé, clique dessus pour l'améliorer"));
             icon.setItemMeta(meta);
             menu.set(slot++, icon, p -> buy(p, mob, price));
         }
+        slot = 28;
+        for (String key : Keys.of(hardcore.plugin().getConfig(), "spawners.metiers")) {
+            Unlock unlock = unlock(key);
+            if (unlock == null) {
+                hardcore.plugin().getLogger().warning("config.yml, spawners.metiers : " + key + " invalide");
+                continue;
+            }
+            if (slot == 35) slot = 37;
+            if (slot > 43) break;
+            ItemStack icon = item(unlock.mob(), 1);
+            ItemMeta meta = icon.getItemMeta();
+            boolean ready = unlocked(player, unlock);
+            meta.lore(Menu.lines("Prix : " + economy.format(unlock.price()), needs(unlock.mob()),
+                    ready ? "Débloqué par ton métier !" : "Il faut être " + unlock.job().label() + " niveau " + unlock.level()));
+            icon.setItemMeta(meta);
+            menu.set(slot++, icon, p -> {
+                if (unlocked(p, unlock)) buy(p, unlock.mob(), unlock.price());
+                else p.sendMessage(hardcore.messages().get("metier-verrou", "metier", unlock.job().label(), "niveau", unlock.level()));
+            });
+        }
         menu.open(player);
+    }
+
+    private record Unlock(EntityType mob, Job job, int level, long price) {
+    }
+
+    /** null si la ligne de config.yml est mal remplie. */
+    private Unlock unlock(String key) {
+        var config = hardcore.plugin().getConfig();
+        String path = "spawners.metiers." + key + ".";
+        EntityType mob = mob(key);
+        Job job = Job.parse(String.valueOf(config.getString(path + "metier"))).orElse(null);
+        long price = config.getLong(path + "prix");
+        return mob == null || !mob.isSpawnable() || job == null || price <= 0 ? null : new Unlock(mob, job, config.getInt(path + "niveau"), price);
+    }
+
+    private boolean unlocked(Player player, Unlock unlock) {
+        return jobs.book().level(player.getUniqueId(), unlock.job()) >= unlock.level();
     }
 
     private void buy(Player player, EntityType mob, long price) {

@@ -1,0 +1,33 @@
+:root { color-scheme: dark; --fond: #15101f; --verre: #1d162cf2; --bord: #4b2a80; --texte: #ece4fb; --doux: #b3a5cc; --or: #f0b94a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: var(--texte); font: 15px/1.45 system-ui, sans-serif; }
+#carte { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; image-rendering: pixelated; }
+#carte:active { cursor: grabbing; }
+:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+#carte:focus-visible { outline-offset: -3px; }
+header, .outils, #panneau, #position { position: fixed; background: var(--verre); border: 1px solid var(--bord); border-radius: 4px; }
+header { top: 12px; left: 12px; padding: 8px 14px 10px; max-width: calc(100% - 24px); }
+h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
+header p { margin: 0; color: var(--doux); }
+.outils { right: 12px; bottom: 12px; display: flex; gap: 4px; padding: 4px; }
+#mondes { display: flex; gap: 4px; }
+button, select { font: inherit; color: var(--texte); background: transparent; border: 1px solid transparent; border-radius: 3px; min-height: 40px; min-width: 40px; padding: 0 10px; cursor: pointer; }
+button:hover, select:hover { background: #ffffff14; }
+button[aria-pressed=true] { border-color: var(--or); color: var(--or); }
+select { width: 100%; border-color: var(--bord); background: var(--fond); }
+#panneau { top: 12px; right: 12px; width: 250px; max-height: calc(100% - 90px); overflow: auto; padding: 10px 14px; }
+summary { cursor: pointer; font-weight: 600; min-height: 26px; }
+summary span { color: var(--doux); font-weight: 400; }
+h2 { font-size: 15px; margin: 16px 0 6px; }
+ul, ol { margin: 8px 0 0; padding: 0; list-style: none; }
+#joueurs button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 0 6px; }
+#joueurs button:disabled { color: var(--doux); cursor: default; background: none; }
+#joueurs i { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 1px solid #000; }
+#joueurs small, .vide { color: var(--doux); }
+#joueurs small { margin-left: auto; }
+#classement li { display: flex; gap: 8px; padding: 3px 0; }
+#classement li b { font-weight: 400; overflow-wrap: anywhere; }
+#classement li span { margin-left: auto; color: var(--or); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#position { left: 12px; bottom: 12px; padding: 6px 10px; color: var(--doux); font-variant-numeric: tabular-nums; }
+#position:empty { display: none; }
+@media (max-width: 640px) { header { max-width: 55%; } #panneau { width: auto; max-width: 42%; } #panneau[open] { left: 12px; top: auto; bottom: 68px; max-width: none; max-height: 45%; } #position { display: none; } }

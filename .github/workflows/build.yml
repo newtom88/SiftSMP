@@ -164,6 +164,9 @@ jobs:
           grep -A1 "Part de la banque" $reglages | grep "perte-mort: 10"
           grep -q "minutes: 0" $reglages
           node essais/joueurs.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: carte, path: carte-essai.png, if-no-files-found: ignore }
       - name: Sauvegarder pendant le jeu
         if: always()
         run: |

@@ -235,6 +235,20 @@ spawners:
     SHEEP: 40000
     COW: 60000
     RABBIT: 40000
+  # À débloquer avec un niveau de métier (20 au maximum)
+  metiers:
+    ZOMBIE: { metier: chasseur, niveau: 8, prix: 80000 }
+    SPIDER: { metier: chasseur, niveau: 10, prix: 90000 }
+    SKELETON: { metier: chasseur, niveau: 12, prix: 110000 }
+    CREEPER: { metier: chasseur, niveau: 15, prix: 200000 }
+    BLAZE: { metier: chasseur, niveau: 18, prix: 400000 }
+    CAVE_SPIDER: { metier: mineur, niveau: 12, prix: 120000 }
+    MAGMA_CUBE: { metier: forgeron, niveau: 14, prix: 250000 }
+    SQUID: { metier: pecheur, niveau: 8, prix: 60000 }
+    GLOW_SQUID: { metier: pecheur, niveau: 13, prix: 90000 }
+    HORSE: { metier: fermier, niveau: 10, prix: 90000 }
+    BEE: { metier: fermier, niveau: 14, prix: 120000 }
+    PARROT: { metier: bucheron, niveau: 10, prix: 60000 }
 
 boutiques-joueurs:
   # Boutiques par joueur
@@ -431,6 +445,21 @@ clearlag:
   minimum: 300
   # Jamais effacés : tout objet dont le nom contient un de ces mots, et tout objet enchanté ou renommé
   garder: [DIAMOND, NETHERITE, ANCIENT_DEBRIS, EMERALD, TOTEM, ELYTRA, SHULKER, BEACON, NETHER_STAR, SPAWNER, ENCHANTED, TRIDENT, MACE, HEAD, SKULL]
+
+# Données pour un site web : /api. Lecture seule, avec la clé écrite dans api-cle.txt à côté de ce fichier.
+# Ne mets jamais cette clé dans une page web : c'est le programme du site qui la garde.
+# Un changement d'adresse ou de port demande un redémarrage
+api:
+  actif: true
+  # 127.0.0.1 : seuls les programmes du même VPS peuvent la joindre
+  adresse: 127.0.0.1
+  port: 8127
+  # Coordonnées des joueurs. Jamais celles du staff caché, des joueurs accroupis ou invisibles, ni de ceux qui ont fait /position
+  positions: true
+  # Carte vue du ciel de l'Overworld et de l'End, dessinée à la demande
+  carte: true
+  # Minutes avant de redessiner un morceau de carte
+  carte-actualisation: 60
 
 # Regroupe les animaux adultes et les monstres de spawner identiques : « Vache x8 »
 empilement:
@@ -715,6 +744,10 @@ messages:
   clan-home-perdu: "<red>Le home de clan n'est plus dans vos claims.</red>"
   ame-insuffisante: "<red>Il faut <nombre> âmes</red>"
   maitrise-choisie: "<light_purple>✦ <white><joueur></white> maîtrise sa race : <white><maitrise></white>.</light_purple>"
+  position-cachee: "<green>Ta position n'apparaît plus sur le site du serveur.</green>"
+  position-visible: "<yellow>Ta position apparaît sur le site du serveur. <white>/position</white> pour la cacher.</yellow>"
+  api-etat: "<gray>API : <white><etat></white>. Clé dans <white>plugins/SmpCore/api-cle.txt</white>.</gray>"
+  api-nouvelle-cle: "<green>Nouvelle clé écrite dans <white>plugins/SmpCore/api-cle.txt</white>. L'ancienne ne marche plus.</green>"
   ame-manque: "<red>Tu n'as pas assez d'âmes.</red>"
   ame-focus-deja: "<red>Tu as déjà un Focus d'âme.</red>"
   ame-donnee: "<green><white><joueur></white> a maintenant <nombre> âmes.</green>"

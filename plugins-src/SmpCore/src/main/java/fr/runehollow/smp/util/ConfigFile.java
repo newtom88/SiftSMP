@@ -18,7 +18,7 @@ import java.util.logging.Level;
 public final class ConfigFile {
 
     /** Listes au choix de l'admin : une ligne qu'il a retirée ne doit pas revenir. */
-    private static final List<String> CHOICES = List.of("rtp.dimensions", "spawners.boutique", "grades", "accueil.guide");
+    private static final List<String> CHOICES = List.of("rtp.dimensions", "spawners.boutique", "spawners.metiers", "grades", "accueil.guide");
     private static final String VERSION = "version-reglages";
 
     private ConfigFile() {

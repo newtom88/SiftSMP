@@ -1,5 +1,6 @@
 package fr.runehollow.smp;
 
+import fr.runehollow.smp.api.ApiModule;
 import fr.runehollow.smp.util.Sheltered;
 import fr.runehollow.smp.util.ConfigFile;
 import fr.runehollow.smp.surprise.SurpriseModule;
@@ -70,6 +71,7 @@ public final class SmpCore extends JavaPlugin {
     private StaffModule staff;
     private MaceModule maces;
     private SurpriseModule surprises;
+    private ApiModule api;
 
     @Override
     public void onEnable() {
@@ -103,7 +105,7 @@ public final class SmpCore extends JavaPlugin {
             new VillagerModule(hardcore, economy, clans).start();
             deaths = new DeathModule(hardcore, economy, clans);
             deaths.start();
-            world = new WorldModule(hardcore, economy);
+            world = new WorldModule(hardcore, economy, jobs);
             world.start();
             stalls = new StallModule(hardcore, economy, claims);
             stalls.start();
@@ -140,6 +142,8 @@ public final class SmpCore extends JavaPlugin {
             perks.start();
             new HubModule(hardcore, economy, races, clans).start();
             new BoardModule(hardcore, economy, races, clans, deaths, world, wars, welcome, staff).start();
+            api = new ApiModule(hardcore, economy, races, clans, jobs, deaths, world);
+            api.start();
             getLogger().info("SmpCore prêt : tous les modules sont actifs.");
         } catch (Exception e) {
             // Sans la liste des morts, ils pourraient tous revenir : on ferme la porte.
@@ -169,6 +173,7 @@ public final class SmpCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (api != null) api.stop();
         if (surprises != null) surprises.stop();
         if (maces != null) maces.stop();
         if (staff != null) staff.stop();

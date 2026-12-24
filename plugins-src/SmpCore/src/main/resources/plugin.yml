@@ -120,7 +120,7 @@ commands:
     description: Lieu du largage en cours
     usage: /largage
   spawners:
-    description: Acheter un spawner d'animal
+    description: Acheter un spawner, dont certains à débloquer avec un métier
     usage: /spawners
   vendre:
     description: Transformer le coffre visé en boutique pour l'objet en main
@@ -136,6 +136,13 @@ commands:
     description: Tout le serveur dans un menu
     usage: /menu
     aliases: [m, aide]
+  position:
+    description: Cacher ou montrer ta position sur le site du serveur
+    usage: /position
+  api:
+    description: État de l'API du site, ou nouvelle clé
+    usage: /api [nouvelle-cle]
+    permission: smp.admin
   tableau:
     description: Afficher ou cacher le tableau
     usage: /tableau

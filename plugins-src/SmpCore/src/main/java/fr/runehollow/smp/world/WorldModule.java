@@ -1,5 +1,6 @@
 package fr.runehollow.smp.world;
 
+import fr.runehollow.smp.job.JobModule;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
 import fr.runehollow.smp.util.Commands;
@@ -16,13 +17,15 @@ public final class WorldModule implements TabExecutor {
 
     private final HardcoreModule hardcore;
     private final EconomyModule economy;
+    private final JobModule jobs;
     private WorldLocks locks;
     private BloodMoon moon;
     private Airdrop airdrop;
     private Spawners spawners;
     private Frontier frontier;
 
-    public WorldModule(HardcoreModule hardcore, EconomyModule economy) {
+    public WorldModule(HardcoreModule hardcore, EconomyModule economy, JobModule jobs) {
+        this.jobs = jobs;
         this.hardcore = hardcore;
         this.economy = economy;
     }
@@ -32,7 +35,7 @@ public final class WorldModule implements TabExecutor {
         locks = new WorldLocks(hardcore, plugin.getDataFolder().toPath().resolve("monde.db"));
         moon = new BloodMoon(hardcore);
         airdrop = new Airdrop(hardcore);
-        spawners = new Spawners(hardcore, economy);
+        spawners = new Spawners(hardcore, economy, jobs);
         frontier = new Frontier(hardcore);
         frontier.start();
         var events = plugin.getServer().getPluginManager();

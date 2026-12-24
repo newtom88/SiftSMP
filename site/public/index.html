@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiftSMP, la carte en direct</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="carte" tabindex="0" aria-label="Carte du serveur. Glisse pour te déplacer, molette ou boutons pour zoomer."></canvas>
+
+<header>
+  <h1>SiftSMP</h1>
+  <p id="etat" role="status">Connexion…</p>
+</header>
+
+<div class="outils">
+  <div id="mondes" role="group" aria-label="Dimension"></div>
+  <button id="plus" aria-label="Zoomer">+</button>
+  <button id="moins" aria-label="Dézoomer">−</button>
+</div>
+
+<details id="panneau" open>
+  <summary>Joueurs <span id="nombre"></span></summary>
+  <ul id="joueurs"></ul>
+  <h2>Classement</h2>
+  <select id="choix" aria-label="Classement affiché">
+    <option value="richesse">Richesse</option>
+    <option value="metiers">Métiers</option>
+    <option value="clans">Clans</option>
+    <option value="vies">Plus longues vies</option>
+  </select>
+  <ol id="classement"></ol>
+</details>
+
+<output id="position"></output>
+<script src="carte.js"></script>
+</body>
+</html>

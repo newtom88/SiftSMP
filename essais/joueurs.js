@@ -1,7 +1,7 @@
 // De faux joueurs sur un vrai serveur : ils cliquent, se battent, meurent et reviennent.
 // Lancé par GitHub Actions seulement, sur un serveur jetable en mode hors ligne.
 const mineflayer = require('mineflayer')
-const { execFileSync } = require('child_process')
+const { execFileSync, spawn } = require('child_process')
 const fs = require('fs')
 
 const LOG = 'server/logs/latest.log'
@@ -195,6 +195,44 @@ async function main () {
   if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
   await says(alpha, '/esprit')
   check("âme : l'Éveil s'apprend", JSON.stringify(alpha.currentWindow && alpha.currentWindow.slots[34]).includes('Éveil I'))
+  if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
+
+  // ─── API et site ───
+  const clef = fs.readFileSync('server/plugins/SmpCore/api-cle.txt', 'utf8').trim()
+  const api = (path, headers = { Authorization: 'Bearer ' + clef }) => fetch('http://127.0.0.1:8127/api/' + path, { headers })
+  check('API : refusée sans clé', (await api('joueurs', {})).status === 401)
+  const seen = async () => (await (await api('joueurs')).json()).joueurs.find(j => j.nom === 'Alpha') || {}
+  let me = await seen()
+  check('API : un joueur et sa position', me.monde === 'overworld' && Math.abs(me.x - 300) < 4 && me.race === 'humain', JSON.stringify(me))
+  await says(alpha, '/position', 4000)
+  me = await seen()
+  check('API : /position cache les coordonnées', me.nom === 'Alpha' && me.x === undefined, JSON.stringify(me))
+  await says(alpha, '/position')
+  const ranks = await (await api('classements')).json()
+  check('API : classements', Array.isArray(ranks.richesse) && Array.isArray(ranks.clans), JSON.stringify(ranks).slice(0, 200))
+  const site = spawn('node', ['site/serveur.js'], { stdio: 'inherit' })
+  let tile = null
+  for (let i = 0; i < 45 && !tile; i++) {
+    await sleep(2000)
+    const r = await fetch('http://127.0.0.1:3080/tuiles/overworld/1/0.png').catch(() => null)
+    if (r && r.ok) tile = Buffer.from(await r.arrayBuffer())
+  }
+  if (tile) fs.writeFileSync('carte-essai.png', tile)
+  check('site : un morceau de carte dessiné', !!tile && tile.subarray(1, 4).toString() === 'PNG' && tile.length > 1000, tile ? tile.length + ' octets' : 'rien')
+  const through = await (await fetch('http://127.0.0.1:3080/donnees/serveur')).text()
+  check('site : données sans la clé', through.includes('SiftSMP') && !through.includes(clef), through)
+  site.kill()
+
+  // ─── Spawners de métier ───
+  await console_('metier set Alpha chasseur 7')
+  await says(alpha, '/spawners')
+  alpha.heard = []
+  await click(alpha, 28)
+  check('spawner de zombie refusé avant le niveau 8', alpha.heard.join().includes('niveau 8'), alpha.heard.join(' | '))
+  await console_('metier set Alpha chasseur 8')
+  await console_('eco give Alpha 100000')
+  await click(alpha, 28)
+  check('spawner de zombie acheté au niveau 8', alpha.inventory.items().some(i => i.name === 'spawner') || alpha.heard.join().includes('Spawner acheté'), alpha.heard.join(' | '))
   if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
 
   // ─── Clan et combat ───
