@@ -95,6 +95,8 @@ async function main () {
   // ─── Marteau : l'XP de tous les blocs ───
   const jobXp = () => Number(execFileSync('sqlite3', ['-readonly', 'server/plugins/SmpCore/progression.db',
     "SELECT xp FROM levels WHERE job = 'MINEUR' ORDER BY xp DESC LIMIT 1"]).toString())
+  // Trop près, l'autre joueur ramasserait une partie des orbes.
+  await console_('tp Beta 313 150 313')
   await console_('metier set Alpha mineur 10')
   await console_('metier objet Alpha marteau_diamant')
   await console_('fill 299 150 303 301 152 303 lapis_ore')
@@ -194,6 +196,7 @@ async function main () {
   if (alpha.currentWindow) alpha.closeWindow(alpha.currentWindow)
 
   // ─── Clan et combat ───
+  await console_('tp Beta 302 150 300', 3000)
   let said = await says(alpha, '/clan creer Loups LP')
   check('création du clan', said.includes('Loups'), said)
   said = await says(alpha, '/clan depot 5000')
@@ -247,20 +250,25 @@ async function main () {
   check("pile : tuée d'un coup, l'objet porté n'est pas copié", blocks === 32, blocks + ' blocs au lieu de 32')
   const gone = await console_('execute unless entity @e[type=zombie,x=300,y=150,z=300,distance=..15]')
   check('pile : plus aucun monstre', /passed/i.test(gone), gone)
-  // Des vaches : au moins un boeuf chacune, et le métier de Chasseur les compte toutes.
+  // Des zombies pour le métier de Chasseur, puis des vaches pour le butin.
   const hunter = () => Number(execFileSync('sqlite3', ['-readonly', 'server/plugins/SmpCore/progression.db',
     "SELECT COALESCE(MAX(xp), 0) FROM levels WHERE job = 'CHASSEUR'"]).toString())
   await sleep(11000)
   const cow = n => console_(`summon cow 303.5 150 300.5 {NoAI:1b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":${n}}}`)
-  let xp = hunter()
-  await cow(1)
-  await sleep(500)
-  await hit(beta, near(beta, 'cow'))
-  await sleep(11000)
-  const single = hunter() - xp
+  const zombie = n => console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":${n}}}`)
+  const earned = async n => {
+    const start = hunter()
+    await zombie(n)
+    await sleep(500)
+    await hit(beta, near(beta, 'zombie'))
+    await sleep(11000)
+    return hunter() - start
+  }
+  const single = await earned(1)
+  const group = await earned(5)
+  check('pile : le métier compte toutes les victimes', single > 0 && group === 5 * single, `${group} pour cinq, ${single} pour une`)
   await console_('kill @e[type=item]')
   await console_('clear Beta beef')
-  xp = hunter()
   await cow(10)
   await sleep(500)
   await hit(beta, near(beta, 'cow'))
@@ -268,9 +276,6 @@ async function main () {
   await console_('execute as @e[type=item,x=300,y=150,z=300,distance=..15] run tp @s Beta', 2500)
   const beef = Number(((await console_('clear Beta beef 0')).match(/Found (\d+) matching/) || [0, 0])[1])
   check('pile : dix vaches donnent au moins dix steaks', beef >= 10 && beef <= 60, beef + ' steaks')
-  await sleep(10000)
-  const herd = hunter() - xp
-  check('pile : le métier compte les dix vaches', herd === 10 * single, `${herd} pour dix, ${single} pour une`)
 
   // ─── Départ de race interrompu ───
   let delta = await join('Delta')
