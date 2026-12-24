@@ -25,7 +25,8 @@ async function join (name) {
   const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25567, username: name, auth: 'offline', version: '26.1' })
   bot.heard = []
   bot.on('messagestr', text => bot.heard.push(text))
-  bot.on('actionBar', message => bot.heard.push(message.toString()))
+  // mineflayer ignore ce paquet : le texte au-dessus de la barre d'objets.
+  bot._client.on('action_bar', packet => bot.heard.push(require('prismarine-chat')(bot.registry).fromNotch(packet.text).toString()))
   bot.on('error', error => console.log(name, 'erreur', error.message))
   bot.on('kicked', reason => console.log(name, 'expulsé', JSON.stringify(reason)))
   bot.on('resourcePack', () => bot.acceptResourcePack())
