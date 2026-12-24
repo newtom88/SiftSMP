@@ -120,6 +120,40 @@ async function main () {
   // Un minerai de lapis donne 2 à 5 points : à lui seul, il ne fait jamais passer le niveau 2 (16 points).
   check("marteau : les orbes des 9 blocs tombent", levels >= 2, levels + ' niveau')
 
+  // ─── Filon : seul, puis sur un marteau ───
+  await console_('clear Alpha diamond_pickaxe')
+  const filon = 'custom_data={PublicBukkitValues:{"smpcore:ench_filon":3}}'
+  for (const [name, tool] of [['Filon', 'pioche'], ['Filon sur un marteau', 'marteau']]) {
+    if (tool === 'pioche') await console_(`give Alpha diamond_pickaxe[${filon}]`)
+    else {
+      await console_('metier objet Alpha marteau_diamant')
+      await alpha.equip(alpha.inventory.items().find(i => i.name === 'diamond_pickaxe'), 'hand')
+      await console_('item modify entity Alpha weapon.mainhand {function:"minecraft:set_custom_data",tag:{PublicBukkitValues:{"smpcore:ench_filon":3}}}')
+    }
+    // 18 minerais en deux épaisseurs.
+    await console_('fill 299 150 303 301 152 304 lapis_ore')
+    await console_('experience set Alpha 0 levels')
+    await console_('experience set Alpha 0 points', 12000)
+    const start = jobXp()
+    await alpha.equip(alpha.inventory.items().find(i => i.name === 'diamond_pickaxe'), 'hand')
+    await sleep(500)
+    alpha.heard = []
+    await alpha.dig(alpha.blockAt(alpha.entity.position.offset(0, 1, 3)), true)
+    await sleep(1500)
+    const shown = alpha.heard.filter(text => text.includes('Mineur')).join(' | ')
+    for (let i = 0; i < 4; i++) await console_('execute as @e[type=experience_orb] run tp @s Alpha', 2000)
+    const remaining = await console_('fill 299 150 303 301 152 304 air')
+    check(`${name} : les 18 minerais cassent`, /No blocks were filled/.test(remaining), remaining)
+    const reached = Number(((await console_('experience query Alpha levels')).match(/has (\d+) experience/) || [0, 0])[1])
+    await sleep(11000)
+    const won = jobXp() - start
+    check(`${name} : l'XP de métier compte tout`, won >= 31680, won / 100 + ' XP au lieu de 316,8')
+    check(`${name} : le message montre le total`, shown.includes('+316 XP'), shown)
+    // 18 minerais donnent au moins 36 points : le niveau 4 en demande 40, le 3 en demande 27.
+    check(`${name} : les orbes de tous les minerais tombent`, reached >= 3, reached + ' niveau')
+    await console_('clear Alpha diamond_pickaxe')
+  }
+
   // ─── Boutique et arbre de race ───
   await console_('eco give Alpha 10000')
   await says(alpha, '/shop')
