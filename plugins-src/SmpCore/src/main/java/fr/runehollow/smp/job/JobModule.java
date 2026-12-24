@@ -1,5 +1,8 @@
 package fr.runehollow.smp.job;
 
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 import fr.runehollow.smp.util.ActionBar;
 import fr.runehollow.smp.economy.EconomyModule;
 import fr.runehollow.smp.hardcore.HardcoreModule;
@@ -47,6 +50,8 @@ public final class JobModule implements Listener {
     private final JobMenu menu = new JobMenu(this);
     private final List<ActionHook> hooks = new ArrayList<>();
     private JobStore store;
+    /** XP gagnée pendant ce tick, en centièmes, pas encore affichée. */
+    private final Map<UUID, Map<Job, Long>> gains = new HashMap<>();
     private JobBook book;
     private JobConfig config;
 
@@ -143,9 +148,22 @@ public final class JobModule implements Listener {
         if (after == before) return;
         int from = Levels.level(before);
         int to = Levels.level(after);
-        ActionBar.show(player, messages().get("metier-gain", "metier", job.label(), "xp", (after - before) / 100,
-                "niveau", to, "pourcent", Levels.percent(after)));
+        announce(player, job, after - before);
         for (int level = from + 1; level <= to; level++) reward(player, job, level);
+    }
+
+    /** Un marteau casse plusieurs blocs d'un coup : un seul message, avec le total, au lieu de celui du dernier bloc. */
+    private void announce(Player player, Job job, long gained) {
+        Map<Job, Long> sums = gains.computeIfAbsent(player.getUniqueId(), id -> new EnumMap<>(Job.class));
+        if (sums.isEmpty()) plugin().getServer().getScheduler().runTask(plugin(), () -> {
+            gains.remove(player.getUniqueId());
+            sums.forEach((each, total) -> {
+                long xp = book.xp(player.getUniqueId(), each);
+                ActionBar.show(player, messages().get("metier-gain", "metier", each.label(), "xp", total / 100,
+                        "niveau", Levels.level(xp), "pourcent", Levels.percent(xp)));
+            });
+        });
+        sums.merge(job, gained, Long::sum);
     }
 
     private void reward(Player player, Job job, int level) {

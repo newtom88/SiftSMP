@@ -90,6 +90,33 @@ async function main () {
   health = await console_('data get entity Alpha Health')
   check('les coeurs bonus restent pleins après une reconnexion', health.includes('22.0f'), health)
 
+  // ─── Marteau : l'XP de tous les blocs ───
+  const jobXp = () => Number(execFileSync('sqlite3', ['-readonly', 'server/plugins/SmpCore/progression.db',
+    "SELECT xp FROM levels WHERE job = 'MINEUR' ORDER BY xp DESC LIMIT 1"]).toString())
+  await console_('metier set Alpha mineur 10')
+  await console_('metier objet Alpha marteau_diamant')
+  await console_('fill 299 150 303 301 152 303 lapis_ore')
+  await console_('experience set Alpha 0 levels')
+  await console_('experience set Alpha 0 points', 12000)
+  const before = jobXp()
+  await alpha.equip(alpha.inventory.items().find(i => i.name === 'diamond_pickaxe'), 'hand')
+  await sleep(500)
+  alpha.heard = []
+  await alpha.dig(alpha.blockAt(alpha.entity.position.offset(0, 1, 3)), true)
+  await sleep(1500)
+  const bar = alpha.heard.filter(text => text.includes('Mineur')).join(' | ')
+  await console_('execute as @e[type=experience_orb] run tp @s Alpha', 3000)
+  const left = await console_('fill 299 150 303 301 152 303 air')
+  check('le marteau casse les 9 blocs', !/filled/.test(left), left)
+  const levels = Number(((await console_('experience query Alpha levels')).match(/has (\d+) experience/) || [0, 0])[1])
+  await sleep(11000)
+  const gained = jobXp() - before
+  // 9 x 16 XP, plus 10 % pour un Humain.
+  check("marteau : l'XP de métier compte les 9 blocs", gained === 15840, gained / 100 + ' XP au lieu de 158,4')
+  check("marteau : le message montre le total", bar.includes('+158 XP'), bar)
+  // Un minerai de lapis donne 2 à 5 points : à lui seul, il ne fait jamais passer le niveau 2 (16 points).
+  check("marteau : les orbes des 9 blocs tombent", levels >= 2, levels + ' niveau')
+
   // ─── Clan et combat ───
   let said = await says(alpha, '/clan creer Loups LP')
   check('création du clan', said.includes('Loups'), said)
