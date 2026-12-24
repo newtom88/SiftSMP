@@ -45,7 +45,7 @@ jobs:
               ./siftsmp.sh cmd "forceload add 0 0"; sleep 3
               for vache in 1 2 3 4 5; do ./siftsmp.sh cmd "summon cow 0 200 0 {NoGravity:1b,NoAI:1b}"; done
               sleep 12; ./siftsmp.sh cmd "clearlag info"; sleep 1
-              ./siftsmp.sh cmd "damage @e[type=cow,limit=1] 100"; sleep 2; ./siftsmp.sh cmd "clearlag info"
+              ./siftsmp.sh cmd "execute positioned 0 200 0 run damage @e[type=cow,sort=nearest,limit=1] 100"; sleep 2; ./siftsmp.sh cmd "clearlag info"
               ./siftsmp.sh cmd "carte generer"; ./siftsmp.sh cmd "vide boss"; sleep 12
               ./siftsmp.sh cmd "execute in minecraft:the_end run data get entity @e[type=wither_skeleton,limit=1] Health"; sleep 1
               ./siftsmp.sh cmd "execute in minecraft:the_end run kill @e[type=wither_skeleton]"; sleep 2
@@ -151,7 +151,7 @@ jobs:
           sed -i 's/^online-mode=.*/online-mode=false/' config/server.properties
           echo 'modrinth|viabackwards|ViaBackwards.jar|' >> plugins.conf
           ./siftsmp.sh update
-          npm install --no-save --no-audit --no-fund mineflayer@4.39.1
+          npm install --no-save --no-audit --no-fund mineflayer@4.39.1 pngjs@7.0.0
       - name: Jouer
         run: |
           attends() { timeout 240 bash -c 'until grep -qs "Done (" server/logs/latest.log; do sleep 2; done'; sleep 15; }
@@ -164,9 +164,6 @@ jobs:
           grep -A1 "Part de la banque" $reglages | grep "perte-mort: 10"
           grep -q "minutes: 0" $reglages
           node essais/joueurs.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: carte, path: carte-essai.png, if-no-files-found: ignore }
       - name: Sauvegarder pendant le jeu
         if: always()
         run: |

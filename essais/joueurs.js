@@ -65,6 +65,9 @@ async function main () {
   await console_('fill 295 149 295 315 149 315 stone')
   await console_('fill 295 150 295 315 155 315 air')
   await console_('time set midnight')
+  // Seulement les monstres des essais : ceux de la nuit se glisseraient entre deux coups.
+  await console_('gamerule spawn_mobs false')
+  await console_('kill @e[type=!player]')
 
   let alpha = await join('Alpha')
   const beta = await join('Beta')
@@ -217,7 +220,15 @@ async function main () {
     const r = await fetch('http://127.0.0.1:3080/tuiles/overworld/1/0.png').catch(() => null)
     if (r && r.ok) tile = Buffer.from(await r.arrayBuffer())
   }
-  if (tile) fs.writeFileSync('carte-essai.png', tile)
+  if (tile) {
+    // Un pixel sur quatre dans le journal, pour regarder la carte après coup.
+    const { data } = require('pngjs').PNG.sync.read(tile)
+    for (let z = 0; z < 256; z += 4) {
+      let line = 'CARTE '
+      for (let x = 0; x < 256; x += 4) line += data.subarray((z * 256 + x) * 4, (z * 256 + x) * 4 + 3).toString('hex')
+      console.log(line)
+    }
+  }
   check('site : un morceau de carte dessiné', !!tile && tile.subarray(1, 4).toString() === 'PNG' && tile.length > 1000, tile ? tile.length + ' octets' : 'rien')
   const through = await (await fetch('http://127.0.0.1:3080/donnees/serveur')).text()
   check('site : données sans la clé', through.includes('SiftSMP') && !through.includes(clef), through)
@@ -294,7 +305,7 @@ async function main () {
   check('pile : plus aucun monstre', /passed/i.test(gone), gone)
   // Des zombies pour le métier de Chasseur, puis des vaches pour le butin.
   const hunter = () => Number(execFileSync('sqlite3', ['-readonly', 'server/plugins/SmpCore/progression.db',
-    "SELECT COALESCE(MAX(xp), 0) FROM levels WHERE job = 'CHASSEUR'"]).toString())
+    "SELECT COALESCE(SUM(xp), 0) FROM levels WHERE job = 'CHASSEUR'"]).toString())
   await sleep(11000)
   const cow = n => console_(`summon cow 303.5 150 300.5 {NoAI:1b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":${n}}}`)
   const zombie = n => console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":${n}}}`)
