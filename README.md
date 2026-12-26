@@ -315,7 +315,7 @@ Monde :
 - [ ] Nether bloqué : portail, `/rtp`, départ du Blaze ; puis ouverture annoncée
 - [ ] Lune de sang : barre rouge, monstres plus forts, butin doublé, lit refusé
 - [ ] Largage : annonce, coffre, disparition une fois vidé
-- [ ] Spawner : toucher de soie, repose, amélioration ; spawner à vache sur de l'herbe
+- [ ] Spawner : toucher de soie, repose, amélioration, 75 % d'XP en moins ; spawner à vache sur de l'herbe
 - [ ] Boutique de joueur : achat par un étranger, stock vide, vendeur hors ligne
 - [ ] Guerre : mises prélevées, points, gain dans la banque
 - [ ] Tableau sur Java et Bedrock, `/tableau`

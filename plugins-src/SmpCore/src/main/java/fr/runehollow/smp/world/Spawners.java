@@ -1,5 +1,10 @@
 package fr.runehollow.smp.world;
 
+import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.entity.Entity;
 import fr.runehollow.smp.job.JobModule;
 import fr.runehollow.smp.job.Job;
 import fr.runehollow.smp.util.ActionBar;
@@ -47,6 +52,8 @@ final class Spawners implements Listener {
     private final Attempts attempts;
     private final NamespacedKey type;
     private final NamespacedKey level;
+    /** Né d'une créature de spawner : morceau de cube de magma, zombie devenu noyé... */
+    private final NamespacedKey born;
 
     Spawners(HardcoreModule hardcore, EconomyModule economy, JobModule jobs) {
         this.jobs = jobs;
@@ -55,6 +62,32 @@ final class Spawners implements Listener {
         this.attempts = new Attempts(hardcore.plugin(), hardcore.messages());
         this.type = new NamespacedKey(hardcore.plugin(), "spawner_type");
         this.level = new NamespacedKey(hardcore.plugin(), "spawner_niveau");
+        this.born = new NamespacedKey(hardcore.plugin(), "spawner_descendant");
+    }
+
+    // ─── XP des créatures ───────────────────────────────────────────────
+
+    private boolean spawned(Entity mob) {
+        return mob.getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER || mob.getPersistentDataContainer().has(born, PersistentDataType.BYTE);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTransform(EntityTransformEvent event) {
+        if (!spawned(event.getEntity())) return;
+        for (Entity child : event.getTransformedEntities()) child.getPersistentDataContainer().set(born, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /** Après les piles, qui comptent l'XP de chaque créature. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDeath(EntityDeathEvent event) {
+        if (event.getEntity() instanceof Player || event.getDroppedExp() <= 0 || !spawned(event.getEntity())) return;
+        int percent = Math.clamp(hardcore.plugin().getConfig().getInt("spawners.exp"), 0, 100);
+        event.setDroppedExp(share(event.getDroppedExp(), percent, ThreadLocalRandom.current().nextInt(100)));
+    }
+
+    /** Le reste est tiré au sort (0 à 99) : un animal à 1 ou 2 XP en donne encore de temps en temps. */
+    static int share(int exp, int percent, int draw) {
+        return exp * percent / 100 + (draw < exp * percent % 100 ? 1 : 0);
     }
 
     // ─── Objet ──────────────────────────────────────────────────────────

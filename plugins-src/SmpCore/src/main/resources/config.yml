@@ -228,6 +228,8 @@ largage:
 spawners:
   # Prix pour passer aux niveaux 2, 3, 4 et 5
   ameliorations: [10000, 25000, 60000, 150000]
+  # Part de l'XP donnée par les créatures de spawner, en %. 25 : 75 % de moins. 100 : comme les autres
+  exp: 25
   # Spawners d'animaux en vente dans /spawners
   boutique:
     CHICKEN: 30000

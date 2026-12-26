@@ -332,6 +332,25 @@ async function main () {
   const beef = Number(((await console_('clear Beta beef 0')).match(/Found (\d+) matching/) || [0, 0])[1])
   check('pile : dix vaches donnent au moins dix steaks', beef >= 10 && beef <= 60, beef + ' steaks')
 
+  // ─── XP des spawners ───
+  // Seize zombies valent 80 XP, donc le niveau 6. Ceux d'un spawner : 20 XP, le niveau 2.
+  await console_('tp Alpha 313 150 313')
+  const orbs = async reason => {
+    await console_('time set midnight')
+    await console_('kill @e[type=experience_orb]')
+    await console_('experience set Beta 0 levels')
+    await console_('experience set Beta 0 points')
+    await console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,${reason}BukkitValues:{"smpcore:pile":16}}`)
+    await sleep(500)
+    await hit(beta, near(beta, 'zombie'))
+    for (let i = 0; i < 4; i++) await console_('execute as @e[type=experience_orb] run tp @s Beta', 1500)
+    return Number(((await console_('experience query Beta levels')).match(/has (\d+) experience/) || [0, -1])[1])
+  }
+  const usual = await orbs('')
+  const farm = await orbs('Paper.SpawnReason:"SPAWNER",')
+  check("spawner : 75 % d'XP en moins", usual === 6 && farm === 2, `niveau ${farm} au lieu de ${usual}`)
+  await console_('tp Alpha 300 150 300', 2000)
+
   // ─── Départ de race interrompu ───
   let delta = await join('Delta')
   for (let i = 0; i < 10 && !delta.currentWindow; i++) await sleep(1000)
