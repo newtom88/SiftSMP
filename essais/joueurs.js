@@ -335,19 +335,26 @@ async function main () {
   // ─── XP des spawners ───
   // Seize zombies valent 80 XP, donc le niveau 6. Ceux d'un spawner : 20 XP, le niveau 2.
   await console_('tp Alpha 313 150 313')
-  const orbs = async reason => {
+  const orbs = async spawner => {
     await console_('time set midnight')
     await console_('kill @e[type=experience_orb]')
     await console_('experience set Beta 0 levels')
     await console_('experience set Beta 0 points')
-    await console_(`summon zombie 303.5 150 300.5 {NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,${reason}BukkitValues:{"smpcore:pile":16}}`)
+    const nbt = 'NoAI:1b,IsBaby:0b,Health:1f,PersistenceRequired:1b,BukkitValues:{"smpcore:pile":16}'
+    if (spawner) {
+      const light = '{min_inclusive:0,max_inclusive:15}'
+      await console_(`setblock 303 150 300 spawner{SpawnData:{entity:{id:"minecraft:zombie",${nbt}},custom_spawn_rules:{sky_light_limit:${light},block_light_limit:${light}}},` +
+        'Delay:10s,MinSpawnDelay:10s,MaxSpawnDelay:20s,SpawnCount:1s,MaxNearbyEntities:1s,SpawnRange:1s,RequiredPlayerRange:30s}')
+      for (let i = 0; i < 60 && !near(beta, 'zombie'); i++) await sleep(250)
+      await console_('setblock 303 150 300 air')
+    } else await console_(`summon zombie 303.5 150 300.5 {${nbt}}`)
     await sleep(500)
     await hit(beta, near(beta, 'zombie'))
     for (let i = 0; i < 4; i++) await console_('execute as @e[type=experience_orb] run tp @s Beta', 1500)
     return Number(((await console_('experience query Beta levels')).match(/has (\d+) experience/) || [0, -1])[1])
   }
-  const usual = await orbs('')
-  const farm = await orbs('Paper.SpawnReason:"SPAWNER",')
+  const usual = await orbs(false)
+  const farm = await orbs(true)
   check("spawner : 75 % d'XP en moins", usual === 6 && farm === 2, `niveau ${farm} au lieu de ${usual}`)
   await console_('tp Alpha 300 150 300', 2000)
 
